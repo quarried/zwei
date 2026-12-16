@@ -1,8 +1,12 @@
 local game, gfx = zwei.game, zwei.gfx
-local LINES <const> = { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 }, { 1, 4, 7 }, { 2, 5, 8 }, { 3, 6, 9 }, { 1, 5, 9 }, { 3, 5, 7 } }
+local LINES <const> =
+  { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 }, { 1, 4, 7 }, { 2, 5, 8 }, { 3, 6, 9 }, { 1, 5, 9 }, { 3, 5, 7 } }
 
 local T = game.new {
-  id = "tictactoe", module = "zwei.builtin.games.tictactoe", title = "Tic-Tac-Toe", icon = "symbol:number",
+  id = "tictactoe",
+  module = "zwei.builtin.games.tictactoe",
+  title = "Tic-Tac-Toe",
+  icon = "symbol:number",
   board = { cols = 3, rows = 3, cell = 96, gap = 10 },
   looks = {
     glass = { x = "accent", o = "pink" },
@@ -18,7 +22,9 @@ local ORDER <const> = { 5, 1, 3, 7, 9, 2, 4, 6, 8 }
 
 function T.moves(s)
   local m = {}
-  for _, i in ipairs(ORDER) do if s.cells[i] == 0 then m[#m + 1] = i end end
+  for _, i in ipairs(ORDER) do
+    if s.cells[i] == 0 then m[#m + 1] = i end
+  end
   return m
 end
 
@@ -33,7 +39,9 @@ function T.winner(s)
     local a = s.cells[l[1]]
     if a ~= 0 and a == s.cells[l[2]] and a == s.cells[l[3]] then return a, l end
   end
-  for _, c in ipairs(s.cells) do if c == 0 then return nil end end
+  for _, c in ipairs(s.cells) do
+    if c == 0 then return nil end
+  end
   return 0
 end
 

@@ -37,8 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         default: break
         }
         Notifier.start()
-        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleURL(_:reply:)),
-                                                     forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleURL(_:reply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3)
         Trace.span("installMenu") { installMenu() }
         Trace.span("configChanged") { configChanged("") }
@@ -47,8 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         DispatchQueue.main.async { Trace.span("prewarm") { Launcher.shared.prewarm() } }
         Trace.log("didFinishLaunching end")
-        if ProcessInfo.processInfo.environment["ZWEI_SHOW"] != nil { Launcher.shared.show() }
-        else { AppPermissions.welcome() }
+        if ProcessInfo.processInfo.environment["ZWEI_SHOW"] != nil {
+            Launcher.shared.show()
+        } else {
+            AppPermissions.welcome()
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -78,17 +82,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             holder.submenu = m
             main.addItem(holder)
         }
-        sub("Zwei", [("Settings…", ",", .command, #selector(openSettings)), ("-", "", [], nil),
-                     ("Hide Zwei", "h", .command, #selector(NSApplication.hide(_:))), ("Quit Zwei", "q", .command, #selector(quit))])
+        sub(
+            "Zwei",
+            [
+                ("Settings…", ",", .command, #selector(openSettings)), ("-", "", [], nil),
+                ("Hide Zwei", "h", .command, #selector(NSApplication.hide(_:))),
+                ("Quit Zwei", "q", .command, #selector(quit)),
+            ])
         sub("File", [("Save and Reload", "s", .command, #selector(saveSource))])
-        sub("Edit", [("Undo", "z", .command, #selector(EditActions.undo(_:))), ("Redo", "z", [.command, .shift], #selector(EditActions.redo(_:))), ("-", "", [], nil),
-                     ("Cut", "x", .command, #selector(NSText.cut(_:))), ("Copy", "c", .command, #selector(NSText.copy(_:))),
-                     ("Paste", "v", .command, #selector(NSText.paste(_:))),
-                     ("Paste and Match Style", "v", [.command, .option, .shift], #selector(NSTextView.pasteAsPlainText(_:))),
-                     ("Delete", "", [], #selector(NSText.delete(_:))), ("Select All", "a", .command, #selector(NSText.selectAll(_:))),
-                     ("-", "", [], nil), ("Find in Settings", "f", .command, #selector(findSettings))])
-        sub("Window", [("Close", "w", .command, #selector(NSWindow.performClose(_:))), ("Minimize", "m", .command, #selector(NSWindow.performMiniaturize(_:)))])
-        for item in main.items { item.submenu?.items.forEach { if $0.target == nil && [#selector(openSettings), #selector(quit), #selector(saveSource), #selector(findSettings)].contains($0.action) { $0.target = self } } }
+        sub(
+            "Edit",
+            [
+                ("Undo", "z", .command, #selector(EditActions.undo(_:))),
+                ("Redo", "z", [.command, .shift], #selector(EditActions.redo(_:))), ("-", "", [], nil),
+                ("Cut", "x", .command, #selector(NSText.cut(_:))), ("Copy", "c", .command, #selector(NSText.copy(_:))),
+                ("Paste", "v", .command, #selector(NSText.paste(_:))),
+                (
+                    "Paste and Match Style", "v", [.command, .option, .shift],
+                    #selector(NSTextView.pasteAsPlainText(_:))
+                ),
+                ("Delete", "", [], #selector(NSText.delete(_:))),
+                ("Select All", "a", .command, #selector(NSText.selectAll(_:))),
+                ("-", "", [], nil), ("Find in Settings", "f", .command, #selector(findSettings)),
+            ])
+        sub(
+            "Window",
+            [
+                ("Close", "w", .command, #selector(NSWindow.performClose(_:))),
+                ("Minimize", "m", .command, #selector(NSWindow.performMiniaturize(_:))),
+            ])
+        for item in main.items {
+            item.submenu?.items.forEach {
+                if $0.target == nil
+                    && [#selector(openSettings), #selector(quit), #selector(saveSource), #selector(findSettings)]
+                        .contains($0.action)
+                {
+                    $0.target = self
+                }
+            }
+        }
         let help = NSMenuItem()
         help.submenu = Help.menu()
         main.addItem(help)
@@ -104,11 +136,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func configChanged(_ key: String) {
-        if key.isEmpty || ["appearance", "launcher.", "keys.", "toast.", "largetype.", "files.preview.", "advanced."].contains(where: key.hasPrefix) {
+        if key.isEmpty
+            || ["appearance", "launcher.", "keys.", "toast.", "largetype.", "files.preview.", "advanced."].contains(
+                where: key.hasPrefix)
+        {
             let preview = Theme.launcher.previewKey
             Trace.span("Theme.reload") { Theme.reload() }
             NSApp.appearance = Theme.current.appearance
-            let scheme = (Theme.current.appearance ?? NSApp.effectiveAppearance).bestMatch(from: [.aqua, .darkAqua])?.rawValue ?? ""
+            let scheme =
+                (Theme.current.appearance ?? NSApp.effectiveAppearance).bestMatch(from: [.aqua, .darkAqua])?.rawValue
+                ?? ""
             if key.isEmpty || scheme != iconScheme { Icons.purge() }
             iconScheme = scheme
             Trace.span("Launcher.init") { _ = Launcher.shared }
@@ -129,8 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if key.isEmpty || key == "launcher.login" {
             let want = Core.option("launcher.login") as? Bool ?? true
             loginQueue.async {
-                do { try Self.login(want) }
-                catch {
+                do { try Self.login(want) } catch {
                     Log.warn("Open at Login: \(error.localizedDescription)")
                     if !key.isEmpty {
                         DispatchQueue.main.async {
@@ -141,7 +177,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 }
             }
         }
-        if key.isEmpty || key.hasPrefix("windows.switcher.") || key == "browsers.private_tabs" { Switcher.shared.reload() }
+        if key.isEmpty || key.hasPrefix("windows.switcher.") || key == "browsers.private_tabs" {
+            Switcher.shared.reload()
+        }
         if key.isEmpty || key.hasPrefix("flows.") { FlowEditor.reloadPreferences() }
         Settings.shared.changed(key)
     }
@@ -169,7 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         guard (defaults.string(forKey: "zwei.shortcutNotice") ?? "") != notice else { return }
         defaults.set(notice, forKey: "zwei.shortcutNotice")
         guard !notice.isEmpty else { return }
-        let hint = status.active.map { "Use \(Keys.display($0)) to open Zwei." } ?? "Choose a shortcut in General settings."
+        let hint =
+            status.active.map { "Use \(Keys.display($0)) to open Zwei." } ?? "Choose a shortcut in General settings."
         Toast.show("\(Keys.display(chord)) is in use. \(hint)", kind: "warn", secs: 5)
     }
 
@@ -233,8 +272,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func openLauncherShortcut() { Settings.shared.show(page: "launcher", focus: "launcher.hotkey") }
     @objc private func editConfig() { Settings.openConfig() }
     @objc private func saveSource() {
-        if Settings.shared.sourceIsKey { Settings.shared.model.source?.save() }
-        else { PluginSourceEditor.keyEditor?.save() }
+        if Settings.shared.sourceIsKey {
+            Settings.shared.model.source?.save()
+        } else {
+            PluginSourceEditor.keyEditor?.save()
+        }
     }
     @objc private func findSettings() { Settings.shared.model.searchRequest += 1 }
     @objc private func reload() { Core.call("reload") }
@@ -265,8 +307,12 @@ private func writeIconset(_ dir: String) throws {
     for base in [16, 32, 128, 256, 512] {
         for scale in [1, 2] {
             let px = CGFloat(base * scale)
-            guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(px), pixelsHigh: Int(px), bitsPerSample: 8, samplesPerPixel: 4,
-                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
+            guard
+                let rep = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: Int(px), pixelsHigh: Int(px), bitsPerSample: 8,
+                    samplesPerPixel: 4,
+                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+            else {
                 throw CocoaError(.fileWriteUnknown)
             }
             NSGraphicsContext.saveGraphicsState()
@@ -274,7 +320,9 @@ private func writeIconset(_ dir: String) throws {
             Logo.appIcon(px).draw(in: NSRect(x: 0, y: 0, width: px, height: px))
             NSGraphicsContext.restoreGraphicsState()
             let name = scale == 1 ? "icon_\(base)x\(base).png" : "icon_\(base)x\(base)@2x.png"
-            guard let png = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+            guard let png = rep.representation(using: .png, properties: [:]) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
             try png.write(to: URL(fileURLWithPath: dir + "/" + name), options: .atomic)
         }
     }
@@ -282,8 +330,10 @@ private func writeIconset(_ dir: String) throws {
 
 if let i = CommandLine.arguments.firstIndex(of: "--iconset") {
     guard i + 1 < CommandLine.arguments.count else { exit(2) }
-    do { try writeIconset(CommandLine.arguments[i + 1]); exit(0) }
-    catch {
+    do {
+        try writeIconset(CommandLine.arguments[i + 1])
+        exit(0)
+    } catch {
         FileHandle.standardError.write(Data("Could not write iconset. \(error.localizedDescription)\n".utf8))
         exit(1)
     }

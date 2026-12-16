@@ -1,5 +1,6 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Good Morning", icon = "sun.max", summary = "When the Mac wakes in the morning, opens your day" }
+local f =
+  flow.new { name = "Good Morning", icon = "sun.max", summary = "When the Mac wakes in the morning, opens your day" }
 
 local wake = f:event { "sys.wake" }
 local morning = f:when { "tonumber(os.date('%H')) < 11" }

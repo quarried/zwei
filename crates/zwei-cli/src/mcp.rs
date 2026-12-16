@@ -733,8 +733,8 @@ impl Srv {
     }
 
     fn help_search(&mut self, query: &str, limit: usize) -> Result<String, String> {
-        if let Some(anchor) = crate::cli_topic(query) {
-            let text = crate::help_text("cli", &anchor, &JV::Null)?;
+        if let Some(anchor) = crate::help::cli_topic(query) {
+            let text = crate::help::text("cli", &anchor, &JV::Null)?;
             return Ok(format!("[zwei://help/cli#{anchor}] {text}"));
         }
         let hits = self.help_call("help.search", json!({ "query": query, "limit": limit }))?;
@@ -888,7 +888,7 @@ impl Srv {
                 } else {
                     self.help_call("help.page", json!({"id":id,"anchor":anchor}))?
                 };
-                (crate::help_text(id, anchor, &data)?, "text/markdown")
+                (crate::help::text(id, anchor, &data)?, "text/markdown")
             }
             "llms.txt" => (runtime::llms(), "text/plain"),
             "types" => (

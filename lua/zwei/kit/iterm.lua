@@ -94,39 +94,97 @@ return list.map(function (p) {
 });]]
 
 return {
-  name = "iterm", title = "iTerm", app = ID, url = "https://iterm2.com", summary = "Windows, tabs, splits, profiles",
+  name = "iterm",
+  title = "iTerm",
+  app = ID,
+  url = "https://iterm2.com",
+  summary = "Windows, tabs, splits, profiles",
   actions = {
-    { "open", "New Window Here", returns = "session id",
-      params = { { "dir", "file", "Folder", dir = true, default = "~" }, { "profile", "string", opt = true },
-                 { "tab", "bool", "New Tab", default = false } },
-      run = function(p) return u.osa(NEW, u.cdline(nil, p.dir), p.profile or "", tostring(p.tab)) end },
-    { "run", "Run Command", returns = "session id",
-      params = { { "cmd", "string", "Command" }, { "dir", "file", "Folder", dir = true, opt = true },
-                 { "profile", "string", opt = true }, { "tab", "bool", "New Tab", default = true } },
-      run = function(p) return u.osa(NEW, u.cdline(p.cmd, p.dir), p.profile or "", tostring(p.tab)) end },
-    { "split", "Split Pane", returns = "session id",
-      params = { { "direction", "enum", choices = { "vertical", "horizontal" }, default = "vertical" },
-                 { "cmd", "string", "Command", opt = true } },
-      run = function(p) return u.osa(SPLIT, p.direction, p.cmd or "") end },
-    { "send", "Type in Session", params = { { "text", "string" } }, summary = "Writes a line into the current session",
-      run = function(p) u.osa(SEND, p.text) end },
-    { "focus", "Switch to Session", params = { { "id", "string", "Session ID" } }, run = function(p) u.osa(FOCUS, p.id) end },
+    {
+      "open",
+      "New Window Here",
+      returns = "session id",
+      params = {
+        { "dir", "file", "Folder", dir = true, default = "~" },
+        { "profile", "string", opt = true },
+        { "tab", "bool", "New Tab", default = false },
+      },
+      run = function(p) return u.osa(NEW, u.cdline(nil, p.dir), p.profile or "", tostring(p.tab)) end,
+    },
+    {
+      "run",
+      "Run Command",
+      returns = "session id",
+      params = {
+        { "cmd", "string", "Command" },
+        { "dir", "file", "Folder", dir = true, opt = true },
+        { "profile", "string", opt = true },
+        { "tab", "bool", "New Tab", default = true },
+      },
+      run = function(p) return u.osa(NEW, u.cdline(p.cmd, p.dir), p.profile or "", tostring(p.tab)) end,
+    },
+    {
+      "split",
+      "Split Pane",
+      returns = "session id",
+      params = {
+        { "direction", "enum", choices = { "vertical", "horizontal" }, default = "vertical" },
+        { "cmd", "string", "Command", opt = true },
+      },
+      run = function(p) return u.osa(SPLIT, p.direction, p.cmd or "") end,
+    },
+    {
+      "send",
+      "Type in Session",
+      params = { { "text", "string" } },
+      summary = "Writes a line into the current session",
+      run = function(p) u.osa(SEND, p.text) end,
+    },
+    {
+      "focus",
+      "Switch to Session",
+      params = { { "id", "string", "Session ID" } },
+      run = function(p) u.osa(FOCUS, p.id) end,
+    },
   },
   sources = {
-    { "sessions", "Sessions", returns = "{title, id, tty, window, tab}", ttl = 3,
+    {
+      "sessions",
+      "Sessions",
+      returns = "{title, id, tty, window, tab}",
+      ttl = 3,
       run = function() return u.jxa(SESSIONS) or {} end,
       item = function(s)
-        return { title = s.title, subtitle = "Window " .. s.window .. " · Tab " .. s.tab .. " · " .. s.tty,
-                 icon = "symbol:terminal", run = function() u.osa(FOCUS, s.id) end }
-      end },
-    { "profiles", "Profiles", returns = "{name, guid, default, dir}", ttl = 60,
+        return {
+          title = s.title,
+          subtitle = "Window " .. s.window .. " · Tab " .. s.tab .. " · " .. s.tty,
+          icon = "symbol:terminal",
+          run = function() u.osa(FOCUS, s.id) end,
+        }
+      end,
+    },
+    {
+      "profiles",
+      "Profiles",
+      returns = "{name, guid, default, dir}",
+      ttl = 60,
       run = function() return u.jxa(PROFILES) or {} end,
       item = function(pr)
-        return { title = pr.name, badge = pr.default and "default" or nil, icon = "symbol:person.crop.square",
-                 run = function() u.osa(NEW, "", pr.name, "false") end,
-                 actions = { { "New Tab", key = "cmd+enter", icon = "symbol:plus.square", run = function()
-                   u.osa(NEW, "", pr.name, "true")
-                 end } } }
-      end },
+        return {
+          title = pr.name,
+          badge = pr.default and "default" or nil,
+          icon = "symbol:person.crop.square",
+          run = function() u.osa(NEW, "", pr.name, "false") end,
+          actions = {
+            {
+              "New Tab",
+              key = "cmd+enter",
+              icon = "symbol:plus.square",
+              run = function() u.osa(NEW, "", pr.name, "true") end,
+            },
+          },
+        }
+      end,
+    },
   },
 }

@@ -11,7 +11,9 @@ function M.click(x, y, button, clicks)
   if button ~= 1 and button ~= 2 and button ~= 3 then return false end
   if type(clicks) ~= "number" or not math.tointeger(clicks) or clicks < 1 or clicks > 32 then return false end
   if x ~= nil or y ~= nil then
-    if type(x) ~= "number" or type(y) ~= "number" or not (math.abs(x) < math.huge and math.abs(y) < math.huge) then return false end
+    if type(x) ~= "number" or type(y) ~= "number" or not (math.abs(x) < math.huge and math.abs(y) < math.huge) then
+      return false
+    end
   end
   return N.host("mouse.click", { x = x, y = y, button = button, clicks = clicks })
 end

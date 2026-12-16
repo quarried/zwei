@@ -9,8 +9,12 @@ local function take(mode, dest)
   end
   zwei.hide { instant = true }
   local result, err = zwei.screen.shot {
-    mode = mode, backend = dest == "im" and "pst" or o.backend, cursor = o.cursor,
-    dir = o.folder, clip = dest == "clipboard", im = dest == "im",
+    mode = mode,
+    backend = dest == "im" and "pst" or o.backend,
+    cursor = o.cursor,
+    dir = o.folder,
+    clip = dest == "clipboard",
+    im = dest == "im",
   }
   if err then zwei.fail(err) end
   if not result or dest == "im" then return end
@@ -29,7 +33,10 @@ end
 
 local function command(mode, title, symbol, keyword)
   return {
-    title, id = mode, icon = "symbol:" .. symbol, keywords = { "capture", "screen shot", "snapshot", "pst", keyword },
+    title,
+    id = mode,
+    icon = "symbol:" .. symbol,
+    keywords = { "capture", "screen shot", "snapshot", "pst", keyword },
     state = function() return label(mode) end,
     run = function() take(mode) end,
     actions = {
@@ -42,12 +49,21 @@ local function command(mode, title, symbol, keyword)
 end
 
 return {
-  name = "screenshot", title = "Screenshot", icon = icon, order = 31,
+  name = "screenshot",
+  title = "Screenshot",
+  icon = icon,
+  order = 31,
   options = {
     { "backend", "native", choices = { { value = "native", title = "macOS" }, { value = "pst", title = "pst" } } },
-    { "destination", "file", choices = { { value = "file", title = "Save to Folder" },
-      { value = "clipboard", title = "Copy to Clipboard" },
-      { value = "im", title = "Open in im via pst" } } },
+    {
+      "destination",
+      "file",
+      choices = {
+        { value = "file", title = "Save to Folder" },
+        { value = "clipboard", title = "Copy to Clipboard" },
+        { value = "im", title = "Open in im via pst" },
+      },
+    },
     { "folder", "~/Desktop", title = "Save Folder" },
     { "cursor", false, title = "Include Pointer When Supported" },
   },

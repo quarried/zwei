@@ -26,18 +26,48 @@ local function reference(name)
   assert(src == zwei.fs.read(root .. "/data/types/" .. name .. ".lua"), "Missing or stale types for " .. name)
   return src
 end
-for _, name in ipairs { "zwei", "gfx", "bar", "zwei/designer" } do reference(name) end
+for _, name in ipairs { "zwei", "gfx", "bar", "zwei/designer" } do
+  reference(name)
+end
 assert(zwei.kit.types() == reference("kit"), "Regenerate kit.luadoc")
 assert(zwei.flow.types() == reference("zwei/flow"), "Regenerate zwei/flow.luadoc")
+
+do
+  local flow <const> = zwei.flow
+  local seen <const> = {}
+  for _, name in ipairs(flow.order) do
+    assert(not seen[name] and flow.kinds[name].kind == name, name)
+    seen[name] = true
+  end
+  local f <const> = flow.new()
+  f:wire(f:start(), f:trim(), f:filter { "num > 0" }, f:sum(), f:math { "num * 2" }, f:text { "total={input}" })
+  assert(#flow.check(f) == 0)
+  assert(f:_call { " 2 ", "-1", "3" } == "total=10")
+  local parallel <const> = flow.new()
+  local all <const> = parallel:all()
+  parallel:wire(parallel:start(), all)
+  parallel:wire(all, parallel:math { "num + 1" })
+  parallel:wire(all, parallel:math { "num * 3" })
+  parallel:wire(all.done, parallel:sum())
+  assert(#flow.check(parallel) == 0)
+  assert(parallel:_call(2) == 9)
+  local bad <const> = flow.new()
+  bad:schedule { every = "0s" }
+  assert(#flow.check(bad) > 0)
+end
 
 do
   local N, opened, state = _zwei_native, 0, "denied"
   local host = N.host
   zwei.headless = false
   N.host = function(op)
-    if op == "permissions.open" then opened = opened + 1
-    elseif op == "perm" then return state
-    else error(op) end
+    if op == "permissions.open" then
+      opened = opened + 1
+    elseif op == "perm" then
+      return state
+    else
+      error(op)
+    end
   end
   for _, cmd in ipairs(zwei.pkg.get("zwei").spec.commands) do
     if cmd[1] == "Permissions" then cmd.run() end
@@ -62,7 +92,9 @@ for _, text in ipairs { "date", "time", "what day is it?", "date tomorrow", "tom
   local m = intent(text, "date")
   assert(m.plan.agenda == m.slots.d.t and m.spec.action == "Open Agenda")
   local actions = {}
-  for _, a in ipairs(m.spec.actions(m.slots)) do actions[a.key or a[1]] = true end
+  for _, a in ipairs(m.spec.actions(m.slots)) do
+    actions[a.key or a[1]] = true
+  end
   assert(actions["cmd+e"] and actions["cmd+r"] and actions["cmd+o"] and actions["cmd+shift+c"])
 end
 assert(intent("calendar tomorrow", "agenda").plan.agenda)
@@ -98,14 +130,19 @@ assert(ops.work { text = "!", steps = { "base64-decode" } }.error)
 
 do
   local commands = {}
-  for _, c in ipairs(zwei.pkg.get("screenshot").spec.commands) do commands[c.id] = c end
+  for _, c in ipairs(zwei.pkg.get("screenshot").spec.commands) do
+    commands[c.id] = c
+  end
   assert(commands.screen and commands.window and commands.region)
 
   local sh, which = zwei.sh, zwei.proc.which
   local shot, path = zwei.screen.shot, root .. "/shot.png"
   local native, pst = "/usr/sbin/screencapture -x", "/mock/pst"
   local cmd, failure
-  zwei.proc.which = function(name) assert(name == "pst") return pst end
+  zwei.proc.which = function(name)
+    assert(name == "pst")
+    return pst
+  end
   zwei.sh = function(argv)
     local out = argv[#argv]
     if out:sub(1, 1) == "/" then

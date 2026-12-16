@@ -52,16 +52,30 @@ local PANES <const> = {
 }
 
 local PRIVACY <const> = {
-  accessibility = "Privacy_Accessibility", screen = "Privacy_ScreenCapture", automation = "Privacy_Automation",
-  disk = "Privacy_AllFiles", camera = "Privacy_Camera", microphone = "Privacy_Microphone",
-  location = "Privacy_LocationServices", contacts = "Privacy_Contacts", calendars = "Privacy_Calendars",
-  reminders = "Privacy_Reminders", photos = "Privacy_Photos", input = "Privacy_ListenEvent", files = "Privacy_FilesAndFolders",
-  bluetooth = "Privacy_Bluetooth", developer = "Privacy_DevTools",
+  accessibility = "Privacy_Accessibility",
+  screen = "Privacy_ScreenCapture",
+  automation = "Privacy_Automation",
+  disk = "Privacy_AllFiles",
+  camera = "Privacy_Camera",
+  microphone = "Privacy_Microphone",
+  location = "Privacy_LocationServices",
+  contacts = "Privacy_Contacts",
+  calendars = "Privacy_Calendars",
+  reminders = "Privacy_Reminders",
+  photos = "Privacy_Photos",
+  input = "Privacy_ListenEvent",
+  files = "Privacy_FilesAndFolders",
+  bluetooth = "Privacy_Bluetooth",
+  developer = "Privacy_DevTools",
 }
 
 local names, privacy = {}, {}
-for i, p in ipairs(PANES) do names[i] = p[1] end
-for k in pairs(PRIVACY) do privacy[#privacy + 1] = k end
+for i, p in ipairs(PANES) do
+  names[i] = p[1]
+end
+for k in pairs(PRIVACY) do
+  privacy[#privacy + 1] = k
+end
 table.sort(privacy)
 
 local function find(key)
@@ -74,25 +88,53 @@ end
 local function open(id) u.sh { "open", "x-apple.systempreferences:" .. id } end
 
 return {
-  name = "settings", title = "System Settings", app = ID, summary = "Open any settings pane or privacy list",
+  name = "settings",
+  title = "System Settings",
+  app = ID,
+  summary = "Open any settings pane or privacy list",
   actions = {
-    { "open", "Open Pane", params = { { "pane", "enum", choices = names } },
-      run = function(p) open(u.need(find(p.pane), "unknown pane " .. p.pane)[3]) end },
-    { "privacy", "Open Privacy List", params = { { "kind", "enum", choices = privacy } },
-      run = function(p) open("com.apple.preference.security?" .. PRIVACY[p.kind]) end },
+    {
+      "open",
+      "Open Pane",
+      params = { { "pane", "enum", choices = names } },
+      run = function(p) open(u.need(find(p.pane), "unknown pane " .. p.pane)[3]) end,
+    },
+    {
+      "privacy",
+      "Open Privacy List",
+      params = { { "kind", "enum", choices = privacy } },
+      run = function(p) open("com.apple.preference.security?" .. PRIVACY[p.kind]) end,
+    },
   },
   sources = {
-    { "panes", "Settings Panes", returns = "{key, title, id}", ttl = 3600,
+    {
+      "panes",
+      "Settings Panes",
+      returns = "{key, title, id}",
+      ttl = 3600,
       run = function()
         local out = {}
-        for i, p in ipairs(PANES) do out[i] = { key = p[1], title = p[2], id = p[3] } end
+        for i, p in ipairs(PANES) do
+          out[i] = { key = p[1], title = p[2], id = p[3] }
+        end
         return out
       end,
       item = function(p)
-        return { title = p.title, icon = "symbol:gearshape", keywords = { p.key }, run = function() open(p.id) end,
-                 actions = { { "Copy Settings Link", key = "cmd+shift+c", icon = "symbol:link", run = function()
-                   zwei.clip.copy("x-apple.systempreferences:" .. p.id)
-                 end } } }
-      end },
+        return {
+          title = p.title,
+          icon = "symbol:gearshape",
+          keywords = { p.key },
+          run = function() open(p.id) end,
+          actions = {
+            {
+              "Copy Settings Link",
+              key = "cmd+shift+c",
+              icon = "symbol:link",
+              run = function() zwei.clip.copy("x-apple.systempreferences:" .. p.id) end,
+            },
+          },
+        }
+      end,
+    },
   },
 }

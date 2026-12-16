@@ -46,7 +46,9 @@ return function(a)
     table.sort(scored, function(x, y) return x.v > y.v end)
     best = scored[1].m
     order = {}
-    for i, e in ipairs(scored) do order[i] = e.m end
+    for i, e in ipairs(scored) do
+      order[i] = e.m
+    end
     if scored[1].v >= WIN - 100 then break end
   end
   return best

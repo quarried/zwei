@@ -8,9 +8,7 @@ local function zwei(args, cb)
   if not ok then vim.notify("zwei: " .. tostring(err), vim.log.levels.WARN) end
 end
 
-local function absolute(path)
-  return vim.fs.normalize(vim.fn.fnamemodify(path, ":p"), { expand_env = false })
-end
+local function absolute(path) return vim.fs.normalize(vim.fn.fnamemodify(path, ":p"), { expand_env = false }) end
 
 local function dirs()
   local function env(key)
@@ -23,9 +21,7 @@ local function dirs()
   return absolute(cfg), absolute(data)
 end
 
-local function inside(dir, path)
-  return dir and (dir == path or vim.startswith(path, dir .. "/"))
-end
+local function inside(dir, path) return dir and (dir == path or vim.startswith(path, dir .. "/")) end
 
 local function ours(path, source)
   if path == "" then return false end
@@ -89,7 +85,11 @@ vim.api.nvim_create_user_command("ZweiEval", function(o)
   local lines = vim.api.nvim_buf_get_lines(0, o.line1 - 1, o.line2, false)
   zwei({ "eval", "--", table.concat(lines, "\n") }, report)
 end, { range = "%" })
-vim.api.nvim_create_user_command("ZweiShow", function(o) zwei(o.args ~= "" and { "show", "--", o.args } or { "show" }, report) end, { nargs = "?" })
+vim.api.nvim_create_user_command(
+  "ZweiShow",
+  function(o) zwei(o.args ~= "" and { "show", "--", o.args } or { "show" }, report) end,
+  { nargs = "?" }
+)
 vim.api.nvim_create_user_command("ZweiLog", function()
   local _, data = dirs()
   vim.cmd("split " .. vim.fn.fnameescape(data .. "/zwei.log"))

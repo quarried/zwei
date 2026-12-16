@@ -66,11 +66,17 @@ final class EmptyState: NSView {
         let spec = icon.isHidden ? "" : symbol.isEmpty ? "symbol:tray" : symbol
         if spec != iconSpec {
             iconSpec = spec
-            if spec.isEmpty { icon.image = nil }
-            else if !Icons.resolve(spec, size: 40, fallback: "tray", set: { [weak self] image in
-                guard let self, self.iconSpec == spec else { return }
-                self.icon.image = image
-            }) { iconSpec = "" }
+            if spec.isEmpty {
+                icon.image = nil
+            } else if !Icons.resolve(
+                spec, size: 40, fallback: "tray",
+                set: { [weak self] image in
+                    guard let self, self.iconSpec == spec else { return }
+                    self.icon.image = image
+                })
+            {
+                iconSpec = ""
+            }
         }
         title.stringValue = t
         sub.stringValue = subtitle

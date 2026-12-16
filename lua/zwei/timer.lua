@@ -41,7 +41,9 @@ At.__index = At
 local function arm(t)
   if t.id then N.timer_cancel(t.id) end
   if not t.off then
-    local function rearm() if t.id then arm(t) end end
+    local function rearm()
+      if t.id then arm(t) end
+    end
     t.off, t.clock = zwei.on("sys.wake", rearm), zwei.on("sys.clock", rearm)
   end
   local id
@@ -63,7 +65,10 @@ end
 
 function At:stop()
   if self.id then N.timer_cancel(self.id) end
-  if self.off then self.off() self.clock() end
+  if self.off then
+    self.off()
+    self.clock()
+  end
   self.id, self.off, self.clock = nil, nil, nil
 end
 

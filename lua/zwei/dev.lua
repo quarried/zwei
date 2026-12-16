@@ -7,7 +7,9 @@ M.inspect = zwei.inspect
 function M.profile(fn, n, ...)
   n = n or 1
   local t0 = N.now()
-  for _ = 1, n do fn(...) end
+  for _ = 1, n do
+    fn(...)
+  end
   local dt = (N.now() - t0) / n
   return dt, string.format("%.3f ms", dt * 1000)
 end

@@ -17,12 +17,16 @@ local function sequence(v)
   for k in pairs(v) do
     if math.type(k) ~= "integer" or k < 1 or k > n then return false end
   end
-  for i = 1, n do if v[i] == nil then return false end end
+  for i = 1, n do
+    if v[i] == nil then return false end
+  end
   return true
 end
 
 local function contains(t, x)
-  for _, v in ipairs(t) do if x == v then return true end end
+  for _, v in ipairs(t) do
+    if x == v then return true end
+  end
   return false
 end
 
@@ -48,24 +52,28 @@ local function options(meta, p)
     spec[key] = v
   end
   if spec.choices and spec.value == nil then spec.value = spec.choices[1] end
-  if p.value == nil and spec.min and spec.max then
-    spec.value = math.min(spec.max, math.max(spec.min, spec.value))
-  end
+  if p.value == nil and spec.min and spec.max then spec.value = math.min(spec.max, math.max(spec.min, spec.value)) end
   return spec
 end
 
 local function equal(a, b)
   if type(a) ~= "table" then return a == b end
   if type(b) ~= "table" then return false end
-  for k, v in pairs(a) do if not equal(v, b[k]) then return false end end
-  for k in pairs(b) do if a[k] == nil then return false end end
+  for k, v in pairs(a) do
+    if not equal(v, b[k]) then return false end
+  end
+  for k in pairs(b) do
+    if a[k] == nil then return false end
+  end
   return true
 end
 
 local function input_domain(kind, s)
   if s.choices then
     local values = {}
-    for _, item in ipairs(s.choices) do values[item] = true end
+    for _, item in ipairs(s.choices) do
+      values[item] = true
+    end
     return { choices = values }
   end
   if kind == "duration" then return { min = 0, max = 1e9 } end
@@ -103,7 +111,9 @@ local function validate(tree, shape)
     if not sequence(node.children) or not is(path .. "/children", "array") then
       return nil, node.id .. ": expected a children list"
     end
-    if not meta.container and #node.children ~= 0 then return nil, node.id .. ": this component cannot contain children" end
+    if not meta.container and #node.children ~= 0 then
+      return nil, node.id .. ": this component cannot contain children"
+    end
 
     local props = {}
     for key, v in pairs(node.props) do
@@ -112,9 +122,7 @@ local function validate(tree, shape)
       if not prop_ok(d, v) or (d.type == "list" and not is(path .. "/props/" .. key, "array")) then
         return nil, node.id .. ": invalid " .. d.title
       end
-      if d.type == "list" then
-        v = setmetatable({ table.unpack(v) }, array)
-      end
+      if d.type == "list" then v = setmetatable({ table.unpack(v) }, array) end
       props[key] = v
     end
     local spec = options(meta, props)
@@ -122,9 +130,7 @@ local function validate(tree, shape)
       if not id(spec.bind) then return nil, node.id .. ": invalid state key" end
       local kind = meta.input or meta.reads
       local shared = bindings[spec.bind] or { kind = kind }
-      if shared.kind ~= kind then
-        return nil, node.id .. ": state key " .. spec.bind .. " has conflicting types"
-      end
+      if shared.kind ~= kind then return nil, node.id .. ": state key " .. spec.bind .. " has conflicting types" end
       local initial = spec.value
       if initial == nil then initial = spec.text end
       if meta.input then
@@ -197,10 +203,11 @@ function M.write(s, tree, opts)
     local title = tree.props.title
     if not title or not title:match("%S") then title = "Designed Form" end
     local function literal(v) return ("%q"):format(v):gsub("\\\n", "\\n") end
-    s = ('local flow = require "zwei.flow"\nlocal f = flow.new { name = %s, icon = "list.bullet.rectangle" }\n\n' ..
-         'local start = f:command { %s }\nlocal form = f:designer_form {}\n' ..
-         'local show = f:show { "Submitted Form" }\n\nf:wire(start, form, show)\n\nreturn f\n')
-         :format(literal(title), literal("Open " .. title))
+    s = (
+      'local flow = require "zwei.flow"\nlocal f = flow.new { name = %s, icon = "list.bullet.rectangle" }\n\n'
+      .. "local start = f:command { %s }\nlocal form = f:designer_form {}\n"
+      .. 'local show = f:show { "Submitted Form" }\n\nf:wire(start, form, show)\n\nreturn f\n'
+    ):format(literal(title), literal("Open " .. title))
   else
     local previous, problem = M.read(s)
     if problem then return nil, problem end
@@ -213,7 +220,9 @@ end
 
 local function open(tree, bindings, done)
   local values, locals, errors = {}, {}, {}
-  for key, binding in pairs(bindings) do values[key] = binding.initial end
+  for key, binding in pairs(bindings) do
+    values[key] = binding.initial
+  end
   local finished = false
   local hidden = not zwei.visible()
   local title = tree.props.title or "Designed Form"
@@ -229,7 +238,11 @@ local function open(tree, bindings, done)
     end
     finished = true
     dismiss()
-    if event == "cancel" then done(nil) else done(values) end
+    if event == "cancel" then
+      done(nil)
+    else
+      done(values)
+    end
   end
 
   local function build(node)
@@ -280,7 +293,9 @@ local function open(tree, bindings, done)
         s.change = set
         if s.on_submit ~= "none" then
           s.submit_on_return = true
-          s.on = function(v) if s.on_submit == "cancel" or set(v) then finish(s.on_submit) end end
+          s.on = function(v)
+            if s.on_submit == "cancel" or set(v) then finish(s.on_submit) end
+          end
         end
       else
         s.on = set
@@ -288,13 +303,25 @@ local function open(tree, bindings, done)
       end
     end
     for i, child in ipairs(node.children) do
-      local scaffold_heading = node == tree and i == 1 and child.id == "heading" and child.kind == "text"
-        and child.props.text == title and next(child.props) == "text" and not next(child.props, "text")
+      local scaffold_heading = node == tree
+        and i == 1
+        and child.id == "heading"
+        and child.kind == "text"
+        and child.props.text == title
+        and next(child.props) == "text"
+        and not next(child.props, "text")
       if not scaffold_heading then s[#s + 1] = build(child) end
     end
     local component = ui[kind](s)
     if (kind == "field" or kind == "editor") and s.label and s.label ~= "" then
-      component = ui.col { key = node.id, hidden = s.hidden, gap = 4, align = "fill", ui.text { s.label, style = "label" }, component }
+      component = ui.col {
+        key = node.id,
+        hidden = s.hidden,
+        gap = 4,
+        align = "fill",
+        ui.text { s.label, style = "label" },
+        component,
+      }
     end
     if errors[node.id] then
       return ui.col { gap = 4, align = "fill", component, ui.text { errors[node.id], style = "caption", color = "red" } }
@@ -303,21 +330,32 @@ local function open(tree, bindings, done)
   end
 
   local view, id = require("zwei.view").push {
-    title = title, icon = "symbol:list.bullet.rectangle",
+    title = title,
+    icon = "symbol:list.bullet.rectangle",
     size = { tree.props.width or 480, tree.props.height },
     ui = function() return build(tree) end,
     close = function()
-      if not finished then finished = true done(nil) end
+      if not finished then
+        finished = true
+        done(nil)
+      end
     end,
   }
   view_id = id
   zwei.show()
-  return view._id, { title = title, depth = N.view_depth(), text = "", placeholder = "",
-                     data = { kind = "app", app = view._id, icon = "symbol:list.bullet.rectangle", input = false } }, function()
-    if finished then return end
-    finished = true
-    dismiss()
-  end
+  return view._id,
+    {
+      title = title,
+      depth = N.view_depth(),
+      text = "",
+      placeholder = "",
+      data = { kind = "app", app = view._id, icon = "symbol:list.bullet.rectangle", input = false },
+    },
+    function()
+      if finished then return end
+      finished = true
+      dismiss()
+    end
 end
 
 local preview
@@ -363,13 +401,35 @@ end
 local null <const> = 0 / 0
 zwei._rpc["designer.catalog"] = M.catalog
 local function starter(a)
-  return (validate { id = "root", kind = "col", props = { title = a and a.name or "Details" }, children = {
-    { id = "value", kind = "field", props = { label = "Value", bind = "value", on_submit = "submit" }, children = {} },
-    { id = "actions", kind = "row", props = {}, children = {
-      { id = "cancel", kind = "button", props = { label = "Cancel", on_click = "cancel" }, children = {} },
-      { id = "submit", kind = "button", props = { label = "Submit", style = "primary", on_click = "submit" }, children = {} },
-    } },
-  } })
+  return (
+    validate {
+      id = "root",
+      kind = "col",
+      props = { title = a and a.name or "Details" },
+      children = {
+        {
+          id = "value",
+          kind = "field",
+          props = { label = "Value", bind = "value", on_submit = "submit" },
+          children = {},
+        },
+        {
+          id = "actions",
+          kind = "row",
+          props = {},
+          children = {
+            { id = "cancel", kind = "button", props = { label = "Cancel", on_click = "cancel" }, children = {} },
+            {
+              id = "submit",
+              kind = "button",
+              props = { label = "Submit", style = "primary", on_click = "submit" },
+              children = {},
+            },
+          },
+        },
+      },
+    }
+  )
 end
 zwei._rpc["designer.read"] = function(a)
   if a and a.starter then return { tree = starter(a) } end

@@ -9,14 +9,22 @@ struct TopEdge {
     static let level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
 
     static let managers: [(id: String, note: String)] = [
-        ("com.jordanbaird.Ice", "Ice is running: if its bar opens under Zwei, turn off Show on Hover in Ice Settings ▸ General."),
-        ("com.surteesstudios.Bartender", "Bartender is running: if its items open under Zwei, turn off showing them on hover in Bartender's settings."),
+        (
+            "com.jordanbaird.Ice",
+            "Ice is running: if its bar opens under Zwei, turn off Show on Hover in Ice Settings ▸ General."
+        ),
+        (
+            "com.surteesstudios.Bartender",
+            "Bartender is running: if its items open under Zwei, turn off showing them on hover in Bartender's settings."
+        ),
     ]
 
     static func noteManagers() {
         let d = UserDefaults.standard
-        for m in managers where !d.bool(forKey: "notch.noted." + m.id)
-            && !NSRunningApplication.runningApplications(withBundleIdentifier: m.id).isEmpty {
+        for m in managers
+        where !d.bool(forKey: "notch.noted." + m.id)
+            && !NSRunningApplication.runningApplications(withBundleIdentifier: m.id).isEmpty
+        {
             d.set(true, forKey: "notch.noted." + m.id)
             Toast.show(m.note, kind: "warn", secs: 6)
             return
@@ -68,8 +76,10 @@ enum TopShape {
         return p
     }
 
-    static func island(_ size: CGSize, column x0: CGFloat, _ c: CGFloat, band: CGFloat, fillet f: CGFloat, shoulder s: CGFloat,
-                       radius r: CGFloat) -> CGPath {
+    static func island(
+        _ size: CGSize, column x0: CGFloat, _ c: CGFloat, band: CGFloat, fillet f: CGFloat, shoulder s: CGFloat,
+        radius r: CGFloat
+    ) -> CGPath {
         let w = size.width, h = size.height, yb = h - band
         let c = min(c, w)
         guard yb > 0, w > c + 1 else {
@@ -117,10 +127,19 @@ extension Theme {
         t.tint = nil
         t.shadow = false
         t.appearance?.performAsCurrentDrawingAppearance {
-            if !reads(text, 4.5) { t.text = .labelColor; t.faint = .tertiaryLabelColor }
+            if !reads(text, 4.5) {
+                t.text = .labelColor
+                t.faint = .tertiaryLabelColor
+            }
             if !reads(dim, 4.5) { t.dim = Self.dimDefault }
-            if !reads(line, 1.4) { t.line = Self.hairline; t.hair = t.line }
-            if let c = custom, !reads(c, 3) { t.custom = nil; t.accent = .controlAccentColor }
+            if !reads(line, 1.4) {
+                t.line = Self.hairline
+                t.hair = t.line
+            }
+            if let c = custom, !reads(c, 3) {
+                t.custom = nil
+                t.accent = .controlAccentColor
+            }
             if let c = selectionColor, !reads(c, 1.6) { t.selectionColor = nil }
             let fill = Self.accentPair(t.selectionColor ?? t.custom).0.over(.black)
             if let c = t.selectionText, Self.contrast(c.over(fill), fill) < 4.5 { t.selectionText = nil }

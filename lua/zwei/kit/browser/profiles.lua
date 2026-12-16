@@ -73,7 +73,9 @@ local function gecko(root)
   local best, latest
   for _, path in ipairs(zwei.fs.glob(root .. "/Profiles/*/places.sqlite")) do
     local modified = math.max((zwei.fs.stat(path) or {}).mtime or 0, (zwei.fs.stat(path .. "-wal") or {}).mtime or 0)
-    if not latest or modified > latest or (modified == latest and path < best) then best, latest = path, modified end
+    if not latest or modified > latest or (modified == latest and path < best) then
+      best, latest = path, modified
+    end
   end
   if not best then return {} end
   local dir = zwei.path.dir(best)
@@ -86,7 +88,9 @@ local function walk(node, path, out)
   elseif node.type == "folder" and type(node.name) == "string" then
     path = path == "" and node.name or (path .. " › " .. node.name)
   end
-  for _, child in ipairs(node.children or {}) do walk(child, path, out) end
+  for _, child in ipairs(node.children or {}) do
+    walk(child, path, out)
+  end
 end
 
 function M.work(a)

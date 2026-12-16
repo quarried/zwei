@@ -11,7 +11,7 @@ local function recent()
   local out, seen = {}, {}
   for _, row in ipairs(B.sql(dbs[1], "SELECT * FROM workspaces ORDER BY timestamp DESC LIMIT 60")) do
     local raw = tostring(row.paths or row.local_paths or "")
-    for path in raw:gmatch("(/[^%z\n\"]+)") do
+    for path in raw:gmatch('(/[^%z\n"]+)') do
       if not seen[path] then
         seen[path] = true
         out[#out + 1] = { path = path, dir = true }

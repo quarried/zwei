@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Pomodoro Focus", icon = "timer", summary = "Runs Set Focus during work sessions without replacing an active Focus" }
+local f = flow.new {
+  name = "Pomodoro Focus",
+  icon = "timer",
+  summary = "Runs Set Focus during work sessions without replacing an active Focus",
+}
 
 local started = f:event { "pomodoro.start" }
 local work = f:when { 'input == "work"' }

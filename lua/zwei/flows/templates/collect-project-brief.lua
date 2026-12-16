@@ -1,12 +1,16 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Collect Project Brief", icon = "list.bullet.rectangle", summary = "Collect project details in a designed form and turn the submitted values into a brief" }
+local f = flow.new {
+  name = "Collect Project Brief",
+  icon = "list.bullet.rectangle",
+  summary = "Collect project details in a designed form and turn the submitted values into a brief",
+}
 
 local start = f:command { "Collect Project Brief" }
 local form = f:designer_form {
   design = {
     children = {
       {
-        children = { },
+        children = {},
         id = "summary",
         kind = "text",
         props = {
@@ -17,7 +21,7 @@ local form = f:designer_form {
       {
         children = {
           {
-            children = { },
+            children = {},
             id = "name",
             kind = "field",
             props = {
@@ -28,7 +32,7 @@ local form = f:designer_form {
             },
           },
           {
-            children = { },
+            children = {},
             id = "priority",
             kind = "segmented",
             props = {
@@ -38,7 +42,7 @@ local form = f:designer_form {
             },
           },
           {
-            children = { },
+            children = {},
             id = "hours",
             kind = "stepper",
             props = {
@@ -50,7 +54,7 @@ local form = f:designer_form {
             },
           },
           {
-            children = { },
+            children = {},
             id = "review",
             kind = "toggle",
             props = {
@@ -71,7 +75,7 @@ local form = f:designer_form {
       {
         children = {
           {
-            children = { },
+            children = {},
             id = "space",
             kind = "spacer",
             props = {
@@ -79,7 +83,7 @@ local form = f:designer_form {
             },
           },
           {
-            children = { },
+            children = {},
             id = "cancel",
             kind = "button",
             props = {
@@ -88,7 +92,7 @@ local form = f:designer_form {
             },
           },
           {
-            children = { },
+            children = {},
             id = "submit",
             kind = "button",
             props = {

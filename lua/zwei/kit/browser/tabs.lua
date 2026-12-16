@@ -103,8 +103,12 @@ end
 
 function M.scripts()
   local select = {}
-  for family in pairs(focus) do select[family] = "on run argv\n" .. M.select(family) .. "\nend run" end
-  local list = "function run(argv){var r=(function(){\n" .. M.list .. "\n})();return typeof r==='string'?r:JSON.stringify(r);}"
+  for family in pairs(focus) do
+    select[family] = "on run argv\n" .. M.select(family) .. "\nend run"
+  end
+  local list = "function run(argv){var r=(function(){\n"
+    .. M.list
+    .. "\n})();return typeof r==='string'?r:JSON.stringify(r);}"
   return { list = list, select = select }
 end
 

@@ -1,9 +1,7 @@
 local M = {}
 local labels <const> = { opened = "Recent Files", recent = "Recent Folders" }
 
-local function limit(key)
-  return math.floor(key == "opened" and zwei.opt.files.recent_files or zwei.opt.files.recent)
-end
+local function limit(key) return math.floor(key == "opened" and zwei.opt.files.recent_files or zwei.opt.files.recent) end
 
 function M.list(key)
   local list = zwei.store("files")[key]
@@ -47,9 +45,12 @@ local function forget(key, path)
 end
 
 function M.clear(key)
-  return { "Clear " .. labels[key], icon = "symbol:clock.arrow.circlepath",
-           when = function() return #M.list(key) > 0 end,
-           run = function() return forget(key) end }
+  return {
+    "Clear " .. labels[key],
+    icon = "symbol:clock.arrow.circlepath",
+    when = function() return #M.list(key) > 0 end,
+    run = function() return forget(key) end,
+  }
 end
 
 function M.actions(row, key)
@@ -57,8 +58,11 @@ function M.actions(row, key)
   row.actions = function()
     local list = actions()
     list[#list + 1] = "-"
-    list[#list + 1] = { "Remove from " .. labels[key], icon = "symbol:minus.circle",
-                        run = function() return forget(key, row.file) end }
+    list[#list + 1] = {
+      "Remove from " .. labels[key],
+      icon = "symbol:minus.circle",
+      run = function() return forget(key, row.file) end,
+    }
     list[#list + 1] = M.clear(key)
     return list
   end

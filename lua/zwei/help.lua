@@ -4,9 +4,7 @@ local M = {}
 local DIR <const> = "zwei/help/"
 local cache = {}
 
-function M.slug(s)
-  return (s:lower():gsub("[^%w]+", "-"):gsub("^%-+", ""):gsub("%-+$", ""))
-end
+function M.slug(s) return (s:lower():gsub("[^%w]+", "-"):gsub("^%-+", ""):gsub("%-+$", "")) end
 
 local function headings(text)
   local out, used, fence = {}, {}, nil
@@ -15,8 +13,11 @@ local function headings(text)
     line_no = line_no + 1
     local mark = line:match("^%s*(```+)") or line:match("^%s*(~~~+)")
     if mark then
-      if not fence then fence = mark
-      elseif mark:sub(1, #fence) == fence then fence = nil end
+      if not fence then
+        fence = mark
+      elseif mark:sub(1, #fence) == fence then
+        fence = nil
+      end
     elseif not fence then
       local hashes, title = line:match("^%s*(#+)%s+(.+)$")
       if hashes and #hashes <= 6 then
@@ -24,7 +25,9 @@ local function headings(text)
         local base = M.slug(title)
         if base == "" then base = "section" end
         local id, n = base, 1
-        while used[id] do id, n = base .. "-" .. n, n + 1 end
+        while used[id] do
+          id, n = base .. "-" .. n, n + 1
+        end
         used[id] = true
         out[#out + 1] = { level = #hashes, title = title, anchor = id, line = line_no }
       end
@@ -37,7 +40,9 @@ local function front(text)
   local meta = {}
   local head, body = text:match("^%-%-%-\n(.-)\n%-%-%-\n(.*)$")
   if head then
-    for k, v in head:gmatch("([%w_]+):%s*([^\n]*)") do meta[k] = v end
+    for k, v in head:gmatch("([%w_]+):%s*([^\n]*)") do
+      meta[k] = v
+    end
     text = body
   end
   return meta, text
@@ -54,11 +59,22 @@ function M.list()
       local meta, body = front(N.runtime_read(name) or "")
       local has_outline = meta.generate ~= nil
       if not has_outline then
-        for _, h in ipairs(headings(body)) do if h.level > 1 then has_outline = true break end end
+        for _, h in ipairs(headings(body)) do
+          if h.level > 1 then
+            has_outline = true
+            break
+          end
+        end
       end
-      out[#out + 1] = { id = id, file = name, title = body:match("^#%s+([^\n]+)") or id, icon = meta.icon or "book",
-                        summary = meta.summary or "", generate = meta.generate,
-                        has_outline = has_outline }
+      out[#out + 1] = {
+        id = id,
+        file = name,
+        title = body:match("^#%s+([^\n]+)") or id,
+        icon = meta.icon or "book",
+        summary = meta.summary or "",
+        generate = meta.generate,
+        has_outline = has_outline,
+      }
     end
   end
   cache.list = out
@@ -78,9 +94,12 @@ local function split_type(s)
     local c = s:sub(i, i)
     if quote then
       if c == quote then quote = nil end
-    elseif c == '"' or c == "'" or c == "`" then quote = c
-    elseif c:match("[%(%[{<]") then depth = depth + 1
-    elseif c:match("[%)%]}>]") then depth = depth - 1
+    elseif c == '"' or c == "'" or c == "`" then
+      quote = c
+    elseif c:match("[%(%[{<]") then
+      depth = depth + 1
+    elseif c:match("[%)%]}>]") then
+      depth = depth - 1
     elseif c == " " and depth <= 0 then
       local prev = s:sub(1, i - 1):match("(%S)%s*$") or " "
       local next = s:sub(i):match("^%s*(%S)") or " "
@@ -150,7 +169,9 @@ function M.api()
     end
   end
   local rank = {}
-  for i, f in ipairs(FILES) do rank[f] = i end
+  for i, f in ipairs(FILES) do
+    rank[f] = i
+  end
   table.sort(order, function(a, b)
     local fa, fb = rank[mods[a].file] or 9, rank[mods[b].file] or 9
     if a == "zwei" or b == "zwei" then return a == "zwei" end
@@ -165,7 +186,10 @@ function M.api()
     add("")
     local cls = classes[m]
     local d = cls and describe(cls.doc) or ""
-    if d ~= "" then add(d) add("") end
+    if d ~= "" then
+      add(d)
+      add("")
+    end
     for _, e in ipairs(mod.list) do
       local desc = describe(e.doc)
       local sig = e.sig:gsub("^async ", "")
@@ -189,8 +213,13 @@ function M.api()
       add("### " .. e.name)
       add("")
       local d = describe(e.doc)
-      if d ~= "" then add(d) add("") end
-      for o in (e.doc or ""):gmatch("%-%-%-@overload%s+([^\n]+)") do add("- Callable: " .. code(o)) end
+      if d ~= "" then
+        add(d)
+        add("")
+      end
+      for o in (e.doc or ""):gmatch("%-%-%-@overload%s+([^\n]+)") do
+        add("- Callable: " .. code(o))
+      end
       for _, f in ipairs(fields(e.doc)) do
         add("- " .. code(f.name .. ": " .. f.type) .. (f.desc ~= "" and (" — " .. f.desc) or ""))
       end
@@ -211,7 +240,10 @@ function M.kits()
   local groups, order = {}, {}
   for _, k in ipairs(list) do
     local g = k.group or "Other"
-    if not groups[g] then groups[g] = {} order[#order + 1] = g end
+    if not groups[g] then
+      groups[g] = {}
+      order[#order + 1] = g
+    end
     table.insert(groups[g], k)
   end
   local out = {}
@@ -224,14 +256,24 @@ function M.kits()
       add("### " .. k.title)
       add("")
       local needs = {}
-      for _, a in ipairs(k.apps or {}) do needs[#needs + 1] = "app " .. code(a) end
-      for _, c in ipairs(type(k.cli) == "table" and k.cli or { k.cli }) do needs[#needs + 1] = "command " .. code(c) end
-      add(code('kit.get("' .. k.name .. '")') .. " — " .. (k.summary or "") ..
-          (#needs > 0 and (" Needs " .. table.concat(needs, " or ") .. ".") or ""))
+      for _, a in ipairs(k.apps or {}) do
+        needs[#needs + 1] = "app " .. code(a)
+      end
+      for _, c in ipairs(type(k.cli) == "table" and k.cli or { k.cli }) do
+        needs[#needs + 1] = "command " .. code(c)
+      end
+      add(
+        code('kit.get("' .. k.name .. '")')
+          .. " — "
+          .. (k.summary or "")
+          .. (#needs > 0 and (" Needs " .. table.concat(needs, " or ") .. ".") or "")
+      )
       add("")
       for _, a in ipairs(k.actions or {}) do
         local ps = {}
-        for _, p in ipairs(a.params or {}) do ps[#ps + 1] = kind(p) end
+        for _, p in ipairs(a.params or {}) do
+          ps[#ps + 1] = kind(p)
+        end
         local sig = a.name .. "{" .. table.concat(ps, ", ") .. "}"
         local ret = a.returns and (" → " .. a.returns) or ""
         add("- " .. code(sig) .. " " .. a.title .. (a.kind == "source" and " (list)" or "") .. ret)
@@ -279,7 +321,10 @@ function M.fetch_cli(cb)
   if cache.cli or cache.cli_busy or cache.cli_error then return end
   if zwei.headless then return end
   local bin = zwei.sys.cli()
-  if not bin then cache.cli_error = "Install the zwei command to view the CLI reference." return end
+  if not bin then
+    cache.cli_error = "Install the zwei command to view the CLI reference."
+    return
+  end
   cache.cli_busy = true
   zwei.sh({ bin, "help", "cli", "--print" }, { timeout = 10 }, function(out)
     cache.cli_busy = false
@@ -339,7 +384,11 @@ function M.sections(id)
   for line in (text .. "\n"):gmatch("([^\n]*)\n") do
     number = number + 1
     local h = hs[next_heading]
-    if h and h.line == number then next_heading = next_heading + 1 else h = nil end
+    if h and h.line == number then
+      next_heading = next_heading + 1
+    else
+      h = nil
+    end
     if h and h.level > 1 then
       cur = { page = id, page_title = p.title, title = h.title, anchor = h.anchor, level = h.level, lines = {} }
       out[#out + 1] = cur
@@ -359,7 +408,10 @@ local function entries(s)
   local out = {}
   for line in s.md:gmatch("[^\n]+") do
     local sig, rest = line:match("^%- %*?%*?[^`]-`([^`]+)`(.*)$")
-    if sig then out[#out + 1] = { sig = sig, desc = (plain(rest):gsub("^%s*", ""):gsub("^\226\128\148", "", 1):gsub("^%-?%s*", "", 1)) } end
+    if sig then
+      out[#out + 1] =
+        { sig = sig, desc = (plain(rest):gsub("^%s*", ""):gsub("^\226\128\148", "", 1):gsub("^%-?%s*", "", 1)) }
+    end
   end
   return out
 end
@@ -383,14 +435,32 @@ local function index(kind)
     end
     for _, s in ipairs(sections or {}) do
       if s.text ~= "" or s.level > 1 then
-        idx[#idx + 1] = { page = p.id, page_title = p.title, title = s.title, anchor = s.anchor, md = s.md,
-                          hay = s.text:lower(), head = s.title:lower(), book = p.title:lower(), icon = p.icon }
+        idx[#idx + 1] = {
+          page = p.id,
+          page_title = p.title,
+          title = s.title,
+          anchor = s.anchor,
+          md = s.md,
+          hay = s.text:lower(),
+          head = s.title:lower(),
+          book = p.title:lower(),
+          icon = p.icon,
+        }
       end
       if kind == "reference" then
         for _, e in ipairs(entries(s)) do
-          idx[#idx + 1] = { page = p.id, page_title = p.title, title = e.sig, anchor = s.anchor, entry = true,
-                            md = "`" .. e.sig .. "`\n\n" .. e.desc, hay = e.desc:lower(), head = e.sig:lower(),
-                            book = p.title:lower(), icon = p.icon }
+          idx[#idx + 1] = {
+            page = p.id,
+            page_title = p.title,
+            title = e.sig,
+            anchor = s.anchor,
+            entry = true,
+            md = "`" .. e.sig .. "`\n\n" .. e.desc,
+            hay = e.desc:lower(),
+            head = e.sig:lower(),
+            book = p.title:lower(),
+            icon = p.icon,
+          }
         end
       end
     end
@@ -400,8 +470,12 @@ local function index(kind)
 end
 
 local STOP <const> = {}
-for w in ([[a an and are as at be by can do does for from how i if in into is it me my of on or so the
-  there this to use using what when where which who why will with you your zwei]]):gmatch("%a+") do STOP[w] = true end
+for w in
+  ([[a an and are as at be by can do does for from how i if in into is it me my of on or so the
+  there this to use using what when where which who why will with you your zwei]]):gmatch("%a+")
+do
+  STOP[w] = true
+end
 
 local function words(q)
   local out, seen = {}, {}
@@ -445,8 +519,18 @@ function M.search(q, limit, guides_only, compact)
   if #ws == 0 then
     if phrase ~= "zwei" then return {} end
     local p = M.list()[1]
-    return { { page = p.id, page_title = p.title, title = p.title, anchor = "", icon = p.icon,
-               score = 50, snippet = p.summary, md = not compact and p.summary or nil } }
+    return {
+      {
+        page = p.id,
+        page_title = p.title,
+        title = p.title,
+        anchor = "",
+        icon = p.icon,
+        score = 50,
+        snippet = p.summary,
+        md = not compact and p.summary or nil,
+      },
+    }
   end
   local out = {}
   local function add(s, score)
@@ -454,7 +538,11 @@ function M.search(q, limit, guides_only, compact)
     local lo, hi = 1, #out + 1
     while lo < hi do
       local mid = (lo + hi) // 2
-      if out[mid].score >= score then lo = mid + 1 else hi = mid end
+      if out[mid].score >= score then
+        lo = mid + 1
+      else
+        hi = mid
+      end
     end
     table.insert(out, lo, { s = s, score = score })
     if #out > limit then out[limit + 1] = nil end
@@ -465,7 +553,10 @@ function M.search(q, limit, guides_only, compact)
       local h = s.head:find(w, 1, true)
       local b = hits(s.hay, w)
       local p = s.book:find(w, 1, true)
-      if not h and b == 0 and not p then ok = false break end
+      if not h and b == 0 and not p then
+        ok = false
+        break
+      end
       if h then score = score + (wordstart(s.head, w) and 14 or 8) end
       if p then score = score + 3 end
       if b > 0 then score = score + 2 + b * 0.6 + (wordstart(s.hay, w) and 1 or 0) end
@@ -482,17 +573,33 @@ function M.search(q, limit, guides_only, compact)
       add(s, score)
     end
   end
-  for _, s in ipairs(index("guides")) do scan(s) end
+  for _, s in ipairs(index("guides")) do
+    scan(s)
+  end
   if not guides_only then
     M.fetch_cli()
-    for _, s in ipairs(index("reference")) do scan(s) end
-    if cache.cli then for _, s in ipairs(index("cli")) do scan(s) end end
+    for _, s in ipairs(index("reference")) do
+      scan(s)
+    end
+    if cache.cli then
+      for _, s in ipairs(index("cli")) do
+        scan(s)
+      end
+    end
   end
   local res = {}
   for i = 1, #out do
     local s = out[i].s
-    res[i] = { page = s.page, page_title = s.page_title, title = s.title, anchor = s.anchor, score = out[i].score,
-               snippet = M.snippet(s, ws), md = not compact and s.md or nil, icon = s.icon }
+    res[i] = {
+      page = s.page,
+      page_title = s.page_title,
+      title = s.title,
+      anchor = s.anchor,
+      score = out[i].score,
+      snippet = M.snippet(s, ws),
+      md = not compact and s.md or nil,
+      icon = s.icon,
+    }
   end
   return res
 end
@@ -511,16 +618,22 @@ function M.snippet(s, ws)
     local space = text:find(" ", from, true)
     if space and space < at then from = space + 1 end
   end
-  while text:byte(from) and text:byte(from) & 0xc0 == 0x80 do from = from + 1 end
+  while text:byte(from) and text:byte(from) & 0xc0 == 0x80 do
+    from = from + 1
+  end
   local last = math.min(#text, from + 140)
-  while text:byte(last + 1) and text:byte(last + 1) & 0xc0 == 0x80 do last = last - 1 end
+  while text:byte(last + 1) and text:byte(last + 1) & 0xc0 == 0x80 do
+    last = last - 1
+  end
   local s2 = text:sub(from, last)
   if last < #text then s2 = s2:gsub("%s+%S*$", "") end
   return (from > 1 and "…" or "") .. s2 .. (last < #text and "…" or "")
 end
 
 local function has_anchor(list, anchor)
-  for _, h in ipairs(list) do if h.anchor == anchor then return true end end
+  for _, h in ipairs(list) do
+    if h.anchor == anchor then return true end
+  end
   return false
 end
 
@@ -565,10 +678,15 @@ function M.agents()
 end
 
 function M.llms()
-  local out = { "# Zwei", "",
-    "> Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4; commands, sources, settings, " ..
-    "workflows and mini-apps are Lua. Pages below are served as MCP resources `zwei://help/<id>` and by `zwei help <id>`.", "",
-    "## Docs", "" }
+  local out = {
+    "# Zwei",
+    "",
+    "> Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4; commands, sources, settings, "
+      .. "workflows and mini-apps are Lua. Pages below are served as MCP resources `zwei://help/<id>` and by `zwei help <id>`.",
+    "",
+    "## Docs",
+    "",
+  }
   for _, p in ipairs(M.list()) do
     out[#out + 1] = "- [" .. p.title .. "](zwei://help/" .. p.id .. "): " .. p.summary
   end
@@ -590,14 +708,25 @@ zwei._rpc["help.page"] = function(a)
   if id == "cli" and a.retry then cache.cli_error = nil end
   local text = M.page(id)
   local outline = headings(text)
-  if id ~= "cli" and type(a.anchor) == "string" and a.anchor ~= "" and not has_anchor(outline, a.anchor) then return nil end
-  return { id = id, title = p.title, icon = p.icon, text = text, headings = outline,
-           retry = p.generate == "cli" and cache.cli_error ~= nil or nil,
-           loading = p.generate == "cli" and cache.cli_busy or nil }
+  if id ~= "cli" and type(a.anchor) == "string" and a.anchor ~= "" and not has_anchor(outline, a.anchor) then
+    return nil
+  end
+  return {
+    id = id,
+    title = p.title,
+    icon = p.icon,
+    text = text,
+    headings = outline,
+    retry = p.generate == "cli" and cache.cli_error ~= nil or nil,
+    loading = p.generate == "cli" and cache.cli_busy or nil,
+  }
 end
 zwei._rpc["help.search"] = function(a) return M.search(a and a.query or "", a and a.limit or 30, false, a and a.compact) end
 zwei._rpc["help.resolve"] = function(a) return M.resolve(a and a.topic) end
-zwei._rpc["help.open"] = function(a) M.open(a and (a.topic or a.page), a and a.anchor) return true end
+zwei._rpc["help.open"] = function(a)
+  M.open(a and (a.topic or a.page), a and a.anchor)
+  return true
+end
 zwei._rpc["help.agents"] = function() return M.agents() end
 zwei._rpc["help.llms"] = function() return M.llms() end
 

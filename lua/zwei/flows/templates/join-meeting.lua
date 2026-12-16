@@ -1,5 +1,6 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Join Next Meeting", icon = "video", summary = "Opens the link of your next calendar event" }
+local f =
+  flow.new { name = "Join Next Meeting", icon = "video", summary = "Opens the link of your next calendar event" }
 
 local trigger = f:command { "Join Next Meeting", icon = "video" }
 local link = f:lua {
@@ -11,7 +12,7 @@ local link = f:lua {
     return ""
   end,
 }
-local found = f:when { "input ~= \"\"" }
+local found = f:when { 'input ~= ""' }
 local join = f:open { "{input}" }
 local none = f:toast { "No meeting with a link today" }
 

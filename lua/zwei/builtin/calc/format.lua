@@ -3,8 +3,19 @@ local P <const> = require "zwei.builtin.calc.parse"
 
 local M = {}
 
-local SUP <const> = { ["-"] = "⁻", ["0"] = "⁰", ["1"] = "¹", ["2"] = "²", ["3"] = "³", ["4"] = "⁴", ["5"] = "⁵",
-                      ["6"] = "⁶", ["7"] = "⁷", ["8"] = "⁸", ["9"] = "⁹" }
+local SUP <const> = {
+  ["-"] = "⁻",
+  ["0"] = "⁰",
+  ["1"] = "¹",
+  ["2"] = "²",
+  ["3"] = "³",
+  ["4"] = "⁴",
+  ["5"] = "⁵",
+  ["6"] = "⁶",
+  ["7"] = "⁷",
+  ["8"] = "⁸",
+  ["9"] = "⁹",
+}
 
 local function finite(x) return x == x and math.abs(x) ~= math.huge end
 M.finite = finite
@@ -145,8 +156,11 @@ function M.mixed(v, defs, o)
       short[#short + 1] = M.plain(n, o) .. " " .. U.sym(u, n == 1)
     end
   end
-  return { title = sign .. table.concat(title, " "), plain = sign .. table.concat(short, " "),
-           short = sign .. table.concat(short, " ") }
+  return {
+    title = sign .. table.concat(title, " "),
+    plain = sign .. table.concat(short, " "),
+    short = sign .. table.concat(short, " "),
+  }
 end
 
 local function kind(q)

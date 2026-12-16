@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Writing Layout", icon = "rectangle.split.2x1", summary = "A hotkey opens Safari and Notes side by side" }
+local f = flow.new {
+  name = "Writing Layout",
+  icon = "rectangle.split.2x1",
+  summary = "A hotkey opens Safari and Notes side by side",
+}
 
 local key = f:hotkey { "ctrl+alt+cmd+l" }
 local safari = f:launch { "Safari" }

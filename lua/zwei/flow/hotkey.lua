@@ -9,7 +9,10 @@ local function active(key, app)
 end
 
 local function release(key)
-  if key.handle then key.handle:off(); key.handle = nil end
+  if key.handle then
+    key.handle:off()
+    key.handle = nil
+  end
 end
 
 local function bind(key)
@@ -23,7 +26,10 @@ end
 local function refresh()
   local app = zwei.app.front()
   for _, key in ipairs(scoped) do
-    if not active(key, app) then release(key); key.failed = nil end
+    if not active(key, app) then
+      release(key)
+      key.failed = nil
+    end
   end
   for _, key in ipairs(scoped) do
     if not key.handle and active(key, app) then
@@ -37,7 +43,9 @@ end
 return function(cfg, emit, flow)
   if zwei.headless or (cfg[1] or "") == "" then return end
   local key = { chord = cfg[1], name = flow.meta.name or "?", except = cfg.except == true }
-  if cfg.app and cfg.app ~= "" then key.app, key.path = cfg.app:lower(), cfg.app end
+  if cfg.app and cfg.app ~= "" then
+    key.app, key.path = cfg.app:lower(), cfg.app
+  end
   local input = cfg.input or "none"
   key.fire = zwei._task.bind(function()
     if not key.handle then return end
@@ -58,8 +66,16 @@ return function(cfg, emit, flow)
   return function()
     release(key)
     if key.app then
-      for i, other in ipairs(scoped) do if key == other then table.remove(scoped, i); break end end
-      if #scoped == 0 and unwatch then unwatch(); unwatch = nil end
+      for i, other in ipairs(scoped) do
+        if key == other then
+          table.remove(scoped, i)
+          break
+        end
+      end
+      if #scoped == 0 and unwatch then
+        unwatch()
+        unwatch = nil
+      end
     end
   end
 end

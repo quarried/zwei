@@ -2,10 +2,17 @@ local game, gfx = zwei.game, zwei.gfx
 local COLS <const>, ROWS <const> = 7, 6
 
 local C = game.new {
-  id = "connect4", module = "zwei.builtin.games.connect4", title = "Connect Four", icon = "symbol:circle.grid.3x3.fill",
+  id = "connect4",
+  module = "zwei.builtin.games.connect4",
+  title = "Connect Four",
+  icon = "symbol:circle.grid.3x3.fill",
   fall = true,
   board = { cols = COLS, rows = ROWS, cell = 58, gap = 6 },
-  levels = { easy = { depth = 2, noise = 0.3 }, medium = { depth = 6, budget = 1 }, hard = { depth = 42, budget = 2.5 } },
+  levels = {
+    easy = { depth = 2, noise = 0.3 },
+    medium = { depth = 6, budget = 1 },
+    hard = { depth = 42, budget = 2.5 },
+  },
   looks = {
     glass = { a = "accent", b = "pink", tile = "fill" },
     classic = { a = "#e5383b", b = "#ffc300", board = "#1d4ed8", tile = "#0b2a80" },
@@ -17,7 +24,9 @@ local function at(cells, col, row) return cells[(row - 1) * COLS + col] end
 
 function C.start()
   local cells = {}
-  for i = 1, COLS * ROWS do cells[i] = 0 end
+  for i = 1, COLS * ROWS do
+    cells[i] = 0
+  end
   return { cells = cells, turn = 1 }
 end
 function C.side(m) return m == 1 and "First" or "Second" end
@@ -28,7 +37,9 @@ local ORDER <const> = { 4, 3, 5, 2, 6, 1, 7 }
 
 function C.moves(s)
   local m = {}
-  for _, col in ipairs(ORDER) do if at(s.cells, col, 1) == 0 then m[#m + 1] = col end end
+  for _, col in ipairs(ORDER) do
+    if at(s.cells, col, 1) == 0 then m[#m + 1] = col end
+  end
   return m
 end
 
@@ -146,8 +157,10 @@ local function think(cur, mask, moves, o)
     if safe == 0 then return -(WIN - moves - 1) end
     if depth <= 0 then
       local empty = BOARD & ~mask
-      return 12 * (pop(mine & empty) - pop(theirs & empty)) + 3 * (pop(cur & CENTER) - pop(opp & CENTER))
-        + pop(cur & NEAR) - pop(opp & NEAR)
+      return 12 * (pop(mine & empty) - pop(theirs & empty))
+        + 3 * (pop(cur & CENTER) - pop(opp & CENTER))
+        + pop(cur & NEAR)
+        - pop(opp & NEAR)
     end
     local key = cur + mask
     local slot = key % 1048573
@@ -170,7 +183,9 @@ local function think(cur, mask, moves, o)
         if s > alpha and s < beta and not stop then s = -search(opp, mask | mv, moves + 1, depth - 1, -beta, -alpha) end
       end
       if stop then return 0 end
-      if s > top then top, best = s, c end
+      if s > top then
+        top, best = s, c
+      end
       if s > alpha then alpha = s end
       if alpha >= beta then break end
     end
@@ -197,7 +212,9 @@ local function think(cur, mask, moves, o)
     timed = depth > 1
     local alpha, top, found = -math.huge, -math.huge, nil
     local order = { best }
-    for _, c in ipairs(legal) do if c ~= best then order[#order + 1] = c end end
+    for _, c in ipairs(legal) do
+      if c ~= best then order[#order + 1] = c end
+    end
     for i, c in ipairs(order) do
       local mv = (mask + (1 << (c * H1))) & COLMASK[c] & ~mask
       local s
@@ -208,10 +225,14 @@ local function think(cur, mask, moves, o)
         if s > alpha and not stop then s = -search(cur ~ mask, mask | mv, moves + 1, depth - 1, -math.huge, -alpha) end
       end
       if stop then break end
-      if s > top then top, found = s, c end
+      if s > top then
+        top, found = s, c
+      end
       if s > alpha then alpha = s end
     end
-    if found then best, score, reached = found, top, depth end
+    if found then
+      best, score, reached = found, top, depth
+    end
     if stop or math.abs(score) >= WIN - COLS * ROWS then break end
     if os.clock() - start > (o.budget or 1) * 0.45 then break end
   end

@@ -11,19 +11,33 @@ local marker <const> = "\nZwei HTTP response\n"
 
 local function response(r)
   local diagnostics, code, raw = r.stderr:match("^(.-)" .. marker .. "(%d%d%d)\n(.*)$")
-  if not r.ok then
-    return nil, ((diagnostics or r.stderr):gsub("^curl: %(%d+%) ", ""):gsub("%s+$", ""))
-  end
+  if not r.ok then return nil, ((diagnostics or r.stderr):gsub("^curl: %(%d+%) ", ""):gsub("%s+$", "")) end
   local status = tonumber(code)
   local headers = raw and N.json_decode(raw)
   if not status or type(headers) ~= "table" then return nil, "Could not read the HTTP response headers" end
-  for k, values in pairs(headers) do headers[k] = values[#values] end
-  return setmetatable({ ok = status >= 200 and status < 300, status = status, headers = headers, body = r.stdout }, Response)
+  for k, values in pairs(headers) do
+    headers[k] = values[#values]
+  end
+  return setmetatable(
+    { ok = status >= 200 and status < 300, status = status, headers = headers, body = r.stdout },
+    Response
+  )
 end
 
 local function send(req, cb, download, exclusive)
-  local argv = { "curl", "-q", "-sS", "-L", "-w", "%{stderr}" .. marker .. "%{response_code}\n%{header_json}",
-                 "--globoff", "--proto", "=https,http", "--proto-redir", "=https,http" }
+  local argv = {
+    "curl",
+    "-q",
+    "-sS",
+    "-L",
+    "-w",
+    "%{stderr}" .. marker .. "%{response_code}\n%{header_json}",
+    "--globoff",
+    "--proto",
+    "=https,http",
+    "--proto-redir",
+    "=https,http",
+  }
   if download then
     argv[#argv + 1] = "-f"
   else
@@ -40,19 +54,34 @@ local function send(req, cb, download, exclusive)
     body = N.json_encode(body)
     argv[#argv + 1], argv[#argv + 2] = "-H", "Content-Type: application/json"
   end
-  if body then argv[#argv + 1], argv[#argv + 2] = "--data-binary", "@-" end
+  if body then
+    argv[#argv + 1], argv[#argv + 2] = "--data-binary", "@-"
+  end
   local url = zwei.url.build(req.url, req.query)
   local dest = req.output and N.expand(req.output)
   return task.call(function(done)
     local hfile, staging, id, cancelled
     local function clean()
-      if hfile then os.remove(hfile) hfile = nil end
-      if staging then os.remove(staging) staging = nil end
+      if hfile then
+        os.remove(hfile)
+        hfile = nil
+      end
+      if staging then
+        os.remove(staging)
+        staging = nil
+      end
     end
-    local _ <close> = setmetatable({}, { __close = function() if not id then clean() end end })
+    local _ <close> = setmetatable({}, {
+      __close = function()
+        if not id then clean() end
+      end,
+    })
     if dest then
       local tmp, err = N.fs_temp(zwei.path.dir(dest))
-      if not tmp then done(nil, err) return end
+      if not tmp then
+        done(nil, err)
+        return
+      end
       staging = tmp
       argv[#argv + 1], argv[#argv + 2] = "-o", staging
     end
@@ -72,7 +101,11 @@ local function send(req, cb, download, exclusive)
       local result, err = response(r)
       if staging and result and result.ok then
         local ok, why = (exclusive and N.fs_move_exclusive or os.rename)(staging, dest)
-        if ok then staging = nil else result, err = nil, why end
+        if ok then
+          staging = nil
+        else
+          result, err = nil, why
+        end
       end
       clean()
       if download and result then
@@ -92,21 +125,23 @@ end
 function M.request(req, cb) return send(req, cb) end
 
 function M.get(url, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   local req = zwei.tbl.copy(opts or {})
   req.url = url
   return send(req, cb)
 end
 
 function M.post(url, body, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   local req = zwei.tbl.copy(opts or {})
   req.url, req.body, req.method = url, body, "POST"
   return send(req, cb)
 end
 
-function M.download(url, path, cb, exclusive)
-  return send({ url = url, output = path }, cb, true, exclusive)
-end
+function M.download(url, path, cb, exclusive) return send({ url = url, output = path }, cb, true, exclusive) end
 
 return M

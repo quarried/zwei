@@ -9,9 +9,7 @@ local SOURCE <const> = "notes.search"
 local cache, pending
 local drafts <const> = {}
 
-local function pins()
-  return zwei.store("notes", { pinned = {} }).pinned
-end
+local function pins() return zwei.store("notes", { pinned = {} }).pinned end
 
 local function cancel_scan()
   local scan = pending
@@ -31,9 +29,7 @@ local function set_pin(p, value)
   zwei.store.save(state)
 end
 
-local function notify(text)
-  zwei.toast(text, { icon = ICON })
-end
+local function notify(text) zwei.toast(text, { icon = ICON }) end
 
 local function checked(p)
   if not files.stat(p) then zwei.fail("This note is no longer a regular file") end
@@ -69,15 +65,25 @@ local function compose(d)
     local sep = baseline == "" and "" or (baseline:sub(-1) == "\n" and newline or newline .. newline)
     local text = d.append and (baseline .. sep .. d.body) or d.body
     if d.append and str.trim(d.body) == "" then
-      status = "Enter text to append."; self:redraw(); return
+      status = "Enter text to append."
+      self:redraw()
+      return
     end
     if copy or not d.path then
-      if title == "" then status = "Enter a title or write a note."; self:redraw(); return end
+      if title == "" then
+        status = "Enter a title or write a note."
+        self:redraw()
+        return
+      end
       result, err = files.create(d.dir, title .. (copy and " (edited copy)" or ""), text)
     else
       result, err, conflict = files.save(d.path, baseline, text)
     end
-    if not result then status = err; self:redraw(); return end
+    if not result then
+      status = err
+      self:redraw()
+      return
+    end
     close()
     refresh()
     notify(copy and "Saved edited copy" or d.append and "Appended to note" or "Saved note")
@@ -85,27 +91,49 @@ local function compose(d)
 
   zwei.push {
     title = d.append and "Append to Quick Note" or d.path and "Edit Quick Note" or "New Quick Note",
-    icon = ICON, size = { 620, 430 },
+    icon = ICON,
+    size = { 620, 430 },
     shortcuts = { "cmd+s", "shift+cmd+s" },
     keypressed = function(self, key)
-      if key == "shift+cmd+s" and d.path then save(self, true)
-      elseif key == "cmd+s" then save(self, conflict)
-      else return false end
+      if key == "shift+cmd+s" and d.path then
+        save(self, true)
+      elseif key == "cmd+s" then
+        save(self, conflict)
+      else
+        return false
+      end
     end,
     ui = function(self)
       local header = d.path and ui.text { d.title, style = "headline", lines = 1 }
         or ui.field { bind = { d, "title" }, placeholder = "Title", size = "regular", focus = true }
       local save_label = d.append and "Append" or "Save"
-      local buttons = { gap = 8, align = "center",
-        ui.text { status or (dirty() and "Unsaved · Esc keeps a draft this session" or "Markdown"), color = "dim", lines = 2 },
-        ui.spacer { grow = true }, ui.button { "Cancel", on = cancel } }
+      local buttons = {
+        gap = 8,
+        align = "center",
+        ui.text {
+          status or (dirty() and "Unsaved · Esc keeps a draft this session" or "Markdown"),
+          color = "dim",
+          lines = 2,
+        },
+        ui.spacer { grow = true },
+        ui.button { "Cancel", on = cancel },
+      }
       if conflict then
         buttons[#buttons + 1] = ui.button { "Save a Copy", style = "primary", on = function() save(self, true) end }
       else
         buttons[#buttons + 1] = ui.button { save_label, style = "primary", on = function() save(self) end }
       end
-      return ui.col { gap = 12, pad = 20, align = "fill", header,
-        ui.card { grow = true, align = "fill", pad = 4, ui.editor { bind = { d, "body" }, grow = true, focus = d.path ~= nil } },
+      return ui.col {
+        gap = 12,
+        pad = 20,
+        align = "fill",
+        header,
+        ui.card {
+          grow = true,
+          align = "fill",
+          pad = 4,
+          ui.editor { bind = { d, "body" }, grow = true, focus = d.path ~= nil },
+        },
         ui.row(buttons),
       }
     end,
@@ -126,8 +154,14 @@ end
 local function edit(e, append)
   local text, err = files.full(e.path)
   if not text then zwei.fail(err) end
-  compose { dir = path.dir(e.path), path = e.path, title = e.title, initial = text,
-            body = append or text, append = append ~= nil }
+  compose {
+    dir = path.dir(e.path),
+    path = e.path,
+    title = e.title,
+    initial = text,
+    body = append or text,
+    append = append ~= nil,
+  }
 end
 
 local function capture(selection)
@@ -142,7 +176,9 @@ local function capture(selection)
     text = zwei.clip.safe_text()
   end
   if type(text) ~= "string" or str.trim(text) == "" then
-    zwei.fail(selection and "Select text or files in the front app first" or "Copy unprotected text to the clipboard first")
+    zwei.fail(
+      selection and "Select text or files in the front app first" or "Copy unprotected text to the clipboard first"
+    )
   end
   if zwei.url._verification(text) then zwei.fail("Use Add Verification Code to Passwords for this link") end
   return text
@@ -169,7 +205,10 @@ local function rename(e)
   if p == e.path then return end
   local ok, err, occupied = fs.move(checked(e.path), p, { exclusive = true })
   if not ok then zwei.fail(occupied and "A note with that name already exists" or err) end
-  if pins()[e.path] then set_pin(e.path, nil); set_pin(p, true) end
+  if pins()[e.path] then
+    set_pin(e.path, nil)
+    set_pin(p, true)
+  end
   refresh()
   notify("Renamed note")
 end
@@ -184,52 +223,97 @@ end
 
 local function row(e, pinned, append)
   if append then
-    return { id = e.path, title = e.title, subtitle = os.date("%Y-%m-%d", e.mtime),
-             icon = pinned and "symbol:pin.fill" or ICON, action = "Review", keep_open = true,
-             preview = function() return preview(e) end, run = function() edit(e, append) end }
+    return {
+      id = e.path,
+      title = e.title,
+      subtitle = os.date("%Y-%m-%d", e.mtime),
+      icon = pinned and "symbol:pin.fill" or ICON,
+      action = "Review",
+      keep_open = true,
+      preview = function() return preview(e) end,
+      run = function() edit(e, append) end,
+    }
   end
   return {
-    id = e.path, title = e.title, subtitle = e.excerpt or os.date("%Y-%m-%d", e.mtime),
-    icon = pinned and "symbol:pin.fill" or ICON, section = pinned and "Pinned" or "Notes",
-    drag = { files = { e.path } }, action = "Edit", keep_open = true,
+    id = e.path,
+    title = e.title,
+    subtitle = e.excerpt or os.date("%Y-%m-%d", e.mtime),
+    icon = pinned and "symbol:pin.fill" or ICON,
+    section = pinned and "Pinned" or "Notes",
+    drag = { files = { e.path } },
+    action = "Edit",
+    keep_open = true,
     run = function() edit(e) end,
     preview = function() return preview(e) end,
     actions = {
       { "Open in Default App", icon = "symbol:arrow.up.right.square", run = function() zwei.open(checked(e.path)) end },
-      { "Open in Editor", icon = "symbol:chevron.left.forwardslash.chevron.right", run = function() zwei.edit(checked(e.path)) end },
+      {
+        "Open in Editor",
+        icon = "symbol:chevron.left.forwardslash.chevron.right",
+        run = function() zwei.edit(checked(e.path)) end,
+      },
       { "Append…", key = "cmd+shift+a", icon = "symbol:plus", keep_open = true, run = function() edit(e, "") end },
       { "Copy Note", key = "cmd+c", icon = "symbol:doc.on.doc", keep_open = true, run = function() copy(e) end },
       { "Paste Note", key = "cmd+enter", icon = "symbol:doc.on.clipboard", run = function() copy(e, true) end },
-      { "Copy Path", icon = "symbol:link", keep_open = true, run = function()
-        if not zwei.clip.copy(checked(e.path), { toast = "note path" }) then zwei.fail("Could not copy the path") end
-      end },
-      { "Reveal in Finder", key = "cmd+r", icon = "symbol:folder", run = function()
-        zwei.open(checked(e.path), { reveal = true })
-      end },
+      {
+        "Copy Path",
+        icon = "symbol:link",
+        keep_open = true,
+        run = function()
+          if not zwei.clip.copy(checked(e.path), { toast = "note path" }) then zwei.fail("Could not copy the path") end
+        end,
+      },
+      {
+        "Reveal in Finder",
+        key = "cmd+r",
+        icon = "symbol:folder",
+        run = function() zwei.open(checked(e.path), { reveal = true }) end,
+      },
       "-",
-      { pinned and "Unpin" or "Pin", key = "cmd+p", icon = "symbol:pin", keep_open = true, run = function()
-        checked(e.path)
-        set_pin(e.path, not pins()[e.path] or nil)
-        refresh()
-      end },
+      {
+        pinned and "Unpin" or "Pin",
+        key = "cmd+p",
+        icon = "symbol:pin",
+        keep_open = true,
+        run = function()
+          checked(e.path)
+          set_pin(e.path, not pins()[e.path] or nil)
+          refresh()
+        end,
+      },
       { "Rename…", key = "cmd+shift+r", icon = "symbol:pencil", keep_open = true, run = function() rename(e) end },
       { "Refresh Notes", icon = "symbol:arrow.clockwise", keep_open = true, run = refresh },
-      zwei.pkg.enabled("clipboard") and { "Save as Snippet…", icon = "symbol:text.quote", keep_open = true, run = function()
-        local ok, err = zwei.pkg.run("clipboard.new_snippet", { text = body(e) })
-        if not ok then zwei.fail(err) end
-      end } or nil,
+      zwei.pkg.enabled("clipboard") and {
+        "Save as Snippet…",
+        icon = "symbol:text.quote",
+        keep_open = true,
+        run = function()
+          local ok, err = zwei.pkg.run("clipboard.new_snippet", { text = body(e) })
+          if not ok then zwei.fail(err) end
+        end,
+      } or nil,
     },
   }
 end
 
 local function filtered(idx, text, append)
   if idx.err then
-    return { { title = "Could Not Read Quick Notes", subtitle = idx.err, icon = "symbol:exclamationmark.circle",
-               disabled = idx.err } }
+    return {
+      {
+        title = "Could Not Read Quick Notes",
+        subtitle = idx.err,
+        icon = "symbol:exclamationmark.circle",
+        disabled = idx.err,
+      },
+    }
   end
   local terms, only_pinned = {}, false
   for word in files.lower(text):gmatch("%S+") do
-    if word == "is:pinned" then only_pinned = true else terms[#terms + 1] = word end
+    if word == "is:pinned" then
+      only_pinned = true
+    else
+      terms[#terms + 1] = word
+    end
   end
   local pinned, out = pins(), {}
   local groups = { {}, {}, {}, {} }
@@ -240,7 +324,10 @@ local function filtered(idx, text, append)
       for _, term in ipairs(terms) do
         if not e.match:find(term, 1, true) then
           title_match = false
-          if not e.content or not e.content:find(term, 1, true) then matched = false; break end
+          if not e.content or not e.content:find(term, 1, true) then
+            matched = false
+            break
+          end
         end
       end
       if matched then
@@ -290,35 +377,51 @@ local function append(text)
   local ok, err = files.validate(text)
   if not ok then zwei.fail(err) end
   zwei.push {
-    title = "Append to Quick Note", icon = ICON, placeholder = "Choose a note to review before appending",
+    title = "Append to Quick Note",
+    icon = ICON,
+    placeholder = "Choose a note to review before appending",
     query = function(q, ctx) return query(q, ctx, text) end,
-    empty = { icon = "note.text", title = "No Matching Notes",
-              action = { "New Quick Note…", run = function() new(text) end } },
+    empty = {
+      icon = "note.text",
+      title = "No Matching Notes",
+      action = { "New Quick Note…", run = function() new(text) end },
+    },
   }
   if not zwei.visible() then zwei.show() end
 end
 
 local function contents()
   zwei.push {
-    title = "Search Quick Note Contents", icon = ICON,
+    title = "Search Quick Note Contents",
+    icon = ICON,
     placeholder = "Find words in any note · is:pinned",
-    empty = { icon = "text.magnifyingglass", title = "Search Inside Notes",
-              subtitle = "Search the first 1 MiB of every Markdown note." },
+    empty = {
+      icon = "text.magnifyingglass",
+      title = "Search Inside Notes",
+      subtitle = "Search the first 1 MiB of every Markdown note.",
+    },
     query = function(text)
       local terms, pinned = {}, false
       for word in files.lower(text):gmatch("%S+") do
-        if word == "is:pinned" then pinned = true else terms[#terms + 1] = word end
+        if word == "is:pinned" then
+          pinned = true
+        else
+          terms[#terms + 1] = word
+        end
       end
       if #terms == 0 then return {} end
       zwei.wait(0.14)
       local pinned_paths = pins()
-      local idx, err = zwei.worker(WORKER, { dir = files.folder(), terms = terms, pins = pinned_paths, pinned = pinned })
+      local idx, err =
+        zwei.worker(WORKER, { dir = files.folder(), terms = terms, pins = pinned_paths, pinned = pinned })
       if not idx or idx.err then
         local why = err or idx and idx.err or "Check access to the notes folder"
         return { { title = "Could Not Search Notes", subtitle = why, disabled = why } }
       end
       local out = {}
-      for i, e in ipairs(idx.notes) do out[i] = row(e, pinned_paths[e.path]) end
+      for i, e in ipairs(idx.notes) do
+        out[i] = row(e, pinned_paths[e.path])
+      end
       if #out == 0 then return { { title = "No Matching Notes", disabled = "Try a different search" } } end
       return out
     end,
@@ -331,29 +434,48 @@ local function resume()
   if #drafts > 1 then
     local list = {}
     for i, draft in ipairs(drafts) do
-      list[i] = { title = draft.title ~= "" and draft.title or "Untitled", subtitle = str.oneline(draft.body, 80),
-                  icon = ICON, id = tostring(i), value = draft, action = "Resume" }
+      list[i] = {
+        title = draft.title ~= "" and draft.title or "Untitled",
+        subtitle = str.oneline(draft.body, 80),
+        icon = ICON,
+        id = tostring(i),
+        value = draft,
+        action = "Resume",
+      }
     end
     local item = zwei.pick(list, { title = "Resume Quick Note Draft" })
     if not item then return end
     d = item.value
   end
   for i, draft in ipairs(drafts) do
-    if draft == d then table.remove(drafts, i); compose(d); return end
+    if draft == d then
+      table.remove(drafts, i)
+      compose(d)
+      return
+    end
   end
 end
 
 local function browse()
   zwei.push {
-    title = "Quick Notes", icon = ICON, placeholder = "Search notes or type is:pinned", source = SOURCE,
-    empty = { icon = "note.text", title = "No Matching Notes",
-              action = { "New Quick Note…", run = function() new() end } },
+    title = "Quick Notes",
+    icon = ICON,
+    placeholder = "Search notes or type is:pinned",
+    source = SOURCE,
+    empty = {
+      icon = "note.text",
+      title = "No Matching Notes",
+      action = { "New Quick Note…", run = function() new() end },
+    },
   }
   if not zwei.visible() then zwei.show() end
 end
 
 return {
-  name = "notes", title = "Quick Notes", icon = ICON, needs = "host",
+  name = "notes",
+  title = "Quick Notes",
+  icon = ICON,
+  needs = "host",
   options = {
     { "directory", "", title = "Notes Folder", group = "Storage" },
     { "content_limit", 300, min = 0, max = 500, title = "Recent Notes to Search by Content", group = "Search" },
@@ -371,20 +493,57 @@ return {
   },
   commands = {
     { "Search Quick Notes", id = "search", keywords = { "markdown", "scratchpad" }, keep_open = true, run = browse },
-    { "Search Quick Note Contents", id = "contents", icon = "symbol:text.magnifyingglass", keep_open = true,
-      keywords = { "body", "full text", "markdown" }, run = contents },
-    { "New Quick Note…", id = "new", icon = "symbol:square.and.pencil", keep_open = true,
-      run = function(_, args) new(type(args) == "table" and args.text or nil) end },
-    { "New Quick Note from Selection", id = "selection", icon = "symbol:text.viewfinder", keep_open = true,
-      run = function() new(capture(true)) end },
-    { "New Quick Note from Clipboard", id = "clipboard", icon = "symbol:doc.on.clipboard", keep_open = true,
-      run = function() new(capture(false)) end },
-    { "Append to Quick Note…", id = "append", icon = "symbol:plus", keep_open = true,
+    {
+      "Search Quick Note Contents",
+      id = "contents",
+      icon = "symbol:text.magnifyingglass",
+      keep_open = true,
+      keywords = { "body", "full text", "markdown" },
+      run = contents,
+    },
+    {
+      "New Quick Note…",
+      id = "new",
+      icon = "symbol:square.and.pencil",
+      keep_open = true,
+      run = function(_, args) new(type(args) == "table" and args.text or nil) end,
+    },
+    {
+      "New Quick Note from Selection",
+      id = "selection",
+      icon = "symbol:text.viewfinder",
+      keep_open = true,
+      run = function() new(capture(true)) end,
+    },
+    {
+      "New Quick Note from Clipboard",
+      id = "clipboard",
+      icon = "symbol:doc.on.clipboard",
+      keep_open = true,
+      run = function() new(capture(false)) end,
+    },
+    {
+      "Append to Quick Note…",
+      id = "append",
+      icon = "symbol:plus",
+      keep_open = true,
       run = function(_, args) append(type(args) == "table" and args.text or capture(false)) end,
-      subtitle = "Review clipboard text before appending" },
-    { "Append Selection to Quick Note…", id = "append_selection", icon = "symbol:text.viewfinder", keep_open = true,
-      run = function() append(capture(true)) end },
-    { "Resume Quick Note Draft", id = "resume", icon = "symbol:clock.arrow.circlepath", keep_open = true, run = resume },
+      subtitle = "Review clipboard text before appending",
+    },
+    {
+      "Append Selection to Quick Note…",
+      id = "append_selection",
+      icon = "symbol:text.viewfinder",
+      keep_open = true,
+      run = function() append(capture(true)) end,
+    },
+    {
+      "Resume Quick Note Draft",
+      id = "resume",
+      icon = "symbol:clock.arrow.circlepath",
+      keep_open = true,
+      run = resume,
+    },
     { "Open Quick Notes Folder", id = "folder", icon = "symbol:folder", run = open_folder },
   },
 }

@@ -41,10 +41,14 @@ struct LuaLexer {
         "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if",
         "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while",
     ]
-    static let builtins: Set<String> = ["assert", "collectgarbage", "dofile", "error", "getmetatable", "ipairs", "load",
+    static let builtins: Set<String> = [
+        "assert", "collectgarbage", "dofile", "error", "getmetatable", "ipairs", "load",
         "loadfile", "next", "pairs", "pcall", "print", "rawequal", "rawget", "rawlen", "rawset", "require", "select",
-        "setmetatable", "tonumber", "tostring", "type", "warn", "xpcall"]
-    static let modules: Set<String> = ["string", "table", "math", "os", "io", "coroutine", "utf8", "debug", "package", "_G", "_ENV", "zwei"]
+        "setmetatable", "tonumber", "tostring", "type", "warn", "xpcall",
+    ]
+    static let modules: Set<String> = [
+        "string", "table", "math", "os", "io", "coroutine", "utf8", "debug", "package", "_G", "_ENV", "zwei",
+    ]
 
     let text: [UInt16]
     let cancelled: () -> Bool
@@ -136,8 +140,9 @@ struct LuaLexer {
             if c == 10 || c == 13 { break }
             i += 1
             if c == 92, i < text.count {
-                if at(i) == 10 || at(i) == 13 { newline() }
-                else if at(i) == 122 {
+                if at(i) == 10 || at(i) == 13 {
+                    newline()
+                } else if at(i) == 122 {
                     i += 1
                     while [9, 10, 11, 12, 13, 32].contains(at(i)) {
                         if i >= checkpoint {
@@ -146,7 +151,9 @@ struct LuaLexer {
                         }
                         if at(i) == 10 || at(i) == 13 { newline() } else { i += 1 }
                     }
-                } else { i += 1 }
+                } else {
+                    i += 1
+                }
             }
         }
         issue(start, i, "Unclosed string")
@@ -187,14 +194,21 @@ struct LuaLexer {
             let start = i
             let line = lines.count - 1
             let c = text[i], next = at(i + 1)
-            if c == 10 || c == 13 { newline(); continue }
-            if [9, 11, 12, 32].contains(c) { i += 1; continue }
+            if c == 10 || c == 13 {
+                newline()
+                continue
+            }
+            if [9, 11, 12, 32].contains(c) {
+                i += 1
+                continue
+            }
             var kind: LuaToken.Kind = .punctuation
             var value: String?
             if c == 45, next == 45 {
                 i += 2
-                if let end = try brackets(i, 91) { _ = try longString(end, start: start, label: "comment") }
-                else {
+                if let end = try brackets(i, 91) {
+                    _ = try longString(end, start: start, label: "comment")
+                } else {
                     try advance { $0 != 10 && $0 != 13 }
                     let comment = slice(start, i)
                     if comment.hasPrefix("---@") { annotations[line] = String(comment.dropFirst(4)) }
@@ -218,7 +232,8 @@ struct LuaLexer {
             } else if c == 46, next == 46 {
                 i += at(i + 2) == 46 ? 3 : 2
             } else if (([61, 126, 60, 62].contains(c)) && next == 61)
-                        || (c == next && [47, 58, 60, 62].contains(c)) {
+                || (c == next && [47, 58, 60, 62].contains(c))
+            {
                 i += 2
             } else {
                 i += 1

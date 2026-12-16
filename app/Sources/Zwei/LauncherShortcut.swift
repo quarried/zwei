@@ -35,7 +35,9 @@ final class LauncherShortcut: ObservableObject {
         }
         var tried: Set<String> = [requested]
         for chord in [status.active, Self.fallbackChord, "alt+shift+space"].compactMap({ $0 }) {
-            if tried.insert(chord).inserted, !Hotkeys.systemUses(chord), Hotkeys.bind("launcher", chord, exclusive: true) {
+            if tried.insert(chord).inserted, !Hotkeys.systemUses(chord),
+                Hotkeys.bind("launcher", chord, exclusive: true)
+            {
                 next.active = chord
                 return
             }

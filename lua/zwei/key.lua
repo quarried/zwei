@@ -27,19 +27,39 @@ zwei._rpc["key.fired"] = function(a)
 end
 
 function M.tap(chord, o)
-  return N.host("key.tap", { chord = chord, pid = o and o.pid, id = o and o.id,
-                             bundle_path = o and o.bundle_path, _started = o and o._started })
+  return N.host("key.tap", {
+    chord = chord,
+    pid = o and o.pid,
+    id = o and o.id,
+    bundle_path = o and o.bundle_path,
+    _started = o and o._started,
+  })
 end
 function M.type(text) return N.host("key.type", { text = text }) end
 function M.paste(text) return zwei.clip.paste(text) end
 function M.mods() return N.host("key.mods", {}) or {} end
 
-local glyphs <const> = { cmd = "⌘", alt = "⌥", ctrl = "⌃", shift = "⇧", enter = "↩", escape = "⎋", tab = "⇥",
-                         space = "Space", delete = "⌫", up = "↑", down = "↓", left = "←", right = "→" }
+local glyphs <const> = {
+  cmd = "⌘",
+  alt = "⌥",
+  ctrl = "⌃",
+  shift = "⇧",
+  enter = "↩",
+  escape = "⎋",
+  tab = "⇥",
+  space = "Space",
+  delete = "⌫",
+  up = "↑",
+  down = "↓",
+  left = "←",
+  right = "→",
+}
 
 function M.display(chord)
   local out = {}
-  for part in (chord or ""):gmatch("[^+]+") do out[#out + 1] = glyphs[part] or part:upper() end
+  for part in (chord or ""):gmatch("[^+]+") do
+    out[#out + 1] = glyphs[part] or part:upper()
+  end
   if chord and (chord == "+" or chord:sub(-2) == "++") then out[#out + 1] = "+" end
   return table.concat(out)
 end

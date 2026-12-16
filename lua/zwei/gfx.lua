@@ -43,7 +43,9 @@ Path.__index = Path
 
 local function put(p, ...)
   local n = #p
-  for i = 1, select("#", ...) do p[n + i] = select(i, ...) end
+  for i = 1, select("#", ...) do
+    p[n + i] = select(i, ...)
+  end
   return p
 end
 
@@ -59,7 +61,9 @@ function Path:circle(cx, cy, r) return put(self, 7, cx, cy, r) end
 function Path:poly(...)
   local p = { ... }
   self:move(p[1], p[2])
-  for i = 3, #p - 1, 2 do self:line(p[i], p[i + 1]) end
+  for i = 3, #p - 1, 2 do
+    self:line(p[i], p[i + 1])
+  end
   return self:close()
 end
 
@@ -68,7 +72,9 @@ function M.path() return setmetatable({}, Path) end
 function M.draw(mode, p, x, y, s) g.path(mode, p, x, y, s) end
 
 local cache, cached = {}, 0
-zwei.option.watch("appearance", function() cache, cached = {}, 0 end)
+zwei.option.watch("appearance", function()
+  cache, cached = {}, 0
+end)
 
 function M.measure(text, w, f)
   text = tostring(text)
@@ -76,12 +82,19 @@ function M.measure(text, w, f)
   local key = table.concat({ font[1] or 13, font[2] or "", font[3] or "", w or 0, text }, "\31")
   local hit = cache[key]
   if not hit then
-    hit = N.host("text.measure", { text = text, w = w, size = type(font[1]) == "number" and font[1] or nil,
-                                   style = type(font[1]) == "string" and font[1] or nil, weight = font[2],
-                                   design = font[3] })
+    hit = N.host("text.measure", {
+      text = text,
+      w = w,
+      size = type(font[1]) == "number" and font[1] or nil,
+      style = type(font[1]) == "string" and font[1] or nil,
+      weight = font[2],
+      design = font[3],
+    })
     if not hit then return #text * 7, 16 end
     if #text > 4096 then return hit.w, hit.h end
-    if cached >= 1024 then cache, cached = {}, 0 end
+    if cached >= 1024 then
+      cache, cached = {}, 0
+    end
     cache[key], cached = hit, cached + 1
   end
   return hit.w, hit.h

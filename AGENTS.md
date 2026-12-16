@@ -8,8 +8,8 @@ Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4. A Swift 
 | - | - |
 | `crates/zwei-core/src/lib.rs` | `Core`: boot, reload, pump, `call(method, args)` dispatch, draw |
 | `crates/zwei-core/src/api.rs` | `_zwei_native`, the natives behind the Lua library |
-| `crates/zwei-core/src/engine/` | Sources, item index, views, query pipeline, ranking (`rank.rs` is pure) |
-| `crates/zwei-core/src/options.rs` | Layered options: code > settings block in init.lua > theme > default |
+| `crates/zwei-core/src/engine/` | Sources, item index and views. `query.rs` loads sources, `policy.rs` resolves search rules, `rank.rs` ranks matches and `response.rs` writes result rows |
+| `crates/zwei-core/src/options.rs` | Options resolve in order from code, the settings block in init.lua, the theme and defaults. `options/value.rs` converts values and `options/block.rs` edits the settings block |
 | `crates/zwei-core/src/flow.rs` | Workflow files: parse and render graphs, preserve layout, and recognize computed settings that require editing Lua |
 | `crates/zwei-core/src/packages.rs` | Installed packages under `<data>/plugins` (git or linked folder) |
 | `crates/zwei-core/src/runtime.rs` | Embedded Lua, the module searcher, and type and guide materialisation at boot |
@@ -20,11 +20,14 @@ Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4. A Swift 
 | `crates/zwei-core/examples/bench.rs` | Query latency benchmark |
 | `crates/zwei-core/build.rs` | Embeds `lua/**` (`FILES`) and `editors/**` (`EDITORS`) into the binary |
 | `crates/zwei-cli/src/main.rs` | The `zwei` CLI. It talks to the app over IPC, or boots a headless `Core` |
+| `crates/zwei-cli/src/help.rs` | Help text and topic resolution shared by the CLI and MCP |
+| `crates/zwei-cli/src/editor/command.rs` | Editor installation and removal. `editor.rs` handles editor-specific configuration |
 | `crates/zwei-cli/src/engine.rs` | IPC to the running app, else a headless `Core` (shared by the CLI and MCP) |
 | `crates/zwei-cli/src/install.rs` | Installing, updating and uninstalling the app |
 | `crates/zwei-cli/src/mcp.rs` | `zwei mcp` (stdio MCP server) and MCP registration for `zwei editor install` |
-| `app/Sources/Zwei/` | Swift UI: `Bridge.swift` (FFI), `HostOps.swift` (host calls from Lua), `Launcher`, `Settings`, `FlowEditor`, `Canvas`… |
+| `app/Sources/Zwei/` | Swift app, launcher, canvas and FFI bridge. See `Host/` for calls from Lua and `Settings/`, `Switcher/`, `Syntax/` and `Workflows/` for the respective features |
 | `lua/zwei/` | Lua library: `init.lua` (the `zwei` table, lazy modules), `pkg.lua`, `launcher.lua`, `view.lua`, `ui.lua`, `flow.lua`, `task.lua`, `kit/` |
+| `lua/zwei/flow/` | Workflow blocks grouped by feature in `blocks/`, the editor catalog, expressions, schedules and value conversions. `flow.lua` runs the graph |
 | `lua/zwei/builtin/<name>/` | Builtin packages, each an `init.lua` returning a package spec |
 | `lua/zwei/builtin/agents/` | Everything AI in the GUI: harness detection and launch, skill and MCP setup (via `zwei editor install`), and `ax` sessions, usage, runs and the menu bar item |
 | `lua/zwei/builtin/develop/` | Code folders: config, packages, builtin source, `New Package…`, and "Open in ▸" (editors plus `agents.menu`) |
@@ -51,13 +54,15 @@ Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4. A Swift 
 
 ```sh
 scripts/dev build     # cargo and swift release builds
+scripts/dev fmt       # format Rust, Swift and Lua (brew install stylua)
+scripts/dev fmt --check
 scripts/dev check     # lint, clippy, Rust tests, scratch engine checks, Swift build
 scripts/dev lint      # luac -p on lua/**, sh -n on scripts
 scripts/dev bundle    # dist/Zwei.app; --install installs it
 scripts/dev site      # upload dist/zwei-site.zip and extract it in the domain's document root
 ```
 
-`scripts/dev` with no task lists the rest (`release`, `dmg`, `notices`). `scripts/bundle.sh` is a one-line shim: 0.1.0 installers build newer tags through it. `site/install.sh` calls `scripts/dev bundle`, or `scripts/bundle.sh` for tags before 0.1.1. CI runs `scripts/dev check`, including a scratch engine check for the calculator, generated kit types and workflow templates.
+`scripts/dev` with no task lists the rest (`release`, `dmg`, `notices`). `scripts/bundle.sh` is a one-line shim for 0.1.0 installers building newer tags. `site/install.sh` calls `scripts/dev bundle`, or `scripts/bundle.sh` for tags before 0.1.1. CI runs `scripts/dev fmt --check` and `scripts/dev check`, including scratch engine checks for the calculator, generated types and workflow templates.
 
 - Run against a scratch engine: `ZWEI_CONFIG_DIR=/tmp/z/config ZWEI_DATA_DIR=/tmp/z/data target/release/zwei <cmd>`. With no app on that socket, the CLI boots headless.
 - `ZWEI_RUNTIME=$PWD/lua` loads the Lua runtime from disk instead of the embedded copy, so Lua changes need no rebuild.

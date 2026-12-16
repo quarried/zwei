@@ -8,14 +8,27 @@ local last = N.now and N.now() or 0
 local E <const> = {}
 E.linear = function(t) return t end
 E["in"] = function(t) return t * t * t end
-E.out = function(t) t = 1 - t; return 1 - t * t * t end
+E.out = function(t)
+  t = 1 - t
+  return 1 - t * t * t
+end
 E.inout = function(t) return t < 0.5 and 4 * t * t * t or 1 - (-2 * t + 2) ^ 3 / 2 end
-E.back = function(t) local c = 1.70158; t = t - 1; return 1 + (c + 1) * t * t * t + c * t * t end
+E.back = function(t)
+  local c = 1.70158
+  t = t - 1
+  return 1 + (c + 1) * t * t * t + c * t * t
+end
 E.bounce = function(t)
   local n, d = 7.5625, 2.75
   if t < 1 / d then return n * t * t end
-  if t < 2 / d then t = t - 1.5 / d; return n * t * t + 0.75 end
-  if t < 2.5 / d then t = t - 2.25 / d; return n * t * t + 0.9375 end
+  if t < 2 / d then
+    t = t - 1.5 / d
+    return n * t * t + 0.75
+  end
+  if t < 2.5 / d then
+    t = t - 2.25 / d
+    return n * t * t + 0.9375
+  end
   t = t - 2.625 / d
   return n * t * t + 0.984375
 end
@@ -37,9 +50,7 @@ end
 local Tween = {}
 Tween.__index = Tween
 
-local function finite(v)
-  return type(v) == "number" and v > -math.huge and v < math.huge
-end
+local function finite(v) return type(v) == "number" and v > -math.huge and v < math.huge end
 
 local function compact()
   if retired * 2 < #active or retired == 0 then return end
@@ -66,7 +77,9 @@ end
 function M.stop(obj)
   springs[obj] = nil
   if tweens[obj] then
-    for tw in pairs(tweens[obj]) do tw:stop() end
+    for tw in pairs(tweens[obj]) do
+      tw:stop()
+    end
   end
 end
 
@@ -74,7 +87,9 @@ local function replace(obj, to)
   local done
   if tweens[obj] then
     for tw in pairs(tweens[obj]) do
-      for k in pairs(to) do tw.to[k], tw.from[k] = nil, nil end
+      for k in pairs(to) do
+        tw.to[k], tw.from[k] = nil, nil
+      end
       if not next(tw.to) then
         tw:stop()
         if tw.on_done then
@@ -90,8 +105,14 @@ end
 function M.tween(obj, to, secs, ease)
   secs = (secs or 0.25) * motion()
   assert(finite(secs), "anim.tween: use a finite duration")
-  local tw = setmetatable({ obj = obj, to = {}, from = {}, t0 = N.now(), secs = secs,
-                            ease = type(ease) == "function" and ease or E[ease or "out"] or E.out }, Tween)
+  local tw = setmetatable({
+    obj = obj,
+    to = {},
+    from = {},
+    t0 = N.now(),
+    secs = secs,
+    ease = type(ease) == "function" and ease or E[ease or "out"] or E.out,
+  }, Tween)
   for k, v in pairs(to) do
     if not finite(v) then error("anim.tween: " .. tostring(k) .. " must animate to a finite number", 2) end
     local from = tonumber(obj[k])
@@ -100,11 +121,15 @@ function M.tween(obj, to, secs, ease)
   local done = replace(obj, to)
   local group = springs[obj]
   if group then
-    for k in pairs(to) do group[k] = nil end
+    for k in pairs(to) do
+      group[k] = nil
+    end
     if not next(group) then springs[obj] = nil end
   end
   if secs <= 0 or not next(tw.to) then
-    for k, v in pairs(to) do obj[k] = v end
+    for k, v in pairs(to) do
+      obj[k] = v
+    end
     tw.finished = true
   else
     compact()
@@ -114,7 +139,11 @@ function M.tween(obj, to, secs, ease)
     tweens[obj][tw] = true
     N.host("ui.redraw", {})
   end
-  if done then for _, fn in ipairs(done) do zwei.go(fn) end end
+  if done then
+    for _, fn in ipairs(done) do
+      zwei.go(fn)
+    end
+  end
   return tw
 end
 
@@ -130,7 +159,10 @@ end
 function M.spring(obj, to, o)
   o = o or {}
   local stiffness, damping = o.stiffness or 260, o.damping or 26
-  assert(finite(stiffness) and stiffness > 0 and finite(damping) and damping >= 0, "anim.spring: check stiffness and damping")
+  assert(
+    finite(stiffness) and stiffness > 0 and finite(damping) and damping >= 0,
+    "anim.spring: check stiffness and damping"
+  )
   for k, v in pairs(to) do
     if not finite(v) then error("anim.spring: " .. tostring(k) .. " must animate to a finite number", 2) end
   end
@@ -148,7 +180,11 @@ function M.spring(obj, to, o)
   end
   springs[obj] = next(group) and group or nil
   N.host("ui.redraw", {})
-  if done then for _, fn in ipairs(done) do zwei.go(fn) end end
+  if done then
+    for _, fn in ipairs(done) do
+      zwei.go(fn)
+    end
+  end
 end
 
 function M.after(secs, fn) return zwei.timer.after(secs * motion(), fn) end

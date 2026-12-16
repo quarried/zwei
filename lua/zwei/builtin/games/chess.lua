@@ -4,10 +4,20 @@ local core <const> = require "zwei.builtin.games.chesscore"
 local P <const>, N <const>, B <const>, R <const>, Q <const>, K <const> = 1, 2, 3, 4, 5, 6
 
 local Ch = game.new {
-  id = "chess", module = "zwei.builtin.games.chess", title = "Chess", icon = "symbol:crown", flip = true, panel = 132,
-  firsts = { "white", "black", "alternate" }, first = "Play As",
+  id = "chess",
+  module = "zwei.builtin.games.chess",
+  title = "Chess",
+  icon = "symbol:crown",
+  flip = true,
+  panel = 132,
+  firsts = { "white", "black", "alternate" },
+  first = "Play As",
   board = { cols = 8, rows = 8, cell = 54, gap = 0, pad = 14 },
-  levels = { easy = { depth = 1, noise = 220 }, medium = { depth = 4, budget = 0.8 }, hard = { depth = 64, budget = 2.5 } },
+  levels = {
+    easy = { depth = 1, noise = 220 },
+    medium = { depth = 4, budget = 0.8 },
+    hard = { depth = 64, budget = 2.5 },
+  },
   looks = {
     glass = { light = { "text", 0.05 }, dark = { "accent", 0.3 }, white = "#fbfbf8", black = "#28282c" },
     wood = { light = "#eed7b2", dark = "#b7865a", board = "#6e4b2f", white = "#fffaf0", black = "#2a1d14" },
@@ -16,13 +26,13 @@ local Ch = game.new {
   },
 }
 
-local function ui(m)
-  return ((m >> 14) & 7) * 10000 + core.cell(m & 127) * 100 + core.cell((m >> 7) & 127)
-end
+local function ui(m) return ((m >> 14) & 7) * 10000 + core.cell(m & 127) * 100 + core.cell((m >> 7) & 127) end
 
 local function state(pos, keys)
   local b = {}
-  for i = 1, 64 do b[i] = pos.b[core.sq(i)] end
+  for i = 1, 64 do
+    b[i] = pos.b[core.sq(i)]
+  end
   local fen = pos:fen()
   keys[#keys + 1] = fen:match("^%S+ %S+ %S+ %S+")
   return { b = b, turn = pos.side, fen = fen, half = pos.half, keys = keys }
@@ -62,7 +72,9 @@ end
 
 local function repeats(s)
   local key, n = s.keys[#s.keys], 0
-  for _, k in ipairs(s.keys) do if k == key then n = n + 1 end end
+  for _, k in ipairs(s.keys) do
+    if k == key then n = n + 1 end
+  end
   return n
 end
 
@@ -84,7 +96,9 @@ function Ch.status(s) return info(s).check and "Check" or nil end
 
 function Ch.alert(s)
   if not info(s).check then return nil end
-  for i = 1, 64 do if s.b[i] == K * s.turn then return i end end
+  for i = 1, 64 do
+    if s.b[i] == K * s.turn then return i end
+  end
 end
 
 function Ch.notation(s, m)
@@ -99,10 +113,17 @@ function Ch.actions(s, log)
     moves[#moves + 1] = move
   end
   return {
-    { "Copy Moves", icon = "symbol:list.number", disabled = #log == 0,
-      run = function() zwei.clip.copy(table.concat(moves, " "), { toast = "Chess moves" }) end },
-    { "Copy Position as FEN", icon = "symbol:square.grid.3x3",
-      run = function() zwei.clip.copy(s.fen, { toast = "Chess position" }) end },
+    {
+      "Copy Moves",
+      icon = "symbol:list.number",
+      disabled = #log == 0,
+      run = function() zwei.clip.copy(table.concat(moves, " "), { toast = "Chess moves" }) end,
+    },
+    {
+      "Copy Position as FEN",
+      icon = "symbol:square.grid.3x3",
+      run = function() zwei.clip.copy(s.fen, { toast = "Chess position" }) end,
+    },
   }
 end
 
@@ -136,7 +157,9 @@ end
 function Ch.work(a)
   local s = a.state
   local pos = core.load(s.fen)
-  for k = 1, #s.keys - 1 do pos:remember(core.load(s.keys[k]).hash) end
+  for k = 1, #s.keys - 1 do
+    pos:remember(core.load(s.keys[k]).hash)
+  end
   local m, stats = pos:think { budget = a.budget, depth = a.depth, noise = a.noise }
   if a.info then return { m and ui(m), stats } end
   return m and ui(m)
@@ -166,8 +189,40 @@ local SHAPES <const> = {
     p:rect(60, 22, 10, 14, 1.5)
   end,
   [N] = function(p)
-    p:poly(32, 80, 68, 80, 68, 62, 66, 46, 60, 32, 53, 24, 50, 14, 45, 22, 36, 27, 28, 37, 23, 48, 28, 55, 37, 52,
-           44, 50, 40, 61, 34, 70)
+    p:poly(
+      32,
+      80,
+      68,
+      80,
+      68,
+      62,
+      66,
+      46,
+      60,
+      32,
+      53,
+      24,
+      50,
+      14,
+      45,
+      22,
+      36,
+      27,
+      28,
+      37,
+      23,
+      48,
+      28,
+      55,
+      37,
+      52,
+      44,
+      50,
+      40,
+      61,
+      34,
+      70
+    )
   end,
   [B] = function(p)
     p:poly(36, 80, 64, 80, 57, 58, 43, 58)
@@ -178,7 +233,9 @@ local SHAPES <const> = {
   [Q] = function(p)
     p:poly(34, 80, 66, 80, 59, 48, 41, 48)
     p:poly(30, 50, 70, 50, 77, 24, 65, 37, 61, 17, 55, 35, 50, 13, 45, 35, 39, 17, 35, 37, 23, 24)
-    for _, t in ipairs { { 23, 22 }, { 39, 15 }, { 50, 11 }, { 61, 15 }, { 77, 22 } } do p:circle(t[1], t[2], 4) end
+    for _, t in ipairs { { 23, 22 }, { 39, 15 }, { 50, 11 }, { 61, 15 }, { 77, 22 } } do
+      p:circle(t[1], t[2], 4)
+    end
   end,
   [K] = function(p)
     p:poly(34, 80, 66, 80, 60, 46, 40, 46)

@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Resize Selected Images", icon = "photo.stack", summary = "Makes 1600 px copies of the images selected in Finder" }
+local f = flow.new {
+  name = "Resize Selected Images",
+  icon = "photo.stack",
+  summary = "Makes 1600 px copies of the images selected in Finder",
+}
 
 local trigger = f:command { "Resize Selected Images", icon = "photo.stack" }
 local files = f:selection {}

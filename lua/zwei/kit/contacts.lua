@@ -30,35 +30,63 @@ end
 local function show(id) u.open(ID, "addressbook://" .. id) end
 
 return {
-  name = "contacts", title = "Contacts", app = ID, summary = "Look up people, emails and numbers",
+  name = "contacts",
+  title = "Contacts",
+  app = ID,
+  summary = "Look up people, emails and numbers",
   actions = {
     { "show", "Show Contact", params = { { "id", "string", "Contact ID" } }, run = function(p) show(p.id) end },
     { "me", "My Card", returns = "{name, id, org, emails, phones}", run = function() return u.jxa(ME) end },
-    { "email", "Email Address", params = { { "name", "string" } }, returns = "unique matching email",
-      run = function(p) return address(p.name, "emails") end },
-    { "phone", "Phone Number", params = { { "name", "string" } }, returns = "unique matching phone",
-      run = function(p) return address(p.name, "phones") end },
+    {
+      "email",
+      "Email Address",
+      params = { { "name", "string" } },
+      returns = "unique matching email",
+      run = function(p) return address(p.name, "emails") end,
+    },
+    {
+      "phone",
+      "Phone Number",
+      params = { { "name", "string" } },
+      returns = "unique matching phone",
+      run = function(p) return address(p.name, "phones") end,
+    },
   },
   sources = {
-    { "search", "Search Contacts", params = { { "query", "string" } }, returns = "{name, id, org, emails, phones}",
+    {
+      "search",
+      "Search Contacts",
+      params = { { "query", "string" } },
+      returns = "{name, id, org, emails, phones}",
       run = function(p) return search(p.query) end,
       item = function(c)
         local detail = c.emails[1] or c.phones[1] or c.org
         local acts = {}
         for _, e in ipairs(c.emails) do
-          acts[#acts + 1] = { "Email " .. e, icon = "symbol:envelope", run = function()
-            zwei.kit.run("mail", "compose", { to = e })
-          end }
+          acts[#acts + 1] = {
+            "Email " .. e,
+            icon = "symbol:envelope",
+            run = function() zwei.kit.run("mail", "compose", { to = e }) end,
+          }
           acts[#acts + 1] = { "Copy " .. e, icon = "symbol:envelope", run = function() zwei.clip.set(e) end }
         end
         for _, ph in ipairs(c.phones) do
-          acts[#acts + 1] = { "Message " .. ph, icon = "symbol:message", run = function()
-            zwei.kit.run("messages", "compose", { to = ph })
-          end }
+          acts[#acts + 1] = {
+            "Message " .. ph,
+            icon = "symbol:message",
+            run = function() zwei.kit.run("messages", "compose", { to = ph }) end,
+          }
           acts[#acts + 1] = { "Copy " .. ph, icon = "symbol:phone", run = function() zwei.clip.set(ph) end }
         end
-        return { id = c.id, title = c.name, subtitle = detail, icon = "symbol:person.crop.circle", run = function() show(c.id) end,
-                 actions = acts }
-      end },
+        return {
+          id = c.id,
+          title = c.name,
+          subtitle = detail,
+          icon = "symbol:person.crop.circle",
+          run = function() show(c.id) end,
+          actions = acts,
+        }
+      end,
+    },
   },
 }

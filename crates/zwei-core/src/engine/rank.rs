@@ -105,16 +105,11 @@ impl Pattern {
     }
 
     fn alias_match(&self, item: &Item) -> AliasMatch {
-        let mut matched = AliasMatch::None;
-        for alias in &item.aliases {
-            if alias.as_ref() == self.lower {
-                return AliasMatch::Exact;
-            }
-            if alias.starts_with(&self.lower) {
-                matched = AliasMatch::Prefix;
-            }
+        match item.matching_alias(&self.lower) {
+            Some(alias) if alias == self.lower => AliasMatch::Exact,
+            Some(_) => AliasMatch::Prefix,
+            None => AliasMatch::None,
         }
-        matched
     }
 
     fn quality(&self, item: &Item, m: &mut Matcher, alias: AliasMatch) -> Option<f32> {
@@ -147,6 +142,61 @@ impl Pattern {
             };
         }
         Some((total / self.ideal).min(1.0))
+    }
+
+    fn score(
+        &self,
+        item: &Item,
+        m: &mut Matcher,
+        weight: f32,
+        use_history: bool,
+        scope: &Scope,
+        frec: &Frecency,
+    ) -> Option<f32> {
+        let tune = scope.tune;
+        let learned = scope.learned;
+        let alias = self.alias_match(item);
+        let (quality, typo) = match self.quality(item, m, alias) {
+            Some(quality) => (quality, false),
+            None if self.typo(item) => (TYPO, true),
+            None => return None,
+        };
+        let title = title(item);
+        let shape = if typo || word_match(&self.words, &title, false) || self.initials(&title) {
+            tune.prefix
+        } else {
+            0.0
+        };
+        let usage = if use_history && !item.disabled {
+            (frec.score(&item.id) + Frecency::learned_bonus(learned, &item.id)) * tune.frecency
+        } else {
+            0.0
+        };
+        let prefix = (tune.prefix > 0.0 || tune.exact != 0.0) && starts_with(&title, &self.folded);
+        let exact = prefix
+            && if title.is_ascii() {
+                title.len() == self.folded.len()
+            } else {
+                lower_chars(&title).eq(self.folded.chars())
+            };
+        let mut score = quality * (100.0 * weight + usage)
+            + item.boost
+            + if exact { tune.exact } else { 0.0 }
+            + if tune.prefix > 0.0 && prefix {
+                tune.prefix
+            } else {
+                0.0
+            }
+            + shape
+            + if alias == AliasMatch::Exact {
+                tune.alias
+            } else {
+                0.0
+            };
+        if item.disabled {
+            score -= 40.0;
+        }
+        Some(score)
     }
 
     pub fn indices(&self, item: &Item, m: &mut Matcher, out: &mut Vec<u32>) {
@@ -334,7 +384,11 @@ pub struct EmptyKey {
     pub sources: Vec<(usize, u64, Option<std::time::Instant>, u64)>,
 }
 
-pub type Cached = (EmptyKey, Vec<Hit>, usize);
+pub struct Cached {
+    pub key: EmptyKey,
+    pub hits: Vec<Hit>,
+    pub total: usize,
+}
 
 pub struct Scope<'a> {
     pub pattern: Option<&'a Pattern>,
@@ -351,223 +405,90 @@ pub struct Scope<'a> {
     pub client: Client,
 }
 
-pub fn rank(
-    sources: &[Source],
-    active: &[usize],
-    scope: &Scope,
-    frec: &Frecency,
-    m: &mut Matcher,
-) -> (Vec<Hit>, usize) {
-    let mut hits: Vec<Hit> = Vec::with_capacity(256);
-    let slot = scope.client as usize;
-    for (order, &si) in active.iter().enumerate() {
-        let s = &sources[si];
-        let weight = scope.weights.get(si).copied().flatten().unwrap_or(s.weight);
-        let t = scope.tune;
-        let rooted = scope.rooted;
-        for (ii, it) in s.items.iter().enumerate() {
-            if it.title.is_empty() {
-                continue;
-            }
-            let (score, section) = match scope.pattern {
-                Some(p) => {
-                    let alias = p.alias_match(it);
-                    let (q, typo) = match p.quality(it, m, alias) {
-                        Some(q) => (q, false),
-                        None if p.typo(it) => (TYPO, true),
-                        None => continue,
-                    };
-                    let title = title(it);
-                    let shape = if typo || word_match(&p.words, &title, false) || p.initials(&title)
-                    {
-                        t.prefix
-                    } else {
-                        0.0
-                    };
-                    let usage = if s.frecency && !it.disabled {
-                        (frec.score(&it.id) + Frecency::learned_bonus(scope.learned, &it.id))
-                            * t.frecency
-                    } else {
-                        0.0
-                    };
-                    let prefix =
-                        (t.prefix > 0.0 || t.exact != 0.0) && starts_with(&title, &p.folded);
-                    let exact = prefix
-                        && if title.is_ascii() {
-                            title.len() == p.folded.len()
-                        } else {
-                            lower_chars(&title).eq(p.folded.chars())
-                        };
-                    let mut sc = q * (100.0 * weight + usage)
-                        + it.boost
-                        + if exact { t.exact } else { 0.0 }
-                        + if t.prefix > 0.0 && prefix {
-                            t.prefix
-                        } else {
-                            0.0
-                        }
-                        + shape
-                        + if alias == AliasMatch::Exact {
-                            t.alias
-                        } else {
-                            0.0
-                        };
-                    if it.disabled {
-                        sc -= 40.0;
-                    }
-                    (sc, Section::None)
-                }
-                None => {
-                    let used = if rooted && s.frecency && !it.disabled {
-                        frec.score(&it.id)
-                    } else {
-                        0.0
-                    };
-                    let favorite = if rooted && !it.disabled && !scope.favorites.is_empty() {
-                        it.key.as_deref().and_then(|key| scope.favorites.get(key))
-                    } else {
-                        None
-                    };
-                    if let Some(&pos) = favorite {
-                        (-(pos as f32), Section::Favorite)
-                    } else if used > 0.0 {
-                        (1.0e6 + used, Section::Suggested)
-                    } else {
-                        (
-                            0.0,
-                            if rooted {
-                                Section::Source
-                            } else {
-                                Section::None
-                            },
-                        )
-                    }
-                }
-            };
-            hits.push(Hit {
-                score,
-                src: si as u32,
-                idx: ii as u32,
-                dynamic: false,
-                section,
-                order: order as u32,
-                disabled: it.disabled,
-            });
-        }
-        for (ii, it) in s.dynamic[slot].items.iter().enumerate() {
-            if it.title.is_empty() {
-                continue;
-            }
-            let score = if s.fallback {
-                0.0
-            } else if scope.pattern.is_none() || !rooted {
-                it.boost - ii as f32
-            } else {
-                let alias = !it.disabled
-                    && scope
-                        .pattern
-                        .is_some_and(|p| p.alias_match(it) == AliasMatch::Exact);
-                70.0 * weight + it.boost - ii as f32 * 0.01 + if alias { t.alias } else { 0.0 }
-            };
-            let section = if s.fallback {
-                Section::Fallback
-            } else {
-                Section::None
-            };
-            hits.push(Hit {
-                score,
-                src: si as u32,
-                idx: ii as u32,
-                dynamic: true,
-                section,
-                order: order as u32,
-                disabled: it.disabled,
-            });
-        }
-    }
-    let empty = scope.pattern.is_none();
-    let priority = |h: &Hit| {
-        scope
-            .priorities
-            .get(h.src as usize)
-            .copied()
-            .unwrap_or(usize::MAX)
-    };
-    let group = |h: &Hit| match h.section {
-        Section::Favorite => 0,
-        Section::Suggested => 1,
-        Section::Fallback => 4,
-        _ if h.disabled && !empty => 3,
-        _ => 2,
-    };
-    let by_score = |a: &Hit, b: &Hit| {
+impl Scope<'_> {
+    fn compare(&self, a: &Hit, b: &Hit) -> Ordering {
+        let empty = self.pattern.is_none();
+        let priority = |h: &Hit| {
+            self.priorities
+                .get(h.src as usize)
+                .copied()
+                .unwrap_or(usize::MAX)
+        };
+        let group = |h: &Hit| match h.section {
+            Section::Favorite => 0,
+            Section::Suggested => 1,
+            Section::Fallback => 4,
+            _ if h.disabled && !empty => 3,
+            _ => 2,
+        };
+
         let compare = group(a).cmp(&group(b));
         if compare.is_ne() {
             return compare;
         }
-        let source_first = (empty || !scope.rooted)
-            && !matches!(a.section, Section::Suggested | Section::Favorite);
-        let prioritized = !empty && scope.rooted && a.section != Section::Fallback;
+        let source_first =
+            (empty || !self.rooted) && !matches!(a.section, Section::Suggested | Section::Favorite);
+        let prioritized = !empty && self.rooted && a.section != Section::Fallback;
         (if source_first {
             a.order.cmp(&b.order)
         } else {
-            std::cmp::Ordering::Equal
+            Ordering::Equal
         })
         .then_with(|| {
             if prioritized {
                 priority(a).cmp(&priority(b))
             } else {
-                std::cmp::Ordering::Equal
+                Ordering::Equal
             }
         })
         .then_with(|| b.score.total_cmp(&a.score))
         .then(a.order.cmp(&b.order))
         .then(a.idx.cmp(&b.idx))
         .then(a.dynamic.cmp(&b.dynamic))
-    };
-    let key = |h: &Hit| {
-        let s = &sources[h.src as usize];
-        let it = if h.dynamic {
-            &s.dynamic[slot].items[h.idx as usize]
-        } else {
-            &s.items[h.idx as usize]
-        };
-        it.key.as_deref()
-    };
-    let mut winners = HashMap::<&str, usize>::new();
-    for i in 0..hits.len() {
-        let Some(k) = key(&hits[i]) else { continue };
-        let discarded = match winners.entry(k) {
-            Entry::Vacant(slot) => {
-                slot.insert(i);
-                continue;
-            }
-            Entry::Occupied(mut slot) if by_score(&hits[i], &hits[*slot.get()]).is_lt() => {
-                slot.insert(i)
-            }
-            Entry::Occupied(_) => i,
-        };
-        hits[discarded].src = u32::MAX;
     }
-    hits.retain(|hit| hit.src != u32::MAX);
-    let total = hits.len();
-    if scope.rooted && empty && !scope.browse {
-        let mut count = 0;
-        hits.retain(|h| {
-            count += usize::from(h.section == Section::Favorite);
-            matches!(h.section, Section::Suggested | Section::Favorite)
-        });
-        top(
-            &mut hits,
-            scope.limit.min(scope.suggestions.saturating_add(count)),
-            &by_score,
-        );
-    } else if scope.rooted && empty {
+
+    fn unfiltered(&self, item: &Item, source: &Source, frec: &Frecency) -> (f32, Section) {
+        if !self.rooted {
+            return (0.0, Section::None);
+        }
+        if !item.disabled {
+            if let Some(&pos) = item.key.as_deref().and_then(|key| self.favorites.get(key)) {
+                return (-(pos as f32), Section::Favorite);
+            }
+            if source.frecency {
+                let used = frec.score(&item.id);
+                if used > 0.0 {
+                    return (1.0e6 + used, Section::Suggested);
+                }
+            }
+        }
+        (0.0, Section::Source)
+    }
+
+    fn dynamic(&self, item: &Item, index: usize, source: &Source, weight: f32) -> (f32, Section) {
+        if source.fallback {
+            return (0.0, Section::Fallback);
+        }
+        let Some(pattern) = self.pattern.filter(|_| self.rooted) else {
+            return (item.boost - index as f32, Section::None);
+        };
+        let alias = !item.disabled && pattern.alias_match(item) == AliasMatch::Exact;
+        let score = 70.0 * weight + item.boost - index as f32 * 0.01
+            + if alias { self.tune.alias } else { 0.0 };
+        (score, Section::None)
+    }
+
+    fn browse(
+        &self,
+        hits: &mut Vec<Hit>,
+        sources: usize,
+        by_score: &impl Fn(&Hit, &Hit) -> Ordering,
+    ) {
         hits.sort_unstable_by(by_score);
-        let mut remaining = scope.limit;
-        let mut suggestions = scope.suggestions;
-        let mut counts = vec![0usize; active.len()];
-        for h in &mut hits {
+        let mut remaining = self.limit;
+        let mut suggestions = self.suggestions;
+        let mut counts = vec![0usize; sources];
+        for h in hits.iter_mut() {
             match h.section {
                 Section::Favorite => {}
                 Section::Suggested if suggestions > 0 => suggestions -= 1,
@@ -582,7 +503,7 @@ pub fn rank(
             }
             remaining = remaining.saturating_sub(1);
         }
-        if hits.len() > scope.limit {
+        if hits.len() > self.limit {
             counts.sort_unstable();
             let mut cap = 4;
             for (i, &n) in counts.iter().enumerate() {
@@ -603,8 +524,10 @@ pub fn rank(
                 *count <= cap
             });
         }
-        top(&mut hits, scope.limit, &by_score);
-    } else {
+        top(hits, self.limit, by_score);
+    }
+
+    fn select(&self, hits: &mut Vec<Hit>, by_score: &impl Fn(&Hit, &Hit) -> Ordering) {
         let mut fallbacks = Vec::new();
         hits.retain(|h| {
             if h.section != Section::Fallback {
@@ -613,30 +536,30 @@ pub fn rank(
             fallbacks.push(*h);
             false
         });
-        let spare = scope.limit.saturating_sub(hits.len().min(3));
-        top(&mut fallbacks, scope.tune.fallbacks.min(spare), &by_score);
-        let keep = scope.limit - fallbacks.len();
+        let spare = self.limit.saturating_sub(hits.len().min(3));
+        top(&mut fallbacks, self.tune.fallbacks.min(spare), by_score);
+        let keep = self.limit - fallbacks.len();
         let mut reserved = HashMap::<u32, Vec<Hit>>::new();
-        if hits.len() > keep && keep > 1 && scope.reserves.iter().any(|&n| n != 0) {
-            for hit in &hits {
-                if !hit.disabled && scope.reserves[hit.src as usize] > 0 {
+        if hits.len() > keep && keep > 1 && self.reserves.iter().any(|&n| n != 0) {
+            for hit in hits.iter() {
+                if !hit.disabled && self.reserves[hit.src as usize] > 0 {
                     reserved.entry(hit.src).or_default().push(*hit);
                 }
             }
         }
-        top(&mut hits, keep, &by_score);
+        top(hits, keep, by_score);
         if !reserved.is_empty() {
             let first = hits[0].identity();
             let mut required = Vec::new();
             for (src, mut candidates) in reserved {
                 top(
                     &mut candidates,
-                    scope.reserves[src as usize].min(keep),
-                    &by_score,
+                    self.reserves[src as usize].min(keep),
+                    by_score,
                 );
                 required.extend(candidates.into_iter().filter(|h| h.identity() != first));
             }
-            top(&mut required, keep - 1, &by_score);
+            top(&mut required, keep - 1, by_score);
             let ids: HashSet<_> = required.iter().map(Hit::identity).collect();
             hits.retain(|h| !ids.contains(&h.identity()));
             hits.truncate(keep - required.len());
@@ -644,7 +567,91 @@ pub fn rank(
             hits.sort_unstable_by(by_score);
         }
         hits.extend(fallbacks);
-        hits.truncate(scope.limit);
+        hits.truncate(self.limit);
+    }
+}
+
+pub fn rank(
+    sources: &[Source],
+    active: &[usize],
+    scope: &Scope,
+    frec: &Frecency,
+    matcher: &mut Matcher,
+) -> (Vec<Hit>, usize) {
+    let mut hits = Vec::with_capacity(256);
+    let mut winners = HashMap::<&str, usize>::new();
+    let by_score = |a: &Hit, b: &Hit| scope.compare(a, b);
+    for (order, &index) in active.iter().enumerate() {
+        let source = &sources[index];
+        let weight = scope
+            .weights
+            .get(index)
+            .copied()
+            .flatten()
+            .unwrap_or(source.weight);
+        let dynamic = &source.dynamic[scope.client as usize];
+        for (is_dynamic, items) in [(false, &source.items), (true, &dynamic.items)] {
+            for (i, item) in items.iter().enumerate() {
+                if item.title.is_empty() {
+                    continue;
+                }
+                let (score, section) = if is_dynamic {
+                    scope.dynamic(item, i, source, weight)
+                } else if let Some(pattern) = scope.pattern {
+                    let Some(score) =
+                        pattern.score(item, matcher, weight, source.frecency, scope, frec)
+                    else {
+                        continue;
+                    };
+                    (score, Section::None)
+                } else {
+                    scope.unfiltered(item, source, frec)
+                };
+                let hit = Hit {
+                    score,
+                    src: index as u32,
+                    idx: i as u32,
+                    dynamic: is_dynamic,
+                    section,
+                    order: order as u32,
+                    disabled: item.disabled,
+                };
+                if let Some(key) = item.key.as_deref() {
+                    match winners.entry(key) {
+                        Entry::Vacant(slot) => {
+                            slot.insert(hits.len());
+                        }
+                        Entry::Occupied(slot) => {
+                            let previous = &mut hits[*slot.get()];
+                            if by_score(&hit, previous).is_lt() {
+                                *previous = hit;
+                            }
+                            continue;
+                        }
+                    }
+                }
+                hits.push(hit);
+            }
+        }
+    }
+    let total = hits.len();
+    if scope.rooted && scope.pattern.is_none() {
+        if scope.browse {
+            scope.browse(&mut hits, active.len(), &by_score);
+        } else {
+            hits.retain(|h| matches!(h.section, Section::Suggested | Section::Favorite));
+            let favorites = hits
+                .iter()
+                .filter(|h| h.section == Section::Favorite)
+                .count();
+            top(
+                &mut hits,
+                scope.limit.min(scope.suggestions.saturating_add(favorites)),
+                &by_score,
+            );
+        }
+    } else {
+        scope.select(&mut hits, &by_score);
     }
     (hits, total)
 }

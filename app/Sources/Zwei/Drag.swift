@@ -22,7 +22,8 @@ enum Drag {
     static func payload(_ pb: NSPasteboard) -> [String: Any] {
         var out: [String: Any] = [:]
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
-           !urls.isEmpty {
+            !urls.isEmpty
+        {
             out["files"] = urls.map(\.path)
         } else if let urls = pb.readObjects(forClasses: [NSURL.self]) as? [URL], let u = urls.first {
             out["url"] = u.absoluteString
@@ -36,13 +37,17 @@ enum Drag {
     static let threshold: CGFloat = 4
 
     final class Source: NSObject, NSDraggingSource {
-        func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext)
+            -> NSDragOperation
+        {
             context == .outsideApplication ? [.copy, .link, .generic] : [.copy, .generic]
         }
 
         func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) { Drag.began() }
         func draggingSession(_ session: NSDraggingSession, movedTo screenPoint: NSPoint) { Drag.moved(screenPoint) }
-        func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) { Drag.ended(operation) }
+        func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+            Drag.ended(operation)
+        }
     }
 
     final class Handle: NSObject {
@@ -56,7 +61,8 @@ enum Drag {
             self.view = view
             self.file = file
             super.init()
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] e in
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) {
+                [weak self] e in
                 guard let self else { return e }
                 return self.track(e)
             }
@@ -78,17 +84,19 @@ enum Drag {
             case .leftMouseDown:
                 down = view.bounds.contains(p) ? file(p).map { (p, $0) } : nil
             case .leftMouseDragged:
-                guard let start = down, hypot(p.x - start.point.x, p.y - start.point.y) >= Drag.threshold else { return e }
+                guard let start = down, hypot(p.x - start.point.x, p.y - start.point.y) >= Drag.threshold else {
+                    return e
+                }
                 down = nil
                 guard file(start.point) == start.path else { return e }
-                view.beginDraggingSession(with: [Drag.item(Drag.fileWriter(start.path), at: start.point)], event: e, source: source)
+                view.beginDraggingSession(
+                    with: [Drag.item(Drag.fileWriter(start.path), at: start.point)], event: e, source: source)
                 return nil
             default:
                 down = nil
             }
             return e
         }
-
     }
 
     static func icon(_ item: Any) -> NSImage? {

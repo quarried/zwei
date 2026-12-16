@@ -5,7 +5,12 @@ enum NLKit {
     static let queue = DispatchQueue(label: "zwei.nl", qos: .utility)
     private static let lock = NSLock()
     private static var serial = 0
-    static func request() -> Int { lock.withLock { serial &+= 1; return serial } }
+    static func request() -> Int {
+        lock.withLock {
+            serial &+= 1
+            return serial
+        }
+    }
     private static func stale(_ request: Int?) -> Bool {
         guard let request else { return false }
         return lock.withLock { request != serial }
@@ -23,7 +28,8 @@ enum NLKit {
 
     private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
     private static let timeCue = try? NSRegularExpression(
-        pattern: #"\d\s*(a\.?m|p\.?m)\b|\d:\d\d|\b(noon|midnight|morning|afternoon|evening|tonight|night|now)\b|\bat \d|\bin \d+\s*(s|m|h|sec|min|hour)"#,
+        pattern:
+            #"\d\s*(a\.?m|p\.?m)\b|\d:\d\d|\b(noon|midnight|morning|afternoon|evening|tonight|night|now)\b|\bat \d|\bin \d+\s*(s|m|h|sec|min|hour)"#,
         options: [.caseInsensitive])
     private static let mainTagger = NLTagger(tagSchemes: [.lemma])
 
@@ -45,8 +51,10 @@ enum NLKit {
         tagger.string = text
         defer { tagger.string = nil }
         var out: [String] = []
-        tagger.enumerateTags(in: text.startIndex..<text.endIndex, unit: .word, scheme: .lemma,
-                             options: [.omitPunctuation, .omitWhitespace]) { tag, r in
+        tagger.enumerateTags(
+            in: text.startIndex..<text.endIndex, unit: .word, scheme: .lemma,
+            options: [.omitPunctuation, .omitWhitespace]
+        ) { tag, r in
             out.append((tag?.rawValue ?? String(text[r])).lowercased())
             return true
         }
@@ -65,12 +73,18 @@ enum NLKit {
         var start = 0, changed = false
         for _ in 0..<24 {
             guard start < out.length else { break }
-            let r = sc.checkSpelling(of: out as String, startingAt: start, language: "en", wrap: false,
-                                     inSpellDocumentWithTag: tag, wordCount: nil)
+            let r = sc.checkSpelling(
+                of: out as String, startingAt: start, language: "en", wrap: false,
+                inSpellDocumentWithTag: tag, wordCount: nil)
             if r.location == NSNotFound || r.length == 0 { break }
-            guard let fix = sc.correction(forWordRange: r, in: out as String, language: "en", inSpellDocumentWithTag: tag)
-                ?? sc.guesses(forWordRange: r, in: out as String, language: "en", inSpellDocumentWithTag: tag)?.first
-            else { start = r.location + r.length; continue }
+            guard
+                let fix = sc.correction(forWordRange: r, in: out as String, language: "en", inSpellDocumentWithTag: tag)
+                    ?? sc.guesses(forWordRange: r, in: out as String, language: "en", inSpellDocumentWithTag: tag)?
+                    .first
+            else {
+                start = r.location + r.length
+                continue
+            }
             out = out.replacingCharacters(in: r, with: fix) as NSString
             start = r.location + (fix as NSString).length
             changed = true
@@ -78,7 +92,11 @@ enum NLKit {
         return changed ? out as String : nil
     }
 
-    struct Doc { let id: String; let text: String; let words: [String] }
+    struct Doc {
+        let id: String
+        let text: String
+        let words: [String]
+    }
 
     private static var sentence: NLEmbedding?
     private static var word: NLEmbedding?
@@ -90,10 +108,12 @@ enum NLKit {
     private static let maxBytes = 24 * 1024 * 1024
     private static var dirty = false
     private static let bgTagger = NLTagger(tagSchemes: [.lemma])
-    static let stop: Set<String> = ["the", "a", "an", "my", "me", "to", "of", "be", "is", "what", "how", "much", "make",
-                                    "please", "i", "it", "this", "that", "on", "off", "turn", "set", "can", "you", "want",
-                                    "would", "like", "do", "get", "go", "for", "with", "in", "at", "all", "and", "or",
-                                    "toggle", "show", "open", "start", "stop", "some", "up", "down", "now", "just"]
+    static let stop: Set<String> = [
+        "the", "a", "an", "my", "me", "to", "of", "be", "is", "what", "how", "much", "make",
+        "please", "i", "it", "this", "that", "on", "off", "turn", "set", "can", "you", "want",
+        "would", "like", "do", "get", "go", "for", "with", "in", "at", "all", "and", "or",
+        "toggle", "show", "open", "start", "stop", "some", "up", "down", "now", "just",
+    ]
 
     private static func load() {
         if loaded { return }
@@ -122,7 +142,10 @@ enum NLKit {
 
     static func index(_ name: String, _ items: [[String: Any]], cache: String?) -> Int {
         load()
-        if cachePath == nil, let cache { cachePath = cache; read(cache) }
+        if cachePath == nil, let cache {
+            cachePath = cache
+            read(cache)
+        }
         corpora[name] = items.map { it in
             let text = it["text"] as? String ?? ""
             let keys = it["keys"] as? String ?? ""
@@ -175,11 +198,15 @@ enum NLKit {
         }
     }
 
-    static func similar(_ text: String, name: String?, candidates: [[String: Any]]?, k: Int, request: Int?) -> [[String: Any]] {
+    static func similar(_ text: String, name: String?, candidates: [[String: Any]]?, k: Int, request: Int?) -> [[String:
+        Any]]
+    {
         guard k > 0, !stale(request) else { return [] }
         load()
         let docs: [Doc]
-        if let name, let c = corpora[name] { docs = c } else {
+        if let name, let c = corpora[name] {
+            docs = c
+        } else {
             docs = (candidates ?? []).compactMap { item in
                 guard let id = item["id"] as? String, let text = item["text"] as? String else { return nil }
                 return Doc(id: id, text: text, words: Array(Set(content(text))))
@@ -194,7 +221,10 @@ enum NLKit {
             let s = qv.flatMap { a in vec(d.text, keep: keep).map { clamp((cos(a, $0) - 0.45) / 0.4) } } ?? 0
             var total: Float = 0, n: Float = 0
             for i in q.indices {
-                if let score = q[i].match(d.words) { total += score; n += 1 }
+                if let score = q[i].match(d.words) {
+                    total += score
+                    n += 1
+                }
             }
             let w = n > 0 ? total / n : 0
             out.append((d.id, 0.45 * s + 0.55 * w + 0.25 * min(s, w), s, w))
@@ -206,21 +236,31 @@ enum NLKit {
     private static func save() {
         guard dirty, let p = cachePath, let sentence else { return }
         var data = Data()
-        func u32(_ v: Int) { var x = UInt32(v).littleEndian; data.append(Data(bytes: &x, count: 4)) }
-        u32(0x5A4E4C32); u32(sentence.revision); u32(sentence.dimension)
+        func u32(_ v: Int) {
+            var x = UInt32(v).littleEndian
+            data.append(Data(bytes: &x, count: 4))
+        }
+        u32(0x5A4E4C32)
+        u32(sentence.revision)
+        u32(sentence.dimension)
         for (k, v) in vectors {
             let b = Data(k.utf8)
             guard data.count + 4 + b.count + v.count * 4 <= maxBytes else { break }
-            u32(b.count); data.append(b)
+            u32(b.count)
+            data.append(b)
             v.withUnsafeBufferPointer { data.append(Data(buffer: $0)) }
         }
-        do { try data.write(to: URL(fileURLWithPath: p), options: .atomic); dirty = false } catch { return }
+        do {
+            try data.write(to: URL(fileURLWithPath: p), options: .atomic)
+            dirty = false
+        } catch { return }
     }
 
     private static func read(_ p: String) {
         let url = URL(fileURLWithPath: p)
         guard let sentence, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxBytes,
-              let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= maxBytes else { return }
+            let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= maxBytes
+        else { return }
         var i = 0
         func u32() -> Int? {
             guard i + 4 <= data.count else { return nil }

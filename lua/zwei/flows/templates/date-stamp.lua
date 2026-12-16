@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Copy a Date Stamp", icon = "calendar.badge.clock", summary = "Choose a format for today's date and copy it" }
+local f = flow.new {
+  name = "Copy a Date Stamp",
+  icon = "calendar.badge.clock",
+  summary = "Choose a format for today's date and copy it",
+}
 
 local start = f:command { "Copy a Date Stamp" }
 local style = f:pick { "Date Format", items = { "YYYY-MM-DD", "Long date", "ISO timestamp" } }

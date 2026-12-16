@@ -4,7 +4,9 @@ local M = {}
 
 M.kinds = { "number", "operator", "unit", "function", "variable", "keyword", "date", "entity", "prefix", "comment" }
 local KIND <const> = {}
-for _, k in ipairs(M.kinds) do KIND[k] = true end
+for _, k in ipairs(M.kinds) do
+  KIND[k] = true
+end
 
 local owners, views, warned = {}, {}, {}
 
@@ -59,7 +61,11 @@ local function merge(list)
     local lo, hi = 1, #out + 1
     while lo < hi do
       local mid = (lo + hi) // 2
-      if out[mid][2] < s[1] then lo = mid + 1 else hi = mid end
+      if out[mid][2] < s[1] then
+        lo = mid + 1
+      else
+        hi = mid
+      end
     end
     if not out[lo] or out[lo][1] > s[2] then table.insert(out, lo, { s[1], s[2], s[3] }) end
   end
@@ -76,7 +82,9 @@ function M.of(text)
     if next(views) then views = {} end
     local i, j = N.query_prefix(text)
     if i > 0 then return { { i, j, "prefix" } } end
-    for r, e in ipairs(owners) do collect(out, e[1], e[2], text, r) end
+    for r, e in ipairs(owners) do
+      collect(out, e[1], e[2], text, r)
+    end
   end
   return merge(out)
 end
@@ -94,11 +102,17 @@ function M.flat(text, spans)
         u = u + (c >= 0x10000 and 2 or 1)
       end
     end)
-    if not ok then map = nil else map[#text + 1] = u end
+    if not ok then
+      map = nil
+    else
+      map[#text + 1] = u
+    end
   end
   local function at(b)
     if not map then return b - 1 end
-    while not map[b] and b <= #text do b = b + 1 end
+    while not map[b] and b <= #text do
+      b = b + 1
+    end
     return map[b] or map[#text + 1]
   end
   for _, s in ipairs(spans) do
@@ -113,7 +127,9 @@ end
 function M.json(text)
   local f = M.flat(text, M.of(text))
   if #f == 0 then return nil end
-  for i = 3, #f, 3 do f[i] = '"' .. f[i] .. '"' end
+  for i = 3, #f, 3 do
+    f[i] = '"' .. f[i] .. '"'
+  end
   return "[" .. table.concat(f, ",") .. "]"
 end
 

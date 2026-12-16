@@ -35,7 +35,9 @@ local engine_cache
 local function engines()
   if engine_cache then return engine_cache end
   local out = {}
-  for k, v in pairs(ENGINES) do out[k] = { title = v[1], url = v[2], icon = v[3] } end
+  for k, v in pairs(ENGINES) do
+    out[k] = { title = v[1], url = v[2], icon = v[3] }
+  end
   local custom = zwei.opt.web.engines
   for _, k in ipairs(zwei.tbl.keys(custom)) do
     local v, original = custom[k], k
@@ -56,14 +58,23 @@ local function open(u, opener)
   if not opener and u:sub(1, 8):lower():match("^https?://") then opener = zwei.opt.web.browser end
   if opener == "" then opener = nil end
   if not zwei.open(u, opener and { with = opener }) then
-    zwei.fail(opener and "Couldn’t open with “" .. opener .. "”. Check the app and destination." or "Check the link or file path")
+    zwei.fail(
+      opener and "Couldn’t open with “" .. opener .. "”. Check the app and destination."
+        or "Check the link or file path"
+    )
   end
 end
 
 local function address(title, u, icon, id)
   local function copy() zwei.clip.set(u) end
-  return { title = title, icon = icon, url = u, id = id, run = function() open(u) end,
-           actions = { { "Copy URL", key = "cmd+shift+c", icon = "symbol:link", run = copy } } }
+  return {
+    title = title,
+    icon = icon,
+    url = u,
+    id = id,
+    run = function() open(u) end,
+    actions = { { "Copy URL", key = "cmd+shift+c", icon = "symbol:link", run = copy } },
+  }
 end
 
 local function resolve(template, q)
@@ -84,9 +95,15 @@ local function link(name, value)
   if type(u) ~= "string" or u == "" then return end
   if type(value) ~= "table" then value = {} end
   local plan, err = T.parse(u)
-  return { name = name, target = u, alias = type(value.alias) == "string" and value.alias or "",
-           opener = type(value.opener) == "string" and value.opener ~= "" and value.opener or nil,
-           plan = plan, problem = err, param = plan and #plan.fields > 0 }
+  return {
+    name = name,
+    target = u,
+    alias = type(value.alias) == "string" and value.alias or "",
+    opener = type(value.opener) == "string" and value.opener ~= "" and value.opener or nil,
+    plan = plan,
+    problem = err,
+    param = plan and #plan.fields > 0,
+  }
 end
 
 local cache
@@ -121,14 +138,26 @@ local function link_address(e, value)
   end
   local file = t and t.file
   local title = value and "Open " .. e.name .. " with “" .. value .. "”" or e.name
-  return { title = title, id = "quicklink." .. e.name, icon = file and "symbol:folder" or LINK,
-           subtitle = e.problem or u, run = run, action = not ready and (e.param and "Enter Values" or "Review") or "Open",
-           url = ready and not file and u or nil, file = ready and t.path and zwei.path.expand(u) or nil,
-           actions = { { not ready and "Copy Template" or (file and "Copy Path" or "Copy URL"), key = "cmd+shift+c",
-             run = function()
-               if ready and (t.date or t.time) then u = T.resolve(t, e.name, value) end
-               zwei.clip.copy(u)
-             end } } }
+  return {
+    title = title,
+    id = "quicklink." .. e.name,
+    icon = file and "symbol:folder" or LINK,
+    subtitle = e.problem or u,
+    run = run,
+    action = not ready and (e.param and "Enter Values" or "Review") or "Open",
+    url = ready and not file and u or nil,
+    file = ready and t.path and zwei.path.expand(u) or nil,
+    actions = {
+      {
+        not ready and "Copy Template" or (file and "Copy Path" or "Copy URL"),
+        key = "cmd+shift+c",
+        run = function()
+          if ready and (t.date or t.time) then u = T.resolve(t, e.name, value) end
+          zwei.clip.copy(u)
+        end,
+      },
+    },
+  }
 end
 
 local function query(text)
@@ -171,8 +200,14 @@ end
 local function choose_engine(text)
   local all, choices = engines(), {}
   for key, engine in pairs(all) do
-    choices[#choices + 1] = { title = engine.title, alias = key, subtitle = key, key = key,
-      icon = "symbol:" .. (engine.icon or "globe"), action = text and "Search" or "Enter Query" }
+    choices[#choices + 1] = {
+      title = engine.title,
+      alias = key,
+      subtitle = key,
+      key = key,
+      icon = "symbol:" .. (engine.icon or "globe"),
+      action = text and "Search" or "Enter Query",
+    }
   end
   zwei.tbl.sort(choices, "title")
   if #choices == 0 then zwei.fail("Add a search engine in Web settings") end
@@ -180,11 +215,15 @@ local function choose_engine(text)
   if not choice then return false end
   local e = all[choice.key]
   if text then return open(resolve(e.url, text)) end
-  zwei.push { title = e.title, icon = choice.icon, placeholder = "Search " .. e.title,
+  zwei.push {
+    title = e.title,
+    icon = choice.icon,
+    placeholder = "Search " .. e.title,
     query = function(q)
       if trim(q) == "" then return {} end
       return { search_item(choice.key, e, q) }
-    end }
+    end,
+  }
   return false
 end
 
@@ -196,7 +235,8 @@ local function set_links(all, old, name)
 end
 
 local function validate(draft, old, all)
-  local name, target, alias, opener = trim(draft.name), trim(draft.target), trim(draft.alias):lower(), trim(draft.opener)
+  local name, target, alias, opener =
+    trim(draft.name), trim(draft.target), trim(draft.alias):lower(), trim(draft.opener)
   if name == "" or name:find("%c") then return nil, "Enter a name" end
   if target == "" or target:find("%c") then return nil, "Enter a URL or file path" end
   if url._verification(target) then return nil, "Add verification codes in Passwords" end
@@ -244,14 +284,16 @@ local function validate(draft, old, all)
   return { name, value }
 end
 
-local function same_link(a, b)
-  return b and a.target == b.target and a.alias == b.alias and a.opener == b.opener
-end
+local function same_link(a, b) return b and a.target == b.target and a.alias == b.alias and a.opener == b.opener end
 
 local function edit(e, initial)
   local ui = zwei.ui
-  local draft = { name = e and e.name or "", target = e and e.target or initial or "",
-                  alias = e and e.alias or "", opener = e and e.opener or "" }
+  local draft = {
+    name = e and e.name or "",
+    target = e and e.target or initial or "",
+    alias = e and e.alias or "",
+    opener = e and e.opener or "",
+  }
   local old = e and e.name
   local view = old and "Edit Quicklink" or "Create Quicklink"
   local function save()
@@ -261,7 +303,10 @@ local function edit(e, initial)
       return
     end
     local result, why = validate(draft, old, all)
-    if not result then zwei.toast(why, { kind = "error" }) return end
+    if not result then
+      zwei.toast(why, { kind = "error" })
+      return
+    end
     if old then all[old] = nil end
     all[result[1]] = result[2]
     if set_links(all, old, result[1]) then
@@ -270,11 +315,25 @@ local function edit(e, initial)
     end
   end
   local function field(label, key, placeholder)
-    return ui.row { align = "center", gap = 8, ui.text { label, w = 82 },
-                    ui.field { bind = { draft, key }, focus = key == "name", label = label, placeholder = placeholder, submit_on_return = true, on = save } }
+    return ui.row {
+      align = "center",
+      gap = 8,
+      ui.text { label, w = 82 },
+      ui.field {
+        bind = { draft, key },
+        focus = key == "name",
+        label = label,
+        placeholder = placeholder,
+        submit_on_return = true,
+        on = save,
+      },
+    }
   end
   zwei.push {
-    title = view, icon = LINK, size = { 590, 334 }, shortcuts = { "cmd+s" },
+    title = view,
+    icon = LINK,
+    size = { 590, 334 },
+    shortcuts = { "cmd+s" },
     keypressed = function(_, key)
       if key ~= "cmd+s" then return false end
       save()
@@ -282,24 +341,44 @@ local function edit(e, initial)
     ui = function()
       local plan, problem = T.parse(trim(draft.target))
       local example = plan and T.example(plan)
-      return ui.col { pad = 16, gap = 10, align = "fill",
+      return ui.col {
+        pad = 16,
+        gap = 10,
+        align = "fill",
         field("Name", "name", "Project Docs"),
         field("Destination", "target", "URL, file or folder · {q} inserts input"),
-        ui.text { "{q}    {argument:Name}    {date}    {time}    {selection}    {clipboard}", style = "caption", color = "dim" },
-        ui.card { pad = 10, align = "fill",
-          ui.text { problem or (example ~= "" and "Example · " .. example or "Enter a destination to preview it"),
-                    tip = example, lines = 2, color = problem and "warn" or "dim" } },
+        ui.text {
+          "{q}    {argument:Name}    {date}    {time}    {selection}    {clipboard}",
+          style = "caption",
+          color = "dim",
+        },
+        ui.card {
+          pad = 10,
+          align = "fill",
+          ui.text {
+            problem or (example ~= "" and "Example · " .. example or "Enter a destination to preview it"),
+            tip = example,
+            lines = 2,
+            color = problem and "warn" or "dim",
+          },
+        },
         field("Alias", "alias", "Optional shortcut"),
         field("Open With", "opener", "Default app, or enter an app name, bundle ID or path"),
-        ui.row { gap = 8, ui.spacer { grow = true }, ui.button { "Cancel", on = function() zwei.pop() end },
-                 ui.button { old and "Save" or "Create", style = "primary", on = save } },
+        ui.row {
+          gap = 8,
+          ui.spacer { grow = true },
+          ui.button { "Cancel", on = function() zwei.pop() end },
+          ui.button { old and "Save" or "Create", style = "primary", on = save },
+        },
       }
     end,
   }
 end
 
 local function remove(e)
-  if not zwei.confirm("Delete “" .. e.name .. "”?", { ok = "Delete", danger = true, default = "cancel" }) then return end
+  if not zwei.confirm("Delete “" .. e.name .. "”?", { ok = "Delete", danger = true, default = "cancel" }) then
+    return
+  end
   local all = zwei.opt.web.links
   if not same_link(e, link(e.name, all[e.name])) then
     zwei.toast("This quicklink changed. Open it again.", { kind = "error" })
@@ -313,11 +392,18 @@ local function links()
   local out = {}
   for _, e in ipairs(catalog().list) do
     local it = link_address(e)
-    if e.param then it.drill, it.drill_title = it.run, "Enter Values" end
+    if e.param then
+      it.drill, it.drill_title = it.run, "Enter Values"
+    end
     it.alias = e.alias ~= "" and e.alias or nil
-    it.actions[#it.actions + 1] = { "Edit Quicklink", icon = "symbol:pencil", key = "cmd+e", run = function() edit(e) end }
-    it.actions[#it.actions + 1] = { "Delete Quicklink", icon = "symbol:trash", keep_open = true,
-                                    run = function() remove(e) end }
+    it.actions[#it.actions + 1] =
+      { "Edit Quicklink", icon = "symbol:pencil", key = "cmd+e", run = function() edit(e) end }
+    it.actions[#it.actions + 1] = {
+      "Delete Quicklink",
+      icon = "symbol:trash",
+      keep_open = true,
+      run = function() remove(e) end,
+    }
     out[#out + 1] = it
   end
   return out
@@ -325,8 +411,13 @@ end
 
 local function create() edit() end
 local function browse()
-  zwei.push { title = "Quicklinks", source = "web.links", icon = LINK, placeholder = "Search quicklinks",
-              empty = { icon = "link", title = "No Quicklinks", action = { "Create Quicklink…", run = create } } }
+  zwei.push {
+    title = "Quicklinks",
+    source = "web.links",
+    icon = LINK,
+    placeholder = "Search quicklinks",
+    empty = { icon = "link", title = "No Quicklinks", action = { "Create Quicklink…", run = create } },
+  }
 end
 
 local function with_selection(p)
@@ -346,8 +437,11 @@ local function clean_url(u)
   local kept, removed = {}, false
   for part in (query .. "&"):gmatch("(.-)&") do
     local key = url.decode(part:match("^[^=]*")):lower()
-    if TRACKING[key] or key:match("^utm_") then removed = true
-    else kept[#kept + 1] = part end
+    if TRACKING[key] or key:match("^utm_") then
+      removed = true
+    else
+      kept[#kept + 1] = part
+    end
   end
   if removed then
     local rest = table.concat(kept, "&")
@@ -356,7 +450,10 @@ local function clean_url(u)
 end
 
 return {
-  name = "web", title = "Web", icon = "symbol:globe", order = 21,
+  name = "web",
+  title = "Web",
+  icon = "symbol:globe",
+  order = 21,
   options = {
     { "browser", "", type = "app", title = "Browser", group = "General" },
     { "fallbacks", { "g", "ddg" }, title = "Fallback Searches", group = "General" },
@@ -371,41 +468,94 @@ return {
     end
   end,
   sources = {
-    { name = "web", title = "Web", icon = "symbol:globe", min_query = 2, query = query, frecency = false, weight = 1.1 },
+    {
+      name = "web",
+      title = "Web",
+      icon = "symbol:globe",
+      min_query = 2,
+      query = query,
+      frecency = false,
+      weight = 1.1,
+    },
     { name = "web.fallback", title = "Web", fallback = true, min_query = 1, query = fallback, frecency = false },
-    { name = "web.links", _targets = "quicklink.", title = "Quicklinks", icon = "symbol:link", items = links, ttl = 30 },
+    {
+      name = "web.links",
+      _targets = "quicklink.",
+      title = "Quicklinks",
+      icon = "symbol:link",
+      items = links,
+      ttl = 30,
+    },
   },
   commands = {
-    { "Search the Web", icon = "symbol:globe", keywords = { "engines", "internet", "search with" },
-      run = function() return choose_engine() end },
-    { "Quicklinks", icon = LINK, keywords = { "bookmarks", "web" }, run = browse,
-      actions = { { "Create Quicklink", icon = "symbol:link.badge.plus", run = create } } },
-    { "Create Quicklink", icon = "symbol:link.badge.plus", keywords = { "add bookmark", "new quicklink" },
-      needs = "host", run = create },
+    {
+      "Search the Web",
+      icon = "symbol:globe",
+      keywords = { "engines", "internet", "search with" },
+      run = function() return choose_engine() end,
+    },
+    {
+      "Quicklinks",
+      icon = LINK,
+      keywords = { "bookmarks", "web" },
+      run = browse,
+      actions = { { "Create Quicklink", icon = "symbol:link.badge.plus", run = create } },
+    },
+    {
+      "Create Quicklink",
+      icon = "symbol:link.badge.plus",
+      keywords = { "add bookmark", "new quicklink" },
+      needs = "host",
+      run = create,
+    },
     { "Manage Quicklinks", icon = LINK, keywords = { "edit bookmarks", "delete quicklinks" }, run = browse },
   },
   setup = function()
     zwei.option.watch("web.engines", function() engine_cache = nil end)
-    zwei.option.watch(KEY, function() cache = nil zwei.refresh(KEY) end)
+    zwei.option.watch(KEY, function()
+      cache = nil
+      zwei.refresh(KEY)
+    end)
   end,
   actions = {
-    { "Search the Web", accepts = { "text" }, icon = "symbol:magnifyingglass", run = function(p)
-      local first = fallback(p.text)[1]
-      if first then return first.run() end
-      return choose_engine(p.text)
-    end },
-    { "Search With…", accepts = { "text" }, icon = "symbol:globe", run = function(p) return choose_engine(p.text) end },
+    {
+      "Search the Web",
+      accepts = { "text" },
+      icon = "symbol:magnifyingglass",
+      run = function(p)
+        local first = fallback(p.text)[1]
+        if first then return first.run() end
+        return choose_engine(p.text)
+      end,
+    },
+    {
+      "Search With…",
+      accepts = { "text" },
+      icon = "symbol:globe",
+      run = function(p) return choose_engine(p.text) end,
+    },
     { "Use Quicklink", accepts = { "text", "url" }, icon = LINK, when = has_templates, run = with_selection },
-    { "Save as Quicklink", accepts = { "url", "files" }, icon = "symbol:link.badge.plus",
+    {
+      "Save as Quicklink",
+      accepts = { "url", "files" },
+      icon = "symbol:link.badge.plus",
       when = function(p) return p.url or (p.files and #p.files == 1) end,
-      run = function(p) edit(nil, p.url or p.files[1]) end },
-    { "Copy URL", accepts = { "url" }, icon = "symbol:doc.on.doc",
-      run = function(p) zwei.clip.copy(p.url) end },
-    { "Copy URL Without Tracking", accepts = { "url" }, icon = "symbol:link",
+      run = function(p) edit(nil, p.url or p.files[1]) end,
+    },
+    { "Copy URL", accepts = { "url" }, icon = "symbol:doc.on.doc", run = function(p) zwei.clip.copy(p.url) end },
+    {
+      "Copy URL Without Tracking",
+      accepts = { "url" },
+      icon = "symbol:link",
       when = function(p) return clean_url(p.url) end,
-      run = function(p) zwei.clip.copy(clean_url(p.url), { toast = "clean URL" }) end },
-    { "Copy as Markdown Link", accepts = { "url" }, icon = LINK,
-      run = function(p) zwei.clip.copy(zwei.str.mdlink(p.url, p.url)) end },
+      run = function(p) zwei.clip.copy(clean_url(p.url), { toast = "clean URL" }) end,
+    },
+    {
+      "Copy as Markdown Link",
+      accepts = { "url" },
+      icon = LINK,
+      run = function(p) zwei.clip.copy(zwei.str.mdlink(p.url, p.url)) end,
+    },
     { "Open URL", accepts = { "url" }, icon = "symbol:safari", run = function(p) open(p.url) end },
   },
 }

@@ -8,7 +8,8 @@ usage() {
 Usage: scripts/dev <task>
   build                      cargo and swift release builds
   check                      lint, clippy, Rust tests, engine checks and the Swift build
-  lint                       luac -p on lua/**, sh -n on shell scripts
+  fmt [--check]              format Rust, Swift and Lua or check formatting
+  lint                       check Lua and shell syntax
   bundle [--install [--dir DIR] [--no-launch]]
                              build dist/Zwei.app (and install it)
   release [--public] [--app APP]
@@ -76,11 +77,23 @@ swift_build() {
     -Xcc "-ffile-prefix-map=$HOME=/home/build" -Xcc "-ffile-prefix-map=$root=/zwei" "$@"
 }
 
+fmt() (
+  case "$#:${1:-}" in
+    0:) swift_mode=format; swift_flag=--in-place; set -- ;;
+    1:--check) swift_mode=lint; swift_flag=--strict ;;
+    *) usage ;;
+  esac
+  command -v stylua >/dev/null || fail "Install StyLua with brew install stylua."
+  cargo fmt --all "$@"
+  swift format "$swift_mode" "$swift_flag" --parallel --recursive app/Sources app/Tests app/Package.swift
+  stylua --verify "$@" lua scripts/check.lua editors
+)
+
 lint() {
   luac=$(command -v luac5.4 || echo "$(brew --prefix lua@5.4 2>/dev/null)/bin/luac")
   [ -x "$luac" ] || luac=$(command -v luac) || fail "Install Lua 5.4: brew install lua@5.4"
   case "$("$luac" -v 2>&1)" in "Lua 5.4."*) ;; *) fail "Zwei embeds Lua 5.4, but $luac is $("$luac" -v 2>&1). Run: brew install lua@5.4" ;; esac
-  find lua scripts \( -name '*.lua' -o -path 'lua/zwei/help/types/*.luadoc' \) -exec "$luac" -p {} +
+  find lua scripts editors \( -name '*.lua' -o -path 'lua/zwei/help/types/*.luadoc' \) -exec "$luac" -p {} +
   for f in scripts/dev scripts/bundle.sh site/install.sh; do sh -n "$f"; done
 }
 
@@ -111,7 +124,7 @@ smoke() (
   "$cli" reload
   ZWEI_CHECK_ROOT="$scratch" "$cli" eval 'dofile("scripts/check.lua")'
   swiftc -swift-version 5 app/Sources/Zwei/Values.swift app/Sources/Zwei/Permission.swift app/Sources/Zwei/ActionNavigation.swift \
-    app/Sources/Zwei/WindowOrder.swift app/Sources/Zwei/ResultStyles.swift app/Sources/Zwei/MarkdownBlocks.swift \
+    app/Sources/Zwei/Switcher/SwitcherSearch.swift app/Sources/Zwei/WindowOrder.swift app/Sources/Zwei/ResultStyles.swift app/Sources/Zwei/MarkdownBlocks.swift \
     app/Sources/Zwei/LuaSemantic.swift app/Sources/Zwei/LuaSemanticLexer.swift \
     app/Sources/Zwei/LuaSemanticLibrary.swift app/Tests/main.swift -o "$scratch/ui-tests"
   "$scratch/ui-tests"
@@ -121,7 +134,7 @@ smoke() (
 check() {
   load_flags
   lint
-  cargo clippy --workspace --locked --release --quiet -- -D warnings
+  cargo clippy --workspace --all-targets --locked --release --quiet -- -D warnings
   cargo test --workspace --lib --bins --locked --release --quiet
   cargo build --locked --release --quiet
   smoke
@@ -484,6 +497,7 @@ task=$1; shift
 case "$task" in
   build) build ;;
   check) check ;;
+  fmt) fmt "$@" ;;
   lint) lint ;;
   bundle) bundle "$@" ;;
   release) release "$@" ;;

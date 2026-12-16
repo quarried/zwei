@@ -1,44 +1,145 @@
 local DIR <const> = "/usr/share/zoneinfo/"
 local ALIAS <const> = {
-  ldn = "Europe/London", lhr = "Europe/London", lgw = "Europe/London", jfk = "America/New_York",
-  ewr = "America/New_York", lax = "America/Los_Angeles", sfo = "America/Los_Angeles", sea = "America/Los_Angeles",
-  ord = "America/Chicago", dfw = "America/Chicago", atl = "America/New_York", bos = "America/New_York",
-  yyz = "America/Toronto", yvr = "America/Vancouver", cdg = "Europe/Paris", ams = "Europe/Amsterdam",
-  fra = "Europe/Berlin", mad = "Europe/Madrid", fco = "Europe/Rome", dxb = "Asia/Dubai",
-  hnd = "Asia/Tokyo", nrt = "Asia/Tokyo", hkg = "Asia/Hong_Kong", sin = "Asia/Singapore",
-  del = "Asia/Kolkata", bom = "Asia/Kolkata", syd = "Australia/Sydney", mel = "Australia/Melbourne",
-  utc = "UTC", gmt = "UTC", z = "UTC", zulu = "UTC",
-  pt = "America/Los_Angeles", pst = "America/Los_Angeles", pdt = "America/Los_Angeles", pacific = "America/Los_Angeles",
-  mt = "America/Denver", mst = "America/Denver", mdt = "America/Denver", mountain = "America/Denver",
-  ct = "America/Chicago", cst = "America/Chicago", cdt = "America/Chicago", central = "America/Chicago",
-  et = "America/New_York", est = "America/New_York", edt = "America/New_York", eastern = "America/New_York",
-  akst = "America/Anchorage", hst = "Pacific/Honolulu", hawaii = "Pacific/Honolulu",
-  bst = "Europe/London", wet = "Europe/Lisbon", cet = "Europe/Paris", cest = "Europe/Paris", eet = "Europe/Athens",
-  msk = "Europe/Moscow", ist = "Asia/Kolkata", jst = "Asia/Tokyo", kst = "Asia/Seoul", sgt = "Asia/Singapore",
-  hkt = "Asia/Hong_Kong", aest = "Australia/Sydney", aedt = "Australia/Sydney", nzst = "Pacific/Auckland",
-  ["united kingdom"] = "Europe/London", ["great britain"] = "Europe/London",
-  ["south korea"] = "Asia/Seoul", ["north korea"] = "Asia/Pyongyang",
-  ["san francisco"] = "America/Los_Angeles", sf = "America/Los_Angeles", la = "America/Los_Angeles",
-  seattle = "America/Los_Angeles", portland = "America/Los_Angeles", ["san diego"] = "America/Los_Angeles",
-  ["las vegas"] = "America/Los_Angeles", ["silicon valley"] = "America/Los_Angeles", california = "America/Los_Angeles",
-  ["salt lake city"] = "America/Denver", dallas = "America/Chicago", houston = "America/Chicago",
-  austin = "America/Chicago", atlanta = "America/New_York", nyc = "America/New_York", ny = "America/New_York",
-  boston = "America/New_York", miami = "America/New_York", washington = "America/New_York",
-  ["washington dc"] = "America/New_York", dc = "America/New_York", philadelphia = "America/New_York",
-  montreal = "America/Toronto", ottawa = "America/Toronto", rio = "America/Sao_Paulo",
-  ["rio de janeiro"] = "America/Sao_Paulo", uk = "Europe/London", england = "Europe/London",
-  manchester = "Europe/London", edinburgh = "Europe/London", munich = "Europe/Berlin",
-  frankfurt = "Europe/Berlin", hamburg = "Europe/Berlin", cologne = "Europe/Berlin", geneva = "Europe/Zurich",
-  milan = "Europe/Rome", barcelona = "Europe/Madrid", kiev = "Europe/Kyiv",
-  ["tel aviv"] = "Asia/Jerusalem", ["abu dhabi"] = "Asia/Dubai", mumbai = "Asia/Kolkata",
-  bombay = "Asia/Kolkata", delhi = "Asia/Kolkata", ["new delhi"] = "Asia/Kolkata", bangalore = "Asia/Kolkata",
-  bengaluru = "Asia/Kolkata", chennai = "Asia/Kolkata", hyderabad = "Asia/Kolkata", beijing = "Asia/Shanghai",
-  shenzhen = "Asia/Shanghai", hangzhou = "Asia/Shanghai", guangzhou = "Asia/Shanghai", saigon = "Asia/Ho_Chi_Minh",
-  ["ho chi minh city"] = "Asia/Ho_Chi_Minh", hanoi = "Asia/Bangkok", osaka = "Asia/Tokyo", kyoto = "Asia/Tokyo",
-  canberra = "Australia/Sydney", ["new york city"] = "America/New_York", wellington = "Pacific/Auckland",
-  usa = "America/New_York", us = "America/New_York", america = "America/New_York", canada = "America/Toronto",
-  australia = "Australia/Sydney", brazil = "America/Sao_Paulo", russia = "Europe/Moscow", china = "Asia/Shanghai",
-  mexico = "America/Mexico_City", indonesia = "Asia/Jakarta", ["new zealand"] = "Pacific/Auckland",
+  ldn = "Europe/London",
+  lhr = "Europe/London",
+  lgw = "Europe/London",
+  jfk = "America/New_York",
+  ewr = "America/New_York",
+  lax = "America/Los_Angeles",
+  sfo = "America/Los_Angeles",
+  sea = "America/Los_Angeles",
+  ord = "America/Chicago",
+  dfw = "America/Chicago",
+  atl = "America/New_York",
+  bos = "America/New_York",
+  yyz = "America/Toronto",
+  yvr = "America/Vancouver",
+  cdg = "Europe/Paris",
+  ams = "Europe/Amsterdam",
+  fra = "Europe/Berlin",
+  mad = "Europe/Madrid",
+  fco = "Europe/Rome",
+  dxb = "Asia/Dubai",
+  hnd = "Asia/Tokyo",
+  nrt = "Asia/Tokyo",
+  hkg = "Asia/Hong_Kong",
+  sin = "Asia/Singapore",
+  del = "Asia/Kolkata",
+  bom = "Asia/Kolkata",
+  syd = "Australia/Sydney",
+  mel = "Australia/Melbourne",
+  utc = "UTC",
+  gmt = "UTC",
+  z = "UTC",
+  zulu = "UTC",
+  pt = "America/Los_Angeles",
+  pst = "America/Los_Angeles",
+  pdt = "America/Los_Angeles",
+  pacific = "America/Los_Angeles",
+  mt = "America/Denver",
+  mst = "America/Denver",
+  mdt = "America/Denver",
+  mountain = "America/Denver",
+  ct = "America/Chicago",
+  cst = "America/Chicago",
+  cdt = "America/Chicago",
+  central = "America/Chicago",
+  et = "America/New_York",
+  est = "America/New_York",
+  edt = "America/New_York",
+  eastern = "America/New_York",
+  akst = "America/Anchorage",
+  hst = "Pacific/Honolulu",
+  hawaii = "Pacific/Honolulu",
+  bst = "Europe/London",
+  wet = "Europe/Lisbon",
+  cet = "Europe/Paris",
+  cest = "Europe/Paris",
+  eet = "Europe/Athens",
+  msk = "Europe/Moscow",
+  ist = "Asia/Kolkata",
+  jst = "Asia/Tokyo",
+  kst = "Asia/Seoul",
+  sgt = "Asia/Singapore",
+  hkt = "Asia/Hong_Kong",
+  aest = "Australia/Sydney",
+  aedt = "Australia/Sydney",
+  nzst = "Pacific/Auckland",
+  ["united kingdom"] = "Europe/London",
+  ["great britain"] = "Europe/London",
+  ["south korea"] = "Asia/Seoul",
+  ["north korea"] = "Asia/Pyongyang",
+  ["san francisco"] = "America/Los_Angeles",
+  sf = "America/Los_Angeles",
+  la = "America/Los_Angeles",
+  seattle = "America/Los_Angeles",
+  portland = "America/Los_Angeles",
+  ["san diego"] = "America/Los_Angeles",
+  ["las vegas"] = "America/Los_Angeles",
+  ["silicon valley"] = "America/Los_Angeles",
+  california = "America/Los_Angeles",
+  ["salt lake city"] = "America/Denver",
+  dallas = "America/Chicago",
+  houston = "America/Chicago",
+  austin = "America/Chicago",
+  atlanta = "America/New_York",
+  nyc = "America/New_York",
+  ny = "America/New_York",
+  boston = "America/New_York",
+  miami = "America/New_York",
+  washington = "America/New_York",
+  ["washington dc"] = "America/New_York",
+  dc = "America/New_York",
+  philadelphia = "America/New_York",
+  montreal = "America/Toronto",
+  ottawa = "America/Toronto",
+  rio = "America/Sao_Paulo",
+  ["rio de janeiro"] = "America/Sao_Paulo",
+  uk = "Europe/London",
+  england = "Europe/London",
+  manchester = "Europe/London",
+  edinburgh = "Europe/London",
+  munich = "Europe/Berlin",
+  frankfurt = "Europe/Berlin",
+  hamburg = "Europe/Berlin",
+  cologne = "Europe/Berlin",
+  geneva = "Europe/Zurich",
+  milan = "Europe/Rome",
+  barcelona = "Europe/Madrid",
+  kiev = "Europe/Kyiv",
+  ["tel aviv"] = "Asia/Jerusalem",
+  ["abu dhabi"] = "Asia/Dubai",
+  mumbai = "Asia/Kolkata",
+  bombay = "Asia/Kolkata",
+  delhi = "Asia/Kolkata",
+  ["new delhi"] = "Asia/Kolkata",
+  bangalore = "Asia/Kolkata",
+  bengaluru = "Asia/Kolkata",
+  chennai = "Asia/Kolkata",
+  hyderabad = "Asia/Kolkata",
+  beijing = "Asia/Shanghai",
+  shenzhen = "Asia/Shanghai",
+  hangzhou = "Asia/Shanghai",
+  guangzhou = "Asia/Shanghai",
+  saigon = "Asia/Ho_Chi_Minh",
+  ["ho chi minh city"] = "Asia/Ho_Chi_Minh",
+  hanoi = "Asia/Bangkok",
+  osaka = "Asia/Tokyo",
+  kyoto = "Asia/Tokyo",
+  canberra = "Australia/Sydney",
+  ["new york city"] = "America/New_York",
+  wellington = "Pacific/Auckland",
+  usa = "America/New_York",
+  us = "America/New_York",
+  america = "America/New_York",
+  canada = "America/Toronto",
+  australia = "Australia/Sydney",
+  brazil = "America/Sao_Paulo",
+  russia = "Europe/Moscow",
+  china = "Asia/Shanghai",
+  mexico = "America/Mexico_City",
+  indonesia = "Asia/Jakarta",
+  ["new zealand"] = "Pacific/Auckland",
 }
 
 local files, list = {}, nil
@@ -60,7 +161,9 @@ local function hms(s, i)
   if m then
     secs, j = secs + tonumber(m) * 60, j2
     local sec, j3 = s:match("^:(%d+)()", j)
-    if sec then secs, j = secs + tonumber(sec), j3 end
+    if sec then
+      secs, j = secs + tonumber(sec), j3
+    end
   end
   return sign == "-" and -secs or secs, j
 end
@@ -68,14 +171,17 @@ end
 local function when(s, i)
   local r
   local m, w, d, j = s:match("^M(%d+)%.(%d)%.(%d)()", i)
-  if m then r, i = { "M", tonumber(m), tonumber(w), tonumber(d) }, j
+  if m then
+    r, i = { "M", tonumber(m), tonumber(w), tonumber(d) }, j
   else
     local jul, n, k = s:match("^(J?)(%d+)()", i)
     if not n then return nil, i end
     r, i = { jul == "J" and "J" or "n", tonumber(n) }, k
   end
   r.time = 7200
-  if s:sub(i, i) == "/" then r.time, i = hms(s, i + 1) end
+  if s:sub(i, i) == "/" then
+    r.time, i = hms(s, i + 1)
+  end
   return r, i
 end
 
@@ -111,14 +217,18 @@ local function leap(y) return y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0) end
 
 local function moment(w, y)
   local day
-  if w[1] == "J" then day = days(y, 1, 1) + w[2] - 1 + ((leap(y) and w[2] >= 60) and 1 or 0)
-  elseif w[1] == "n" then day = days(y, 1, 1) + w[2]
+  if w[1] == "J" then
+    day = days(y, 1, 1) + w[2] - 1 + ((leap(y) and w[2] >= 60) and 1 or 0)
+  elseif w[1] == "n" then
+    day = days(y, 1, 1) + w[2]
   else
     local m, wk, wd = w[2], w[3], w[4]
     local first = days(y, m, 1)
     local mday = 1 + (wd - (first + 4) % 7) % 7 + (wk - 1) * 7
     local len = m == 12 and 31 or days(y, m + 1, 1) - first
-    while mday > len do mday = mday - 7 end
+    while mday > len do
+      mday = mday - 7
+    end
     day = first + mday - 1
   end
   return day * 86400 + w.time
@@ -147,9 +257,13 @@ local function load(id)
     end
     z = { times = {}, idx = {}, types = {} }
     local fmt = size == 8 and ">i8" or ">i4"
-    for i = 1, n do z.times[i] = string.unpack(fmt, d, at + (i - 1) * size) end
+    for i = 1, n do
+      z.times[i] = string.unpack(fmt, d, at + (i - 1) * size)
+    end
     at = at + n * size
-    for i = 1, n do z.idx[i] = d:byte(at + i - 1) + 1 end
+    for i = 1, n do
+      z.idx[i] = d:byte(at + i - 1) + 1
+    end
     at = at + n
     local names = at + types * 6
     for i = 1, types do
@@ -177,12 +291,18 @@ function M.offset(id, t)
     return ty.off, ty.abbr
   end
   if hi == 0 or t < z.times[1] then
-    for _, ty in ipairs(z.types) do if not ty.dst then return ty.off, ty.abbr end end
+    for _, ty in ipairs(z.types) do
+      if not ty.dst then return ty.off, ty.abbr end
+    end
     return z.types[1].off, z.types[1].abbr
   end
   while lo < hi do
     local mid = (lo + hi + 1) // 2
-    if z.times[mid] <= t then lo = mid else hi = mid - 1 end
+    if z.times[mid] <= t then
+      lo = mid
+    else
+      hi = mid - 1
+    end
   end
   local ty = z.types[z.idx[lo]]
   return ty.off, ty.abbr
@@ -195,9 +315,7 @@ function M.here(t)
   return (sign == "-" and -1 or 1) * (tonumber(h) * 3600 + tonumber(m) * 60)
 end
 
-function M.city(id)
-  return ((id:match("([^/]+)$") or id):gsub("_", " "))
-end
+function M.city(id) return ((id:match("([^/]+)$") or id):gsub("_", " ")) end
 
 function M.all()
   if list then return list end
@@ -218,17 +336,42 @@ end
 local AMBIGUOUS <const> = {
   cst = { "Etc/GMT+6", "Asia/Shanghai", "America/Havana" },
   ist = { "Europe/Dublin", "Asia/Jerusalem" },
-  bst = { "Asia/Dhaka" }, mst = { "America/Phoenix" },
-  est = { "Etc/GMT+5" }, pst = { "Etc/GMT+8" },
+  bst = { "Asia/Dhaka" },
+  mst = { "America/Phoenix" },
+  est = { "Etc/GMT+5" },
+  pst = { "Etc/GMT+8" },
 }
 local LABEL <const> = {
-  sf = "San Francisco", sfo = "San Francisco", dc = "Washington DC", fra = "Frankfurt",
-  dfw = "Dallas", atl = "Atlanta", bos = "Boston", sea = "Seattle", del = "Delhi", bom = "Mumbai",
+  sf = "San Francisco",
+  sfo = "San Francisco",
+  dc = "Washington DC",
+  fra = "Frankfurt",
+  dfw = "Dallas",
+  atl = "Atlanta",
+  bos = "Boston",
+  sea = "Seattle",
+  del = "Delhi",
+  bom = "Mumbai",
 }
 local ACCENT <const> = {
-  ["ã"] = "a", ["á"] = "a", ["â"] = "a", ["ä"] = "a", ["å"] = "a", ["à"] = "a",
-  ["é"] = "e", ["è"] = "e", ["í"] = "i", ["ó"] = "o", ["ö"] = "o", ["ü"] = "u",
-  ["ú"] = "u", ["ñ"] = "n", ["ç"] = "c", ["ø"] = "o", ["ı"] = "i", ["ş"] = "s",
+  ["ã"] = "a",
+  ["á"] = "a",
+  ["â"] = "a",
+  ["ä"] = "a",
+  ["å"] = "a",
+  ["à"] = "a",
+  ["é"] = "e",
+  ["è"] = "e",
+  ["í"] = "i",
+  ["ó"] = "o",
+  ["ö"] = "o",
+  ["ü"] = "u",
+  ["ú"] = "u",
+  ["ñ"] = "n",
+  ["ç"] = "c",
+  ["ø"] = "o",
+  ["ı"] = "i",
+  ["ş"] = "s",
 }
 local function fold(s)
   s = zwei.str.trim(s):gsub("%s+", " "):gsub("[?.!]+$", "")
@@ -246,7 +389,9 @@ local function index()
   end
   for k, id in pairs(ALIAS) do
     add(k, id)
-    for _, other in ipairs(AMBIGUOUS[k] or {}) do add(k, other) end
+    for _, other in ipairs(AMBIGUOUS[k] or {}) do
+      add(k, other)
+    end
     if #k > 3 then prefixes[#prefixes + 1] = { k, id } end
   end
   local ordered = {}
@@ -274,7 +419,9 @@ function M.find(text, loose)
   if loose and #q >= 3 then
     for _, pair in ipairs(prefixes) do
       local k, id = pair[1], pair[2]
-      if k:sub(1, #q) == q and not seen[id] then seen[id], out[#out + 1] = true, id end
+      if k:sub(1, #q) == q and not seen[id] then
+        seen[id], out[#out + 1] = true, id
+      end
     end
   end
   return out
@@ -300,10 +447,20 @@ function M.at(id, t)
   local there = t + off
   local d = os.date("!*t", there)
   local mine, theirs = os.date("%Y%m%d", t), os.date("!%Y%m%d", there)
-  local hm = zwei.time.ampm() and string.format("%d:%02d %s", (d.hour + 11) % 12 + 1, d.min, d.hour < 12 and "AM" or "PM")
+  local hm = zwei.time.ampm()
+      and string.format("%d:%02d %s", (d.hour + 11) % 12 + 1, d.min, d.hour < 12 and "AM" or "PM")
     or string.format("%02d:%02d", d.hour, d.min)
-  return { id = id, city = M.city(id), time = hm, abbr = abbr, offset = off - M.here(t),
-           day = theirs == mine and 0 or (theirs > mine and 1 or -1), hour = d.hour, t = t, wday = os.date("!%A", there) }
+  return {
+    id = id,
+    city = M.city(id),
+    time = hm,
+    abbr = abbr,
+    offset = off - M.here(t),
+    day = theirs == mine and 0 or (theirs > mine and 1 or -1),
+    hour = d.hour,
+    t = t,
+    wday = os.date("!%A", there),
+  }
 end
 
 function M._resolve(id, wall)
@@ -317,7 +474,11 @@ function M._resolve(id, wall)
   if #times == 0 and b > a then
     while hi - lo > 1 do
       local mid = (lo + hi) // 2
-      if offset(mid) == a then lo = mid else hi = mid end
+      if offset(mid) == a then
+        lo = mid
+      else
+        hi = mid
+      end
     end
     return times, hi
   end

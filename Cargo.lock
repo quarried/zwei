@@ -539,7 +539,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zwei-cli"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "clap",
  "clap_complete",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "zwei-core"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "libc",
  "mlua",

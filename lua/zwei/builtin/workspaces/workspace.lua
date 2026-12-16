@@ -19,20 +19,30 @@ end
 function M.describe(value)
   value = target(value)
   if not value then
-    return { title = "Invalid item", subtitle = "Remove it or edit the website", icon = "symbol:exclamationmark.triangle" }
+    return {
+      title = "Invalid item",
+      subtitle = "Remove it or edit the website",
+      icon = "symbol:exclamationmark.triangle",
+    }
   end
   if value:sub(1, 1) == "/" or value:sub(1, 2) == "~/" then
     local app = value:lower():match("%.app$")
     local path = zwei.path.expand(value)
-    return { title = app and zwei.path.stem(path) or zwei.path.base(path), path = value,
-             subtitle = zwei.path.short(path), icon = (app and "app:" or "file:") .. path }
+    return {
+      title = app and zwei.path.stem(path) or zwei.path.base(path),
+      path = value,
+      subtitle = zwei.path.short(path),
+      icon = (app and "app:" or "file:") .. path,
+    }
   end
   return { title = value:match("^.-://([^/?#]+)"), path = value, subtitle = value, icon = "symbol:globe" }
 end
 
 local function available(entry)
   if type(entry) ~= "table" or type(entry.name) ~= "string" or type(entry.targets) ~= "table" then return false end
-  for _, v in ipairs(entry.targets) do if type(v) ~= "string" then return false end end
+  for _, v in ipairs(entry.targets) do
+    if type(v) ~= "string" then return false end
+  end
   return #entry.targets > 0
 end
 
@@ -42,7 +52,12 @@ local function current(id, previous)
     local entry = all[id]
     local same = available(entry) and entry.name == previous.name and #entry.targets == #previous.targets
     if same then
-      for i, value in ipairs(previous.targets) do if entry.targets[i] ~= value then same = false break end end
+      for i, value in ipairs(previous.targets) do
+        if entry.targets[i] ~= value then
+          same = false
+          break
+        end
+      end
     end
     if not same then zwei.fail("This workspace changed. Open it again.") end
   end
@@ -55,7 +70,9 @@ function M.save(id, previous, name, targets)
   if name == "" or name:find("%c") then zwei.fail("Enter a workspace name") end
   if #targets == 0 then zwei.fail("Add an app, file, folder or link") end
   for other, entry in pairs(all) do
-    if id ~= other and available(entry) and entry.name:lower() == name:lower() then zwei.fail("This name is already in use") end
+    if id ~= other and available(entry) and entry.name:lower() == name:lower() then
+      zwei.fail("This name is already in use")
+    end
   end
   local list = {}
   for _, value in ipairs(targets) do
@@ -102,7 +119,9 @@ local function launch(id, entry)
     if not open(order[i], i ~= last) then failed[#failed + 1] = M.describe(order[i]).title end
   end
   if zwei.visible() then zwei.hide() end
-  for i = 1, #order do if i ~= last then visit(i) end end
+  for i = 1, #order do
+    if i ~= last then visit(i) end
+  end
   if last > 0 then visit(last) end
   if #failed > 0 then
     local more = #failed > 1 and " and " .. (#failed - 1) .. " more" or ""
@@ -130,26 +149,39 @@ function M.items(saved)
       local rows, subtitle = destinations(entry)
       local function edit() M.edit(id, entry) end
       local function browse() inspect(id, entry) end
-      out[#out + 1] = { id = "workspace:" .. id, title = entry.name, icon = ICON, subtitle = subtitle,
-        keywords = { "workspace", subtitle }, action = "Open All", run = function() launch(id, entry) end,
-        preview = { title = entry.name, icon = ICON, list = rows }, drill = browse, drill_title = "Show Items",
+      out[#out + 1] = {
+        id = "workspace:" .. id,
+        title = entry.name,
+        icon = ICON,
+        subtitle = subtitle,
+        keywords = { "workspace", subtitle },
+        action = "Open All",
+        run = function() launch(id, entry) end,
+        preview = { title = entry.name, icon = ICON, list = rows },
+        drill = browse,
+        drill_title = "Show Items",
         actions = {
           { "Edit Workspace…", key = "cmd+e", icon = "symbol:pencil", run = edit },
-          { "Duplicate Workspace…", icon = "symbol:plus.square.on.square", run = function()
-            M.edit(nil, { name = entry.name .. " Copy", targets = entry.targets })
-          end },
-          { "Delete Workspace…", key = "cmd+delete", icon = "symbol:trash", keep_open = true, run = function()
-            remove(id, entry)
-          end },
-        } }
+          {
+            "Duplicate Workspace…",
+            icon = "symbol:plus.square.on.square",
+            run = function() M.edit(nil, { name = entry.name .. " Copy", targets = entry.targets }) end,
+          },
+          {
+            "Delete Workspace…",
+            key = "cmd+delete",
+            icon = "symbol:trash",
+            keep_open = true,
+            run = function() remove(id, entry) end,
+          },
+        },
+      }
     end
   end
   return zwei.tbl.sort(out, "title")
 end
 
-function M.edit(id, entry, extra)
-  return require("zwei.builtin.workspaces.editor").show(id, entry, extra)
-end
+function M.edit(id, entry, extra) return require("zwei.builtin.workspaces.editor").show(id, entry, extra) end
 
 function M.running()
   local rows, seen = {}, {}
@@ -162,7 +194,9 @@ function M.running()
   end
   if #rows == 0 then zwei.fail("No running apps to add") end
   local selected = zwei.pick(zwei.tbl.sort(rows, "title"), { title = "Choose Running Apps", multi = true, ok = "Add" })
-  if selected and #selected > 0 then return zwei.tbl.map(selected, function(row) return row.path end) end
+  if selected and #selected > 0 then
+    return zwei.tbl.map(selected, function(row) return row.path end)
+  end
 end
 
 function M.capture()
@@ -175,7 +209,8 @@ function M.add(values)
   local choices = {}
   for id, entry in pairs(saved) do
     if available(entry) then
-      choices[#choices + 1] = { title = entry.name, subtitle = zwei.str.plural(#entry.targets, "item"), icon = ICON, key = id }
+      choices[#choices + 1] =
+        { title = entry.name, subtitle = zwei.str.plural(#entry.targets, "item"), icon = ICON, key = id }
     end
   end
   if #choices == 0 then return M.edit(nil, nil, values) end

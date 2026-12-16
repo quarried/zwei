@@ -67,29 +67,45 @@ end
 
 local function files(s)
   local out = {}
-  for f in tostring(s):gmatch("[^\n]+") do out[#out + 1] = zwei.path.expand(f) end
+  for f in tostring(s):gmatch("[^\n]+") do
+    out[#out + 1] = zwei.path.expand(f)
+  end
   return out
 end
 
 return {
-  name = "preview", title = "Preview", app = ID, summary = "Open, combine and convert PDFs and images",
+  name = "preview",
+  title = "Preview",
+  app = ID,
+  summary = "Open, combine and convert PDFs and images",
   actions = {
     { "open", "Open in Preview", params = { { "file", "file" } }, run = function(p) u.open(ID, p.file) end },
-    { "combine", "Combine into PDF", returns = "path of the new PDF",
+    {
+      "combine",
+      "Combine into PDF",
+      returns = "path of the new PDF",
       params = { { "files", "string", hint = "one path per line; PDFs and images" }, { "out", "file", opt = true } },
       run = function(p)
         local list = files(p.files)
         if #list == 0 then error("no files", 0) end
         return combine(list, p.out or sibling(list[1], "pdf", " combined"))
-      end },
-    { "convert", "Convert Image", returns = "path of the converted file",
+      end,
+    },
+    {
+      "convert",
+      "Convert Image",
+      returns = "path of the converted file",
       params = { { "file", "file" }, { "format", "enum", choices = FORMATS } },
       run = function(p)
         local ext = p.format == "jpeg" and "jpg" or p.format
         local out = sibling(p.file, ext)
         return publish(out, function(stage) u.sh { "sips", "-s", "format", p.format, p.file, "--out", stage } end)
-      end },
-    { "resize", "Resize Image", returns = "path of the resized copy",
+      end,
+    },
+    {
+      "resize",
+      "Resize Image",
+      returns = "path of the resized copy",
       params = { { "file", "file" }, { "size", "number", hint = "longest side in pixels" } },
       run = function(p)
         local ext, size = zwei.path.ext(p.file), math.floor(p.size)
@@ -97,17 +113,39 @@ return {
         if not ext then error("The image needs a file extension", 0) end
         local out = sibling(p.file, ext, " " .. size)
         return publish(out, function(stage) u.sh { "sips", "-Z", tostring(size), p.file, "--out", stage } end)
-      end },
-    { "rotate", "Rotate Image", params = { { "file", "file" }, { "degrees", "enum", choices = { "90", "180", "270" } } },
-      summary = "Rotates in place", confirm = "Replace the original with the rotated image?",
-      run = function(p) u.sh { "sips", "-r", p.degrees, p.file } end },
-    { "pages", "Page Count", params = { { "file", "file" } }, returns = "number of PDF pages",
-      run = function(p) return u.jxa(PAGES, p.file) end },
-    { "text", "Extract PDF Text", params = { { "file", "file" } }, returns = "plain text",
-      run = function(p) return u.jxa(TEXT, p.file) end },
+      end,
+    },
+    {
+      "rotate",
+      "Rotate Image",
+      params = { { "file", "file" }, { "degrees", "enum", choices = { "90", "180", "270" } } },
+      summary = "Rotates in place",
+      confirm = "Replace the original with the rotated image?",
+      run = function(p) u.sh { "sips", "-r", p.degrees, p.file } end,
+    },
+    {
+      "pages",
+      "Page Count",
+      params = { { "file", "file" } },
+      returns = "number of PDF pages",
+      run = function(p) return u.jxa(PAGES, p.file) end,
+    },
+    {
+      "text",
+      "Extract PDF Text",
+      params = { { "file", "file" } },
+      returns = "plain text",
+      run = function(p) return u.jxa(TEXT, p.file) end,
+    },
   },
   sources = {
-    { "documents", "Open Documents", returns = "{name, path}", ttl = 3, run = function() return u.jxa(DOCS) or {} end,
-      item = function(d) return { title = d.name, subtitle = zwei.path.short(d.path or ""), file = d.path } end },
+    {
+      "documents",
+      "Open Documents",
+      returns = "{name, path}",
+      ttl = 3,
+      run = function() return u.jxa(DOCS) or {} end,
+      item = function(d) return { title = d.name, subtitle = zwei.path.short(d.path or ""), file = d.path } end,
+    },
   },
 }

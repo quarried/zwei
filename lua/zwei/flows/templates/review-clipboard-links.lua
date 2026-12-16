@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Review Clipboard Links", icon = "link.badge.plus", summary = "Finds distinct URLs in copied text and lets you copy one" }
+local f = flow.new {
+  name = "Review Clipboard Links",
+  icon = "link.badge.plus",
+  summary = "Finds distinct URLs in copied text and lets you copy one",
+}
 
 local start = f:command { "Review Clipboard Links" }
 local clip = f:clipboard {}

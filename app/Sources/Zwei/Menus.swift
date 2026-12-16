@@ -19,10 +19,14 @@ private final class ActionMenu: NSMenu, NSMenuDelegate {
 }
 
 enum Menus {
-    static func build(_ items: [[String: Any]], close: (() -> Void)? = nil, pick: @escaping ([Int]) -> Void) -> NSMenu? {
+    static func build(_ items: [[String: Any]], close: (() -> Void)? = nil, pick: @escaping ([Int]) -> Void) -> NSMenu?
+    {
         guard !items.isEmpty else { return nil }
         let menu = fill(items, path: [], target: MenuTarget(pick))
-        if let close { menu.close = close; menu.delegate = menu }
+        if let close {
+            menu.close = close
+            menu.delegate = menu
+        }
         return menu
     }
 
@@ -66,12 +70,17 @@ enum Menus {
         if item.subtitle != (sub.isEmpty ? nil : sub) { item.subtitle = sub.isEmpty ? nil : sub }
         item.badge = a.str("badge").isEmpty ? nil : NSMenuItemBadge(string: a.str("badge"))
         let icon = a.str("icon")
-        if icon.isEmpty && fallback.isEmpty { item.image = nil; return }
+        if icon.isEmpty && fallback.isEmpty {
+            item.image = nil
+            return
+        }
         Icons.resolve(icon, size: 18, fallback: fallback) { [weak item] in item?.image = $0 }
     }
 
-    static func popUp(_ items: [[String: Any]], in view: NSView? = nil, at point: NSPoint? = nil,
-                      pick: @escaping ([Int]) -> Void) {
+    static func popUp(
+        _ items: [[String: Any]], in view: NSView? = nil, at point: NSPoint? = nil,
+        pick: @escaping ([Int]) -> Void
+    ) {
         guard let menu = build(items, pick: pick) else { return }
         if let view, let point {
             menu.popUp(positioning: nil, at: point, in: view)

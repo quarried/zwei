@@ -58,8 +58,14 @@ struct ActionPage {
     private mutating func index(_ items: [[String: Any]], prefix: [Int], parents: [String], blocked: String) {
         var section = ""
         for (i, item) in items.enumerated() {
-            if let name = item["header"] as? String { section = name; continue }
-            if item.bool("separator") { section = ""; continue }
+            if let name = item["header"] as? String {
+                section = name
+                continue
+            }
+            if item.bool("separator") {
+                section = ""
+                continue
+            }
             let title = item.str("name")
             guard !title.isEmpty else { continue }
             let path = prefix + [i]
@@ -67,11 +73,17 @@ struct ActionPage {
             let disabled = blocked.ifEmpty(item.str("disabled"))
             let trail = (parents + (section.isEmpty ? [] : [section])).joined(separator: " › ")
             let icon = item.str("icon").ifEmpty(children.isEmpty ? "symbol:command" : "symbol:folder")
-            var row: [String: Any] = ["id": path.map(String.init).joined(separator: "."), "title": title,
-                                      "icon": icon, "section": section, "path": path]
+            var row: [String: Any] = [
+                "id": path.map(String.init).joined(separator: "."), "title": title,
+                "icon": icon, "section": section, "path": path,
+            ]
             if !disabled.isEmpty { row["disabled"] = disabled }
-            if !children.isEmpty { row["children"] = children; row["badge"] = "›" }
-            else if item.bool("checked") { row["badge"] = "✓" }
+            if !children.isEmpty {
+                row["children"] = children
+                row["badge"] = "›"
+            } else if item.bool("checked") {
+                row["badge"] = "✓"
+            }
             let key = item.str("key")
             if !key.isEmpty && key != "enter" && key != "right" { row["shortcut"] = key }
             let top = parents.isEmpty
@@ -114,11 +126,14 @@ struct ActionNavigation {
     func reply(text: String) -> [String: Any] {
         guard let page = pages.last else { return [:] }
         let generation = -1 - pages.count
-        let surface: [String: Any] = ["depth": view.int("depth") + pages.count, "gen": generation, "title": page.title,
-                                      "placeholder": "Filter actions", "data": [
-                                        "kind": "actions", "icon": "symbol:ellipsis.circle",
-                                        "empty": ["title": "No Actions", "icon": "ellipsis.circle"],
-                                      ]]
+        let surface: [String: Any] = [
+            "depth": view.int("depth") + pages.count, "gen": generation, "title": page.title,
+            "placeholder": "Filter actions",
+            "data": [
+                "kind": "actions", "icon": "symbol:ellipsis.circle",
+                "empty": ["title": "No Actions", "icon": "ellipsis.circle"],
+            ],
+        ]
         return ["gen": generation, "items": page.rows(text), "view": surface]
     }
 }

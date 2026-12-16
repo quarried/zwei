@@ -18,11 +18,16 @@ function M.parse(S, m)
     S[mail and "subject" or "text"], who = rest, first
   elseif not mail and not S.text and not phone(who) then
     local number, text = who:match("^(%+?[%d%s%-%(%)%.]+%d)%s+(.+)$")
-    if number and phone(number) then S.text, who = text, number end
+    if number and phone(number) then
+      S.text, who = text, number
+    end
   end
   S.to = zwei.str.trim(who)
-  if email(S.to) or not mail and phone(S.to) then S.literal = true
-  elseif S.to == "" or S.to:find("[@,;:%d]") then return false end
+  if email(S.to) or not mail and phone(S.to) then
+    S.literal = true
+  elseif S.to == "" or S.to:find("[@,;:%d]") then
+    return false
+  end
   return true
 end
 
@@ -35,16 +40,28 @@ function M.draft(S, m)
     local rows = {}
     for _, c in ipairs(contacts) do
       local function add(address)
-        rows[#rows + 1] = { title = c.name, subtitle = address .. (c.org ~= "" and " · " .. c.org or ""),
-                            id = c.id .. ":" .. address, value = address, icon = "symbol:person.crop.circle" }
+        rows[#rows + 1] = {
+          title = c.name,
+          subtitle = address .. (c.org ~= "" and " · " .. c.org or ""),
+          id = c.id .. ":" .. address,
+          value = address,
+          icon = "symbol:person.crop.circle",
+        }
       end
-      if not mail then for _, ph in ipairs(c.phones) do add(ph) end end
-      for _, e in ipairs(c.emails) do add(e) end
+      if not mail then
+        for _, ph in ipairs(c.phones) do
+          add(ph)
+        end
+      end
+      for _, e in ipairs(c.emails) do
+        add(e)
+      end
     end
     if #rows == 0 then
       return zwei.fail("No matching address. Enter the recipient directly or separate the message with “saying”.")
     end
-    if #rows == 1 and rows[1].title:lower() == S.to:lower() then p.to = rows[1].value
+    if #rows == 1 and rows[1].title:lower() == S.to:lower() then
+      p.to = rows[1].value
     else
       local choice = zwei.pick(rows, { title = mail and "Choose Email Address" or "Choose Recipient" })
       if not choice then return false end

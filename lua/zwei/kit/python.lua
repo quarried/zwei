@@ -27,11 +27,17 @@ local function serve(p)
       if timeout then timeout:stop() end
       callback(value, cause)
     end
-    s.proc = zwei.proc.spawn({ "python3", "-I", "-u", "-c", SERVE, key }, { cwd = p.dir,
+    s.proc = zwei.proc.spawn({ "python3", "-I", "-u", "-c", SERVE, key }, {
+      cwd = p.dir,
       on_out = function(line)
-        if done and line == "ready" then servers[key] = s finish(true) end
+        if done and line == "ready" then
+          servers[key] = s
+          finish(true)
+        end
       end,
-      on_err = function(line) if done and line ~= "" then err = line end end,
+      on_err = function(line)
+        if done and line ~= "" then err = line end
+      end,
       on_exit = function()
         if servers[key] == s then servers[key] = nil end
         finish(nil, err or "Could not start the Python server")
@@ -39,7 +45,10 @@ local function serve(p)
     })
     if done then
       timeout = zwei.timer.after(10, function()
-        if done then s.proc:kill() finish(nil, "Timed out starting the Python server") end
+        if done then
+          s.proc:kill()
+          finish(nil, "Timed out starting the Python server")
+        end
       end)
     end
     return function()
@@ -60,24 +69,52 @@ local function stop(key, pid)
 end
 
 return {
-  name = "python", title = "Python", cli = "python3", icon = "symbol:chevron.left.forwardslash.chevron.right",
-  url = "https://www.python.org", summary = "Evaluate, run scripts, serve folders",
+  name = "python",
+  title = "Python",
+  cli = "python3",
+  icon = "symbol:chevron.left.forwardslash.chevron.right",
+  url = "https://www.python.org",
+  summary = "Evaluate, run scripts, serve folders",
   actions = {
     { "version", "Version", returns = "python version", run = function() return u.exec { "python3", "--version" } end },
-    { "eval", "Evaluate", params = { { "code", "string" } }, returns = "printed result",
+    {
+      "eval",
+      "Evaluate",
+      params = { { "code", "string" } },
+      returns = "printed result",
       run = function(p)
         local code = p.code:find("\n") and p.code or ("import math, json, re, datetime\nprint(" .. p.code .. ")")
         return u.exec({ "python3", "-c", code }, { timeout = 60 })
-      end },
-    { "run", "Run Script", params = { { "file", "file" } }, returns = "output",
-      run = function(p) return u.exec({ "python3", "./" .. zwei.path.base(p.file) }, { cwd = zwei.path.dir(p.file), timeout = 600 }) end },
-    { "serve", "Serve Folder", params = { { "dir", "file", "Folder", dir = true }, { "port", "number", default = 8000 } },
-      returns = "local URL, served until stopped or Zwei reloads", run = serve },
-    { "stop", "Stop Local Server", params = { { "port", "number", default = 8000 } },
-      run = function(p) stop(port(p.port)) end },
+      end,
+    },
+    {
+      "run",
+      "Run Script",
+      params = { { "file", "file" } },
+      returns = "output",
+      run = function(p)
+        return u.exec({ "python3", "./" .. zwei.path.base(p.file) }, { cwd = zwei.path.dir(p.file), timeout = 600 })
+      end,
+    },
+    {
+      "serve",
+      "Serve Folder",
+      params = { { "dir", "file", "Folder", dir = true }, { "port", "number", default = 8000 } },
+      returns = "local URL, served until stopped or Zwei reloads",
+      run = serve,
+    },
+    {
+      "stop",
+      "Stop Local Server",
+      params = { { "port", "number", default = 8000 } },
+      run = function(p) stop(port(p.port)) end,
+    },
   },
   sources = {
-    { "servers", "Local Servers", returns = "{port, dir, url, pid}",
+    {
+      "servers",
+      "Local Servers",
+      returns = "{port, dir, url, pid}",
       run = function()
         local out = {}
         for _, s in pairs(servers) do
@@ -87,18 +124,39 @@ return {
         return out
       end,
       item = function(s)
-        return { title = s.url, subtitle = zwei.path.short(s.dir), icon = "symbol:server.rack", url = s.url,
-                 run = function() zwei.open(s.url) end,
-                 actions = { { "Stop Server", icon = "symbol:stop.circle", run = function()
-                   stop(s.port, s.pid)
-                   zwei.refresh()
-                 end } } }
-      end },
-    { "packages", "Installed Packages", returns = "{name, version}", ttl = 300,
+        return {
+          title = s.url,
+          subtitle = zwei.path.short(s.dir),
+          icon = "symbol:server.rack",
+          url = s.url,
+          run = function() zwei.open(s.url) end,
+          actions = {
+            {
+              "Stop Server",
+              icon = "symbol:stop.circle",
+              run = function()
+                stop(s.port, s.pid)
+                zwei.refresh()
+              end,
+            },
+          },
+        }
+      end,
+    },
+    {
+      "packages",
+      "Installed Packages",
+      returns = "{name, version}",
+      ttl = 300,
       run = function() return u.json({ "python3", "-m", "pip", "list", "--format", "json" }, { timeout = 30 }) end,
       item = function(x)
-        return { title = x.name, subtitle = x.version, icon = "symbol:shippingbox",
-                 run = function() zwei.open("https://pypi.org/project/" .. x.name) end }
-      end },
+        return {
+          title = x.name,
+          subtitle = x.version,
+          icon = "symbol:shippingbox",
+          run = function() zwei.open("https://pypi.org/project/" .. x.name) end,
+        }
+      end,
+    },
   },
 }

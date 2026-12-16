@@ -22,5 +22,9 @@ local function recent()
   return out
 end
 
-return E.simple({ name = "sublime", title = "Sublime Text", id = ID, cli = "subl", url = "https://www.sublimetext.com" },
-  subl, subl, recent)
+return E.simple(
+  { name = "sublime", title = "Sublime Text", id = ID, cli = "subl", url = "https://www.sublimetext.com" },
+  subl,
+  subl,
+  recent
+)

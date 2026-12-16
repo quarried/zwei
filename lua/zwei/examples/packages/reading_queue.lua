@@ -6,7 +6,12 @@ local function queue() return zwei.store(NAME).links or {} end
 local function remember(url, title)
   local parsed = zwei.url.parse(url)
   local scheme = parsed and parsed.scheme:lower()
-  if (scheme ~= "http" and scheme ~= "https") or parsed.host == "" or not url:match("^[%a]+://[^/%s?#]") or url:find("%s") then
+  if
+    (scheme ~= "http" and scheme ~= "https")
+    or parsed.host == ""
+    or not url:match("^[%a]+://[^/%s?#]")
+    or url:find("%s")
+  then
     zwei.toast("Enter an HTTP or HTTPS link", { kind = "warn" })
     return
   end
@@ -27,7 +32,12 @@ local function items()
   local out = {}
   for _, link in ipairs(queue()) do
     out[#out + 1] = {
-      id = link.url, title = link.title, subtitle = link.url, url = link.url, icon = ICON, action = "Open",
+      id = link.url,
+      title = link.title,
+      subtitle = link.url,
+      url = link.url,
+      icon = ICON,
+      action = "Open",
       keywords = { link.url },
       run = function() zwei.open(link.url) end,
       actions = {
@@ -41,17 +51,38 @@ end
 
 ---@type zwei.Package
 return {
-  name = NAME, title = "Reading Queue", icon = ICON,
+  name = NAME,
+  title = "Reading Queue",
+  icon = ICON,
   commands = {
-    { "Browse Reading Queue", icon = ICON, view = { title = "Reading Queue", items = items,
-      empty = { icon = ICON, title = "Reading Queue is Empty", subtitle = "Use Save Link to Reading Queue to add a link." } } },
-    { "Save Link to Reading Queue", icon = ICON, run = function()
-      local v = zwei.form({ "URL", "Title" }, { title = "Save Link", ok = "Save" })
-      if v then remember(zwei.str.trim(v.URL), zwei.str.trim(v.Title)) end
-    end },
+    {
+      "Browse Reading Queue",
+      icon = ICON,
+      view = {
+        title = "Reading Queue",
+        items = items,
+        empty = {
+          icon = ICON,
+          title = "Reading Queue is Empty",
+          subtitle = "Use Save Link to Reading Queue to add a link.",
+        },
+      },
+    },
+    {
+      "Save Link to Reading Queue",
+      icon = ICON,
+      run = function()
+        local v = zwei.form({ "URL", "Title" }, { title = "Save Link", ok = "Save" })
+        if v then remember(zwei.str.trim(v.URL), zwei.str.trim(v.Title)) end
+      end,
+    },
   },
   actions = {
-    { "Save Link to Reading Queue", accepts = { "url" }, icon = ICON,
-      run = function(p) remember(p.url, p.title or "") end },
+    {
+      "Save Link to Reading Queue",
+      accepts = { "url" },
+      icon = ICON,
+      run = function(p) remember(p.url, p.title or "") end,
+    },
   },
 }

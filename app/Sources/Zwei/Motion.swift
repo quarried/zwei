@@ -22,20 +22,30 @@ enum Motion {
         var f: Feel
         switch t.motionStyle {
         case "snappy":
-            f = Feel(show: 0.2, bounce: 0, from: 0.98, fade: 0.09, out: 0.08, frame: 0.2, glide: 0.12, nav: 8, xfade: 0.1)
+            f = Feel(
+                show: 0.2, bounce: 0, from: 0.98, fade: 0.09, out: 0.08, frame: 0.2, glide: 0.12, nav: 8, xfade: 0.1)
         case "subtle":
-            f = Feel(show: 0.22, bounce: 0, from: 1, fade: 0.16, out: 0.12, frame: 0.26, glide: 0.16, nav: 0, xfade: 0.16)
+            f = Feel(
+                show: 0.22, bounce: 0, from: 1, fade: 0.16, out: 0.12, frame: 0.26, glide: 0.16, nav: 0, xfade: 0.16)
         default:
-            f = Feel(show: 0.3, bounce: 0.12, from: 0.96, fade: 0.13, out: 0.1, frame: 0.28, glide: 0.18, nav: 12, xfade: 0.14)
+            f = Feel(
+                show: 0.3, bounce: 0.12, from: 0.96, fade: 0.13, out: 0.1, frame: 0.28, glide: 0.18, nav: 12,
+                xfade: 0.14)
         }
         let k = Double(t.motion)
-        f.show *= k; f.fade *= k; f.out *= k; f.frame *= k; f.glide *= k; f.xfade *= k
+        f.show *= k
+        f.fade *= k
+        f.out *= k
+        f.frame *= k
+        f.glide *= k
+        f.xfade *= k
         return f
     }
 
     static let easeOut = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
 
-    static func spring(_ key: String, _ from: Any?, _ to: Any?, _ dur: Double, bounce: Double = 0) -> CASpringAnimation {
+    static func spring(_ key: String, _ from: Any?, _ to: Any?, _ dur: Double, bounce: Double = 0) -> CASpringAnimation
+    {
         let a = CASpringAnimation(perceptualDuration: dur, bounce: bounce)
         a.keyPath = key
         a.fromValue = from
@@ -45,26 +55,36 @@ enum Motion {
     }
 
     static func scale(_ s: CGFloat, about p: CGPoint, in layer: CALayer) -> CATransform3D {
-        let d = CGPoint(x: p.x - layer.anchorPoint.x * layer.bounds.width, y: p.y - layer.anchorPoint.y * layer.bounds.height)
-        return CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(d.x, d.y, 0), s, s, 1), -d.x, -d.y, 0)
+        let d = CGPoint(
+            x: p.x - layer.anchorPoint.x * layer.bounds.width, y: p.y - layer.anchorPoint.y * layer.bounds.height)
+        return CATransform3DTranslate(
+            CATransform3DScale(CATransform3DMakeTranslation(d.x, d.y, 0), s, s, 1), -d.x, -d.y, 0)
     }
 
     static func present(_ w: NSWindow, _ layer: CALayer?, anchor: CGPoint) {
         Fader.cancel(w)
         layer?.removeAnimation(forKey: "dismiss")
         layer?.removeAnimation(forKey: "present")
-        guard on else { w.alphaValue = 1; return }
+        guard on else {
+            w.alphaValue = 1
+            return
+        }
         let f = feel
         w.alphaValue = 0
         Fader.run(w, to: 1, f.fade, out: true)
         guard moves, let layer, f.from < 1 else { return }
-        let a = spring("transform", NSValue(caTransform3D: scale(f.from, about: anchor, in: layer)), NSValue(caTransform3D: CATransform3DIdentity), f.show, bounce: f.bounce)
+        let a = spring(
+            "transform", NSValue(caTransform3D: scale(f.from, about: anchor, in: layer)),
+            NSValue(caTransform3D: CATransform3DIdentity), f.show, bounce: f.bounce)
         layer.add(a, forKey: "present")
     }
 
     static func dismiss(_ w: NSWindow, _ layer: CALayer?, anchor: CGPoint, done: @escaping () -> Void) {
         Fader.cancel(w)
-        guard on else { done(); return }
+        guard on else {
+            done()
+            return
+        }
         let f = feel
         if moves, let layer, f.from < 1 {
             let a = CABasicAnimation(keyPath: "transform")
@@ -85,7 +105,10 @@ enum Motion {
 
     static func fade(_ layer: CALayer?, _ dur: Double? = nil, from: Float = 0.35) {
         guard let layer else { return }
-        guard on else { layer.removeAnimation(forKey: "fade"); return }
+        guard on else {
+            layer.removeAnimation(forKey: "fade")
+            return
+        }
         let a = CABasicAnimation(keyPath: "opacity")
         a.fromValue = layer.animation(forKey: "fade") == nil ? from : layer.presentation()?.opacity ?? from
         a.toValue = layer.opacity
@@ -96,7 +119,10 @@ enum Motion {
 
     static func crossfade(_ layer: CALayer?, _ dur: Double? = nil) {
         guard let layer else { return }
-        guard on else { layer.removeAnimation(forKey: "fade"); return }
+        guard on else {
+            layer.removeAnimation(forKey: "fade")
+            return
+        }
         let t = CATransition()
         t.type = .fade
         t.duration = dur ?? feel.xfade
@@ -118,9 +144,13 @@ enum Motion {
         o.timingFunction = easeOut
         layer.removeAnimation(forKey: "fade")
         layer.add(o, forKey: "enter")
-        guard moves, f.nav > 0 else { layer.removeAnimation(forKey: "slide"); return }
+        guard moves, f.nav > 0 else {
+            layer.removeAnimation(forKey: "slide")
+            return
+        }
         let animation = CABasicAnimation(keyPath: "transform.translation.x")
-        animation.fromValue = layer.animation(forKey: "slide") == nil ? f.nav * dir : layer.presentation()?.transform.m41 ?? 0
+        animation.fromValue =
+            layer.animation(forKey: "slide") == nil ? f.nav * dir : layer.presentation()?.transform.m41 ?? 0
         animation.toValue = 0
         animation.duration = f.xfade
         animation.timingFunction = easeOut
@@ -139,9 +169,19 @@ final class Fader: NSObject {
     static func run(_ w: NSWindow, to: CGFloat, _ dur: Double, out: Bool, done: (() -> Void)? = nil) {
         let id = ObjectIdentifier(w)
         live[id]?.stop()
-        guard dur.isFinite, dur > 0, w.alphaValue != to, let v = w.contentView else { w.alphaValue = to; done?(); return }
+        guard dur.isFinite, dur > 0, w.alphaValue != to, let v = w.contentView else {
+            w.alphaValue = to
+            done?()
+            return
+        }
         let f = Fader()
-        f.window = w; f.id = id; f.from = w.alphaValue; f.to = to; f.dur = dur; f.out = out; f.done = done
+        f.window = w
+        f.id = id
+        f.from = w.alphaValue
+        f.to = to
+        f.dur = dur
+        f.out = out
+        f.done = done
         f.start = CACurrentMediaTime()
         let l = v.displayLink(target: f, selector: #selector(tick))
         l.add(to: .main, forMode: .common)
@@ -164,7 +204,10 @@ final class Fader: NSObject {
 
     @objc private func tick(_ l: CADisplayLink) {
         guard link === l else { return }
-        guard let w = window else { stop(); return }
+        guard let w = window else {
+            stop()
+            return
+        }
         let p = min(1, (CACurrentMediaTime() - start) / dur)
         let e = out ? 1 - pow(1 - p, 3) : p * p
         w.alphaValue = from + (to - from) * CGFloat(e)
@@ -189,12 +232,18 @@ final class FrameTransition: NSObject {
     init(_ w: NSWindow) { window = w }
 
     func animate(to frame: NSRect, duration: Double, in view: NSView) {
-        guard let w = window else { stop(); return }
+        guard let w = window else {
+            stop()
+            return
+        }
         let immediate = !duration.isFinite || duration <= 0 || w.frame == frame
         guard immediate || !running || frame != target else { return }
         source = w.frame
         target = frame
-        if immediate { finish(w); return }
+        if immediate {
+            finish(w)
+            return
+        }
         start = CACurrentMediaTime()
         self.duration = duration
         if link == nil {
@@ -227,9 +276,15 @@ final class FrameTransition: NSObject {
 
     @objc private func tick(_ link: CADisplayLink) {
         guard self.link === link else { return }
-        guard let w = window else { stop(); return }
+        guard let w = window else {
+            stop()
+            return
+        }
         let fraction = (CACurrentMediaTime() - start) / duration
-        if fraction >= 1 { finish(w); return }
+        if fraction >= 1 {
+            finish(w)
+            return
+        }
         let progress = CGFloat(1 - pow(1 - fraction, 3))
         let scale = max(1, w.backingScaleFactor)
         func pixel(_ value: CGFloat) -> CGFloat { (value * scale).rounded() / scale }
@@ -304,11 +359,15 @@ final class SelectionPill: NSView {
         frame = r
         if resized || wasHidden { updateLayer() }
         alphaValue = 1
-        if animated, Motion.moves, !wasHidden, let l, let oldPos, let oldBounds, oldPos != l.position || oldBounds.size != l.bounds.size {
+        if animated, Motion.moves, !wasHidden, let l, let oldPos, let oldBounds,
+            oldPos != l.position || oldBounds.size != l.bounds.size
+        {
             let d = Motion.feel.glide
             l.add(Motion.spring("position", NSValue(point: oldPos), NSValue(point: l.position), d), forKey: "glide.p")
             if oldBounds.size != l.bounds.size {
-                l.add(Motion.spring("bounds.size", NSValue(size: oldBounds.size), NSValue(size: l.bounds.size), d), forKey: "glide.s")
+                l.add(
+                    Motion.spring("bounds.size", NSValue(size: oldBounds.size), NSValue(size: l.bounds.size), d),
+                    forKey: "glide.s")
             }
         } else {
             l?.removeAnimation(forKey: "glide.p")

@@ -45,7 +45,8 @@ struct AboutZweiView: View {
                         .padding(.top, 7)
                 }
                 if let copyright = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String,
-                   !copyright.isEmpty {
+                    !copyright.isEmpty
+                {
                     Text(copyright)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -95,8 +96,10 @@ private struct FractalShape: Shape {
     let outline: Path
 
     func path(in rect: CGRect) -> Path {
-        outline.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY)
-            .scaledBy(x: rect.width / CGFloat(AboutZweiArtwork.width), y: rect.height / CGFloat(AboutZweiArtwork.height)))
+        outline.applying(
+            CGAffineTransform(translationX: rect.minX, y: rect.minY)
+                .scaledBy(
+                    x: rect.width / CGFloat(AboutZweiArtwork.width), y: rect.height / CGFloat(AboutZweiArtwork.height)))
     }
 }
 
@@ -202,8 +205,9 @@ private struct AboutZweiArtwork {
             for x in 0..<(width - 1) {
                 let i = (y * w + x) * scale
                 let below = i + w * scale
-                let cell = (mask[i] >= 2 ? 1 : 0) | (mask[i + scale] >= 2 ? 2 : 0)
-                         | (mask[below + scale] >= 2 ? 4 : 0) | (mask[below] >= 2 ? 8 : 0)
+                let cell =
+                    (mask[i] >= 2 ? 1 : 0) | (mask[i + scale] >= 2 ? 2 : 0)
+                    | (mask[below + scale] >= 2 ? 4 : 0) | (mask[below] >= 2 ? 8 : 0)
                 let top = 2 * y * stride + 2 * x + 1
                 let left = top + stride - 1, right = left + 2, bottom = top + 2 * stride
                 switch cell {
@@ -211,12 +215,16 @@ private struct AboutZweiArtwork {
                 case 2: next[right] = top
                 case 3: next[right] = left
                 case 4: next[bottom] = right
-                case 5: next[top] = left; next[bottom] = right
+                case 5:
+                    next[top] = left
+                    next[bottom] = right
                 case 6: next[bottom] = top
                 case 7: next[bottom] = left
                 case 8: next[left] = bottom
                 case 9: next[top] = bottom
-                case 10: next[right] = top; next[left] = bottom
+                case 10:
+                    next[right] = top
+                    next[left] = bottom
                 case 11: next[right] = bottom
                 case 12: next[left] = right
                 case 13: next[top] = right
@@ -259,8 +267,10 @@ private struct AboutZweiArtwork {
                 let i = row * w + col
                 guard mask[i] > 0 else { continue }
                 let coverage = Double(mask[i]) / 4
-                let nx = Double(slope[row * w + min(w - 1, col + delta)] - slope[row * w + max(0, col - delta)]) / normalizer
-                let ny = Double(slope[min(h - 1, row + delta) * w + col] - slope[max(0, row - delta) * w + col]) / normalizer
+                let nx =
+                    Double(slope[row * w + min(w - 1, col + delta)] - slope[row * w + max(0, col - delta)]) / normalizer
+                let ny =
+                    Double(slope[min(h - 1, row + delta) * w + col] - slope[max(0, row - delta) * w + col]) / normalizer
                 let depth = Double(field[i]) / Double(scale)
                 let x = (Double(col) / Double(w) - 0.5) * 2
                 let y = (Double(row) / Double(h) - 0.5) * 2
@@ -308,10 +318,12 @@ private struct AboutZweiArtwork {
         }
         func image(_ pixels: [UInt8]) -> CGImage? {
             guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-                  let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-            return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
-                           space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                           provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+                let space = CGColorSpace(name: CGColorSpace.sRGB)
+            else { return nil }
+            return CGImage(
+                width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         }
         guard let surface = image(rgba), let glint = image(reflection) else { return nil }
         return Self(outline: outline, surface: surface, reflection: glint)

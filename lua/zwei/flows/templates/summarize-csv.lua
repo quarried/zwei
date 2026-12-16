@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Sum a CSV Amount Column", icon = "tablecells", summary = "Reads a local CSV and totals the numeric values in its Amount column" }
+local f = flow.new {
+  name = "Sum a CSV Amount Column",
+  icon = "tablecells",
+  summary = "Reads a local CSV and totals the numeric values in its Amount column",
+}
 
 local start = f:command { "Sum a CSV Amount Column" }
 local file = f:choosefile { "Choose a CSV with an Amount column", types = { "csv" } }

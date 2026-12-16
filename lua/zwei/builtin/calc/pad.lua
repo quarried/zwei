@@ -45,7 +45,9 @@ local memo = { text = {} }
 
 local function signature(o)
   local keys = {}
-  for k, v in pairs(o) do if type(v) ~= "table" and type(v) ~= "function" then keys[#keys + 1] = k .. "=" .. tostring(v) end end
+  for k, v in pairs(o) do
+    if type(v) ~= "table" and type(v) ~= "function" then keys[#keys + 1] = k .. "=" .. tostring(v) end
+  end
   table.sort(keys)
   local R = package.loaded["zwei.builtin.calc.rates"]
   return table.concat(keys, ";"), R and R.current
@@ -61,13 +63,18 @@ function M.eval(text, o, rate_error)
   end
   local src = {}
   for line in (limited and text or text .. "\n"):gmatch("([^\n]*)\n") do
-    if #src == MAX_LINES then limited = true break end
+    if #src == MAX_LINES then
+      limited = true
+      break
+    end
     src[#src + 1] = line
   end
   local sig, rates = signature(o)
   local keep = 0
   if memo.sig == sig then
-    while keep < #src and keep < #memo.text and src[keep + 1] == memo.text[keep + 1] do keep = keep + 1 end
+    while keep < #src and keep < #memo.text and src[keep + 1] == memo.text[keep + 1] do
+      keep = keep + 1
+    end
     if memo.fx and (memo.rates ~= rates or memo.rate_error ~= rate_error) then keep = math.min(keep, memo.fx - 1) end
     if keep == #src and keep == #memo.text and limited == memo.limited then return memo.out, memo.fx, memo.missing end
   end
@@ -150,13 +157,17 @@ function M.eval(text, o, rate_error)
             L.kind, L.text, L.plain = "result", rec.title, rec.plain
             if rec.short ~= rec.title then L.short = rec.short end
             res[n], env.vars.ans = r.q, r.q
-            if not AGG[expr:lower():match("^%s*(.-)%s*$")] then sum, count = total(sum, r.q), count + 1 end
+            if not AGG[expr:lower():match("^%s*(.-)%s*$")] then
+              sum, count = total(sum, r.q), count + 1
+            end
           else
             if r.name then env.vars[r.name] = { bad = "Fix the value of " .. r.name } end
             L.kind, L.err = "error", why(r, nil, expr, po)
           end
         else
-          if err and err.rates then res[n], sum, missing = err, err, missing or n end
+          if err and err.rates then
+            res[n], sum, missing = err, err, missing or n
+          end
           L.err = why(nil, err, expr, po)
           L.kind = L.err and "error" or "prose"
         end
@@ -165,15 +176,18 @@ function M.eval(text, o, rate_error)
         end
         if L.kind ~= "prose" then
           local base = start + sp.off - 2
-          for _, s in ipairs((P.tokens(expr, po))) do spans[#spans + 1] = { base + s[1], base + s[2], s[3] } end
+          for _, s in ipairs((P.tokens(expr, po))) do
+            spans[#spans + 1] = { base + s[1], base + s[2], s[3] }
+          end
         end
       end
     end
     if not fx and X.rate_reads ~= reads then fx = n end
-    after[n] = { spans = #spans, sum = sum, count = count, pos = pos,
-                 changes = #changes, work = work.left }
+    after[n] = { spans = #spans, sum = sum, count = count, pos = pos, changes = #changes, work = work.left }
   end
-  for k = #src + 1, #after do after[k] = nil end
+  for k = #src + 1, #after do
+    after[k] = nil
+  end
   if limited then lines[#src + 1] = { kind = "error", err = "Pad evaluation limit reached" } end
   local out = { lines = lines, spans = spans }
   memo.text, memo.sig, memo.rates, memo.after, memo.res, memo.out = src, sig, rates, after, res, out

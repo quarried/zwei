@@ -9,16 +9,59 @@ local merge, mul, add, pow, fact, int, mismatch = X.merge, X.mul, X.add, X.pow, 
 
 local CONST <const> = { pi = math.pi, tau = 2 * math.pi, phi = (1 + math.sqrt(5)) / 2, e = math.exp(1) }
 local FRACTION <const> = { half = 0.5, third = 1 / 3, quarter = 0.25, double = 2, twice = 2, triple = 3 }
-local KEYWORD <const> = { to = true, as = true, into = true, of = true, off = true, on = true, ["and"] = true,
-                          plus = true, minus = true, times = true, x = true, over = true, per = true, mod = true,
-                          modulo = true, divided = true, multiplied = true, by = true, xor = true, squared = true,
-                          cubed = true, percent = true, pct = true, is = true, what = true, the = true, ["or"] = true,
-                          ["not"] = true }
+local KEYWORD <const> = {
+  to = true,
+  as = true,
+  into = true,
+  of = true,
+  off = true,
+  on = true,
+  ["and"] = true,
+  plus = true,
+  minus = true,
+  times = true,
+  x = true,
+  over = true,
+  per = true,
+  mod = true,
+  modulo = true,
+  divided = true,
+  multiplied = true,
+  by = true,
+  xor = true,
+  squared = true,
+  cubed = true,
+  percent = true,
+  pct = true,
+  is = true,
+  what = true,
+  the = true,
+  ["or"] = true,
+  ["not"] = true,
+}
 
-local SYMBOL <const> = { ["×"] = "*", ["÷"] = "/", ["·"] = "*", ["⋅"] = "*", ["∙"] = "*", ["−"] = "-", ["–"] = "-",
-                         ["→"] = "→", ["²"] = "²", ["³"] = "³", ["√"] = "sqrt", ["∛"] = "cbrt", ["π"] = "pi",
-                         ["τ"] = "tau", ["φ"] = "phi", ["½"] = 0.5, ["¼"] = 0.25, ["¾"] = 0.75, ["⅓"] = 1 / 3,
-                         ["⅔"] = 2 / 3 }
+local SYMBOL <const> = {
+  ["×"] = "*",
+  ["÷"] = "/",
+  ["·"] = "*",
+  ["⋅"] = "*",
+  ["∙"] = "*",
+  ["−"] = "-",
+  ["–"] = "-",
+  ["→"] = "→",
+  ["²"] = "²",
+  ["³"] = "³",
+  ["√"] = "sqrt",
+  ["∛"] = "cbrt",
+  ["π"] = "pi",
+  ["τ"] = "tau",
+  ["φ"] = "phi",
+  ["½"] = 0.5,
+  ["¼"] = 0.25,
+  ["¾"] = 0.75,
+  ["⅓"] = 1 / 3,
+  ["⅔"] = 2 / 3,
+}
 local PRIME <const> = { ["′"] = true, ["″"] = true, ["’"] = true, ["”"] = true }
 local SPACE <const> = { ["\u{a0}"] = true, ["\u{202f}"] = true, ["\u{2009}"] = true }
 local TWO <const> = { ["**"] = "^", ["->"] = "→", ["=>"] = "→", ["<<"] = "<<", [">>"] = ">>" }
@@ -66,7 +109,9 @@ local function lex(s, dec, env)
     t[#t + 1], sp = tok, false
   end
   while i <= n do
-    for k = done + 1, #t do t[k].b = i - 1 end
+    for k = done + 1, #t do
+      t[k].b = i - 1
+    end
     done = #t
     local c = s:sub(i, i)
     local u8 = s:match("^[\xC2-\xF4][\x80-\xBF]+", i)
@@ -115,8 +160,14 @@ local function lex(s, dec, env)
         local prev = t[#t]
         if prev and prev.k == "num" and prev.v % 1 == 0 then
           prev.v, prev.b, sp = prev.v + v, i + #u8 - 1, false
-        else push("num", v, { frac = true }) end
-      elseif v:find("%a") then push("id", v) else push("op", v) end
+        else
+          push("num", v, { frac = true })
+        end
+      elseif v:find("%a") then
+        push("id", v)
+      else
+        push("op", v)
+      end
       i = i + #u8
     elseif u8 and PRIME[u8] or c == "'" or c == '"' then
       push("id", u8 or c)
@@ -126,9 +177,13 @@ local function lex(s, dec, env)
       while j <= n do
         local ch = s:sub(j, j)
         local w = s:match("^[\xC2-\xF4][\x80-\xBF]+", j)
-        if ch:find("[%a_$]") then j = j + 1
-        elseif w and not SYMBOL[w] and not PRIME[w] and not SPACE[w] then j = j + #w
-        else break end
+        if ch:find("[%a_$]") then
+          j = j + 1
+        elseif w and not SYMBOL[w] and not PRIME[w] and not SPACE[w] then
+          j = j + #w
+        else
+          break
+        end
       end
       local w = s:sub(i, j - 1)
       local d = s:match("^%d+", j)
@@ -158,8 +213,12 @@ local function lex(s, dec, env)
       return nil
     end
   end
-  for k = done + 1, #t do t[k].b = n end
-  while t[#t] and t[#t].k == "op" and (t[#t].v == "=" or t[#t].v == "?") do t[#t] = nil end
+  for k = done + 1, #t do
+    t[k].b = n
+  end
+  while t[#t] and t[#t].k == "op" and (t[#t].v == "=" or t[#t].v == "?") do
+    t[#t] = nil
+  end
   return t
 end
 
@@ -210,7 +269,9 @@ local function lookup(p)
     if not nx or nx.k ~= "id" or (sep == " " and not nx.sp) then break end
     key, k = key .. sep .. nx.v, k + 1
     local d = U.phrase(key)
-    if d and not (d.cur and not p.money) then best, used = d, k end
+    if d and not (d.cur and not p.money) then
+      best, used = d, k
+    end
   end
   if best and best.kind.name ~= "number" and FUNCS[t.l] and op(peek(p, 1), "(") then return nil end
   return best, used
@@ -229,11 +290,19 @@ end
 
 local function power(p)
   local t = peek(p)
-  if op(t, "²") or word(t, "squared") then take(p) return 2 end
-  if op(t, "³") or word(t, "cubed") then take(p) return 3 end
+  if op(t, "²") or word(t, "squared") then
+    take(p)
+    return 2
+  end
+  if op(t, "³") or word(t, "cubed") then
+    take(p)
+    return 3
+  end
   if op(t, "^") then
     local sign, k = 1, 1
-    if op(peek(p, 1), "-") then sign, k = -1, 2 end
+    if op(peek(p, 1), "-") then
+      sign, k = -1, 2
+    end
     local x = peek(p, k)
     if x and x.k == "num" and math.tointeger(x.v) then
       p.i = p.i + k + 1
@@ -246,8 +315,13 @@ end
 local function read_unit(p)
   local pw = 1
   local t = peek(p)
-  if word(t, "square") or word(t, "sq") then pw = 2 take(p)
-  elseif word(t, "cubic") or word(t, "cu") then pw = 3 take(p) end
+  if word(t, "square") or word(t, "sq") then
+    pw = 2
+    take(p)
+  elseif word(t, "cubic") or word(t, "cu") then
+    pw = 3
+    take(p)
+  end
   local d, used = lookup(p)
   if not d then fail() end
   p.i = p.i + used
@@ -281,21 +355,55 @@ local BINARY <const> = {
   ["-"] = { 5, function(a, b) return add(a, b, -1) end },
   ["*"] = { 6, function(a, b) return mul(a, b, 1, true) end },
   ["/"] = { 6, function(a, b) return mul(a, b, -1, true) end, bare = true },
-  mod = { 6, function(a, b)
-    local m = to(b, a.u, "divide")
-    return Q(a.n - math.floor(a.n / m) * m, a.u)
-  end },
-  of = { 6, function(a, b) if not a.pct and not a.frac then fail() end return Q(a.n * b.n, b.u) end },
-  off = { 6, function(a, b) if not a.pct then fail() end return Q(b.n * (1 - a.n), b.u) end },
-  on = { 6, function(a, b) if not a.pct then fail() end return Q(b.n * (1 + a.n), b.u) end },
+  mod = {
+    6,
+    function(a, b)
+      local m = to(b, a.u, "divide")
+      return Q(a.n - math.floor(a.n / m) * m, a.u)
+    end,
+  },
+  of = {
+    6,
+    function(a, b)
+      if not a.pct and not a.frac then fail() end
+      return Q(a.n * b.n, b.u)
+    end,
+  },
+  off = {
+    6,
+    function(a, b)
+      if not a.pct then fail() end
+      return Q(b.n * (1 - a.n), b.u)
+    end,
+  },
+  on = {
+    6,
+    function(a, b)
+      if not a.pct then fail() end
+      return Q(b.n * (1 + a.n), b.u)
+    end,
+  },
   ["^"] = { 8, pow, right = true },
   choose = { 6, function(a, b) return FUNCS.ncr(a, b) end },
 }
 BINARY["and"], BINARY["or"] = BINARY["&"], BINARY["|"]
 local IMPLICIT <const> = { 7, function(a, b) return mul(a, b, 1) end }
-local WORDS <const> = { plus = "+", minus = "-", times = "*", over = "/", per = "/", modulo = "mod", mod = "mod",
-                        of = "of", off = "off", on = "on", xor = "xor", choose = "choose", ["and"] = "and",
-                        ["or"] = "or" }
+local WORDS <const> = {
+  plus = "+",
+  minus = "-",
+  times = "*",
+  over = "/",
+  per = "/",
+  modulo = "mod",
+  mod = "mod",
+  of = "of",
+  off = "off",
+  on = "on",
+  xor = "xor",
+  choose = "choose",
+  ["and"] = "and",
+  ["or"] = "or",
+}
 
 local function operand(p, k, implicit)
   local t = peek(p, k)
@@ -343,7 +451,9 @@ local function call(p, name, f)
   if op(peek(p), "(") then
     take(p)
     if not op(peek(p), ")") then
-      repeat args[#args + 1] = expr(p, 0) until not ((op(peek(p), ",") or op(peek(p), ";")) and take(p))
+      repeat
+        args[#args + 1] = expr(p, 0)
+      until not ((op(peek(p), ",") or op(peek(p), ";")) and take(p))
     end
     if peek(p) then
       if not op(take(p), ")") then fail() end
@@ -367,14 +477,23 @@ local function user(p, def)
   return function(...)
     local args = { ... }
     if #args ~= #def.params then
-      error({ dim = true, title = def.sig .. " needs " .. #def.params .. (#def.params == 1 and " value" or " values") }, 0)
+      error(
+        { dim = true, title = def.sig .. " needs " .. #def.params .. (#def.params == 1 and " value" or " values") },
+        0
+      )
     end
     local depth = (p.depth or 0) + 1
     if depth > 64 then error({ dim = true, title = "Too many nested calls" }, 0) end
     local vars = setmetatable({}, { __index = p.env.vars })
-    for k, name in ipairs(def.params) do vars[name] = args[k] end
-    local q = p.whole(def.t, 1, #def.t, setmetatable({ env = { vars = vars, funcs = p.env.funcs }, depth = depth },
-                                                     { __index = p.o }))
+    for k, name in ipairs(def.params) do
+      vars[name] = args[k]
+    end
+    local q = p.whole(
+      def.t,
+      1,
+      #def.t,
+      setmetatable({ env = { vars = vars, funcs = p.env.funcs }, depth = depth }, { __index = p.o })
+    )
     return q
   end
 end
@@ -510,7 +629,9 @@ function expr(p, min, bare)
   local left = prefix(p, bare)
   while true do
     local o, used = binary(p)
-    if not o and operand(p, 0, true) then o, used = IMPLICIT, 0 end
+    if not o and operand(p, 0, true) then
+      o, used = IMPLICIT, 0
+    end
     if not o or o[1] < min then break end
     p.i = p.i + used
     p.ops = p.ops + 1
@@ -523,8 +644,22 @@ end
 local whole
 
 local function state(t, i, j, o, target)
-  return { t = t, i = i, j = j, target = target, second = o.second or {}, money = o.money ~= false,
-           lits = 0, ops = 0, units = 0, consts = 0, env = o.env, o = o, depth = o.depth, whole = whole }
+  return {
+    t = t,
+    i = i,
+    j = j,
+    target = target,
+    second = o.second or {},
+    money = o.money ~= false,
+    lits = 0,
+    ops = 0,
+    units = 0,
+    consts = 0,
+    env = o.env,
+    o = o,
+    depth = o.depth,
+    whole = whole,
+  }
 end
 
 function whole(t, i, j, o, target)
@@ -535,9 +670,23 @@ function whole(t, i, j, o, target)
   return q, p
 end
 
-local RADIX <const> = { hex = 16, hexadecimal = 16, bin = 2, binary = 2, oct = 8, octal = 8, dec = 10, decimal = 10,
-                        sci = "sci", scientific = "sci", fraction = "frac", fractions = "frac", ["%"] = "pct",
-                        percent = "pct", percentage = "pct" }
+local RADIX <const> = {
+  hex = 16,
+  hexadecimal = 16,
+  bin = 2,
+  binary = 2,
+  oct = 8,
+  octal = 8,
+  dec = 10,
+  decimal = 10,
+  sci = "sci",
+  scientific = "sci",
+  fraction = "frac",
+  fractions = "frac",
+  ["%"] = "pct",
+  percent = "pct",
+  percentage = "pct",
+}
 local PLACES <const> = { decimals = true, dp = true, places = true, digits = true }
 
 local function target(t, i, j, o)
@@ -549,9 +698,13 @@ local function target(t, i, j, o)
   if j == i + 1 and word(first, "scientific") and word(t[j], "notation") then return { radix = "sci" } end
   if first.k == "num" and math.tointeger(first.v) and j > i then
     local rest = {}
-    for k = i + 1, j do rest[#rest + 1] = t[k].l or "" end
+    for k = i + 1, j do
+      rest[#rest + 1] = t[k].l or ""
+    end
     local s = table.concat(rest, " ")
-    if PLACES[s] or s == "decimal places" or s == "decimal digits" then return { places = math.min(math.tointeger(first.v), 20) } end
+    if PLACES[s] or s == "decimal places" or s == "decimal digits" then
+      return { places = math.min(math.tointeger(first.v), 20) }
+    end
   end
   if word(first, "base") and j == i + 1 and t[j].k == "num" then
     local n = math.tointeger(t[j].v)
@@ -585,7 +738,9 @@ local function target(t, i, j, o)
     end
     if p.i > j and #defs > 1 then
       local same = true
-      for _, d in ipairs(defs) do same = same and d.dimkey == defs[1].dimkey and not d.off end
+      for _, d in ipairs(defs) do
+        same = same and d.dimkey == defs[1].dimkey and not d.off
+      end
       if same then return { mixed = defs } end
     end
     local q = whole(t, i, j, o, true)
@@ -657,7 +812,9 @@ end
 local function evaluate(text, o)
   local t = lex(text, o.dec or ".", o.env)
   if not t or #t == 0 then fail() end
-  if o.work and o.work.pad then o.work.lexed, o.work.tokens = text, t end
+  if o.work and o.work.pad then
+    o.work.lexed, o.work.tokens = text, t
+  end
   local ok, r = pcall(attempt, t, o)
   if ok then return r end
   if type(r) == "table" and r.dim and r ~= LIMIT then
@@ -675,8 +832,18 @@ local function evaluate(text, o)
   error(r, 0)
 end
 
-local LEAD <const> = { "what is ", "what's ", "whats ", "how much is ", "calculate ", "calc ", "compute ", "convert ",
-                       "evaluate ", "solve " }
+local LEAD <const> = {
+  "what is ",
+  "what's ",
+  "whats ",
+  "how much is ",
+  "calculate ",
+  "calc ",
+  "compute ",
+  "convert ",
+  "evaluate ",
+  "solve ",
+}
 
 local function strip(s)
   s = s:match("^[%s=]*(.-)[%s=?]*$")
@@ -688,16 +855,26 @@ local function strip(s)
 end
 
 local function noise(s)
-  if s:find("^%d%d%d%d[-/.]%d%d?[-/.]%d%d?$") or s:find("^%d%d?[-/.]%d%d?[-/.]%d%d%d%d$")
-      or s:find("^%d%d?/%d%d?/%d%d$") then return true end
-  if s:find("^%+?[%d%-]+$") and #s >= 8 and (s:find("%d%d%d%-%d%d%d%d$") or s:find("^%d%d%d%d%-%d%d%d%d$")) then return true end
+  if
+    s:find("^%d%d%d%d[-/.]%d%d?[-/.]%d%d?$")
+    or s:find("^%d%d?[-/.]%d%d?[-/.]%d%d%d%d$")
+    or s:find("^%d%d?/%d%d?/%d%d$")
+  then
+    return true
+  end
+  if s:find("^%+?[%d%-]+$") and #s >= 8 and (s:find("%d%d%d%-%d%d%d%d$") or s:find("^%d%d%d%d%-%d%d%d%d$")) then
+    return true
+  end
   return s:find("%f[%w]%d*1st%f[%W]") ~= nil
 end
 
 local RATIO <const> = {
-  { "^(.-)%s+is%s+what%s*%%%s+of%s+(.+)$" }, { "^(.-)%s+is%s+what%s+percent%a*%s+of%s+(.+)$" },
-  { "^(.-)%s+as%s+an?%s+percent%a*%s+of%s+(.+)$" }, { "^(.-)%s+as%s+a?%s*%%%s+of%s+(.+)$" },
-  { "^what%s*%%%s+of%s+(.-)%s+is%s+(.+)$", swap = true }, { "^what%s+percent%a*%s+of%s+(.-)%s+is%s+(.+)$", swap = true },
+  { "^(.-)%s+is%s+what%s*%%%s+of%s+(.+)$" },
+  { "^(.-)%s+is%s+what%s+percent%a*%s+of%s+(.+)$" },
+  { "^(.-)%s+as%s+an?%s+percent%a*%s+of%s+(.+)$" },
+  { "^(.-)%s+as%s+a?%s*%%%s+of%s+(.+)$" },
+  { "^what%s*%%%s+of%s+(.-)%s+is%s+(.+)$", swap = true },
+  { "^what%s+percent%a*%s+of%s+(.-)%s+is%s+(.+)$", swap = true },
 }
 
 local function slices(l, s, pat)
@@ -716,7 +893,9 @@ local function ratio(s, o)
   for _, r in ipairs(RATIO) do
     local a, b = slices(l, s, r[1])
     if a then
-      if r.swap then a, b = b, a end
+      if r.swap then
+        a, b = b, a
+      end
       local x, y = value(a, o), value(b, o)
       if dim(x.u) ~= dim(y.u) then mismatch("compare", x.u, y.u) end
       local money = dim(y.u) == U.MONEY
@@ -741,7 +920,9 @@ end
 local function practical(s, o)
   local l = s:lower()
   local split, count = l:match("()%s+split%s+(%d+)%s*%a*$")
-  if not split then split, count = l:match("()%s+split%s+between%s+(%d+)%s*%a*$") end
+  if not split then
+    split, count = l:match("()%s+split%s+between%s+(%d+)%s*%a*$")
+  end
   if split then
     count = tonumber(count)
     if count < 1 or count > 1e9 then error({ dim = true, title = "Use a positive whole number for the split" }, 0) end
@@ -835,15 +1016,29 @@ function M.run(text, o)
   local s = strip(text)
   if s == "" or #s > 300 then return nil end
   local l = s:lower()
-  if not (o.env or s:find("%d") or s:find("\194[\188-\190]") or s:find("\226\133[\147\148]") or l:find("^how many ") or s:find("[πτφ]") or l:find("%f[%a]pi%f[%A]")
-    or l:find("%f[%a]tau%f[%A]") or l:find("%f[%a]phi%f[%A]") or s:find("%f[%a]e%f[%A]")) then
+  if
+    not (
+      o.env
+      or s:find("%d")
+      or s:find("\194[\188-\190]")
+      or s:find("\226\133[\147\148]")
+      or l:find("^how many ")
+      or s:find("[πτφ]")
+      or l:find("%f[%a]pi%f[%A]")
+      or l:find("%f[%a]tau%f[%A]")
+      or l:find("%f[%a]phi%f[%A]")
+      or s:find("%f[%a]e%f[%A]")
+    )
+  then
     return nil
   end
   if not o.env and not text:find("=$") and text == s and noise(s) then return nil end
   local start, base, unit
   if l:find("p[xi]$") then
     start, base, unit = l:match("()%s+at%s+([%d.,]+)%s*(%a+)$")
-    if not start then start, base, unit = l:match("()%s*@%s*([%d.,]+)%s*(%a+)$") end
+    if not start then
+      start, base, unit = l:match("()%s*@%s*([%d.,]+)%s*(%a+)$")
+    end
   end
   if unit == "px" or unit == "ppi" or unit == "dpi" then
     base = numeric(base, o.dec or ".")
@@ -864,23 +1059,58 @@ function M.run(text, o)
     return nil
   end
   if r.q.n ~= r.q.n or math.abs(r.q.n) == math.huge or r.q.pct and math.abs(r.q.n * 100) == math.huge then
-    return nil, { dim = true, title = s:find("/%s*0%f[^%d.]") and "Division by zero" or "Not a finite number",
-                  subtitle = "Check the values and operation" }
+    return nil,
+      {
+        dim = true,
+        title = s:find("/%s*0%f[^%d.]") and "Division by zero" or "Not a finite number",
+        subtitle = "Check the values and operation",
+      }
   end
   local p = r.p
   r.rates, r.em, r.ppi = reads ~= X.rate_reads, o.em, o.ppi
-  r.trivial = not r.conv and not r.mixed and not r.radix and not r.places and p.ops == 0 and p.consts == 0
-    and not p.base and p.lits <= 1
+  r.trivial = not r.conv
+    and not r.mixed
+    and not r.radix
+    and not r.places
+    and p.ops == 0
+    and p.consts == 0
+    and not p.base
+    and p.lits <= 1
   r.alone = r.trivial and p.units > 0
   r.input = text
   return r
 end
 
 local CONVERT_WORDS <const> = { to = true, ["in"] = true, into = true, as = true, ["→"] = true, ["and"] = true }
-local WORDY <const> = { what = true, is = true, the = true, how = true, many = true, much = true, calculate = true,
-                        calc = true, compute = true, convert = true, evaluate = true, solve = true, ["what's"] = true,
-                        power = true, raised = true, root = true, square = true, cube = true, sq = true, cubic = true,
-                        cu = true, notation = true, decimal = true, a = true, an = true, one = true, by = true }
+local WORDY <const> = {
+  what = true,
+  is = true,
+  the = true,
+  how = true,
+  many = true,
+  much = true,
+  calculate = true,
+  calc = true,
+  compute = true,
+  convert = true,
+  evaluate = true,
+  solve = true,
+  ["what's"] = true,
+  power = true,
+  raised = true,
+  root = true,
+  square = true,
+  cube = true,
+  sq = true,
+  cubic = true,
+  cu = true,
+  notation = true,
+  decimal = true,
+  a = true,
+  an = true,
+  one = true,
+  by = true,
+}
 
 function M.tokens(text, o)
   if #text > 300 then return {}, {}, 0 end

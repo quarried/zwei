@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Tidy Desktop Screenshots", icon = "camera.on.rectangle", summary = "Every hour, moves screenshots from the Desktop to Pictures" }
+local f = flow.new {
+  name = "Tidy Desktop Screenshots",
+  icon = "camera.on.rectangle",
+  summary = "Every hour, moves screenshots from the Desktop to Pictures",
+}
 
 local hourly = f:schedule { every = "1h" }
 local folder = f:mkdir { "~/Pictures/Screenshots" }

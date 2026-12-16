@@ -2,7 +2,9 @@ local M = {}
 
 function M.map(t, f)
   local out = {}
-  for i, v in ipairs(t) do out[i] = f(v, i) end
+  for i, v in ipairs(t) do
+    out[i] = f(v, i)
+  end
   return out
 end
 
@@ -28,7 +30,9 @@ end
 
 function M.keys(t)
   local out = {}
-  for k in pairs(t) do out[#out + 1] = k end
+  for k in pairs(t) do
+    out[#out + 1] = k
+  end
   table.sort(out, function(a, b)
     local na, nb = type(a) == "number", type(b) == "number"
     if na and nb then return a < b end
@@ -58,24 +62,28 @@ function M.uniq(t, key)
 end
 
 function M.merge(a, b)
-  for k, v in pairs(b) do a[k] = v end
+  for k, v in pairs(b) do
+    a[k] = v
+  end
   return a
 end
 
 function M.copy(t, deep)
   if type(t) ~= "table" then return t end
   local out = {}
-  for k, v in pairs(t) do out[k] = deep and M.copy(v, true) or v end
+  for k, v in pairs(t) do
+    out[k] = deep and M.copy(v, true) or v
+  end
   return setmetatable(out, getmetatable(t))
 end
 
-function M.slice(t, a, b)
-  return { table.unpack(t, a, b or #t) }
-end
+function M.slice(t, a, b) return { table.unpack(t, a, b or #t) } end
 
 function M.sum(t, f)
   local n = 0
-  for _, v in ipairs(t) do n = n + (f and f(v) or v) end
+  for _, v in ipairs(t) do
+    n = n + (f and f(v) or v)
+  end
   return n
 end
 
@@ -85,7 +93,9 @@ local function steps(path)
   path = path:gsub("%[(%d+)%]", function(i) return "." .. (tonumber(i) + 1) end)
   path = path:gsub("%[[\"']([^\"']*)[\"']%]", ".%1")
   local out = {}
-  for part in path:gmatch("[^.]+") do out[#out + 1] = tonumber(part) or part end
+  for part in path:gmatch("[^.]+") do
+    out[#out + 1] = tonumber(part) or part
+  end
   return out
 end
 
@@ -125,7 +135,9 @@ function M.set(t, path, value)
 end
 
 function M.range(a, b, step)
-  if b == nil then a, b = 1, a end
+  if b == nil then
+    a, b = 1, a
+  end
   step = step or (a <= b and 1 or -1)
   local out = {}
   if step == 0 then return out end
@@ -141,7 +153,9 @@ end
 
 function M.reverse(t)
   local out = {}
-  for i = #t, 1, -1 do out[#out + 1] = t[i] end
+  for i = #t, 1, -1 do
+    out[#out + 1] = t[i]
+  end
   return out
 end
 
@@ -171,7 +185,9 @@ end
 
 function M.values(t)
   local out = {}
-  for _, k in ipairs(M.keys(t)) do out[#out + 1] = t[k] end
+  for _, k in ipairs(M.keys(t)) do
+    out[#out + 1] = t[k]
+  end
   return out
 end
 
@@ -187,20 +203,34 @@ local function pick(t, key, better)
   local best, bv
   for _, v in ipairs(t) do
     local x = v
-    if type(key) == "function" then x = key(v) elseif key ~= nil then x = M.get(v, key) end
-    if x ~= nil and (bv == nil or better(x, bv)) then best, bv = v, x end
+    if type(key) == "function" then
+      x = key(v)
+    elseif key ~= nil then
+      x = M.get(v, key)
+    end
+    if x ~= nil and (bv == nil or better(x, bv)) then
+      best, bv = v, x
+    end
   end
   return best, bv
 end
 
-function M.min(t, key) return pick(t, key, function(a, b) return a < b end) end
-function M.max(t, key) return pick(t, key, function(a, b) return a > b end) end
+function M.min(t, key)
+  return pick(t, key, function(a, b) return a < b end)
+end
+function M.max(t, key)
+  return pick(t, key, function(a, b) return a > b end)
+end
 
 function M.group(t, key)
   local out = {}
   for _, v in ipairs(t) do
     local k
-    if type(key) == "function" then k = key(v) else k = M.get(v, key) end
+    if type(key) == "function" then
+      k = key(v)
+    else
+      k = M.get(v, key)
+    end
     if k ~= nil then
       local list = out[k]
       if not list then

@@ -1,6 +1,8 @@
 import AppKit
 
-final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate, NSTextViewDelegate {
+final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate,
+    NSTextViewDelegate
+{
     private static var editors: [URL: PluginSourceEditor] = [:]
     static var keyEditor: PluginSourceEditor? { editors.values.first { $0.window.isKeyWindow } }
 
@@ -91,8 +93,9 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
         let source = URL(fileURLWithPath: paths.str("data"), isDirectory: true)
             .appendingPathComponent("source", isDirectory: true).resolvingSymlinksInPath()
         readOnly = !paths.str("data").isEmpty && root.pathComponents.starts(with: source.pathComponents)
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 630),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 630),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
         window.delegate = self
         window.isReleasedWhenClosed = false
@@ -159,8 +162,9 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
 
     private func validate(_ url: URL) throws {
         guard url.pathExtension == "lua", !relative(url).isEmpty,
-              url.pathComponents.starts(with: root.pathComponents),
-              url.resolvingSymlinksInPath().path == url.path else {
+            url.pathComponents.starts(with: root.pathComponents),
+            url.resolvingSymlinksInPath().path == url.path
+        else {
             throw SourceError("Choose a Lua module inside the package folder.")
         }
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
@@ -218,14 +222,18 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
         work.addExecutionBlock { [weak self, weak work] in
             guard let work, !work.isCancelled else { return }
             let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
-            let iterator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys),
-                                                          options: [.skipsHiddenFiles, .skipsPackageDescendants])
+            let iterator = FileManager.default.enumerator(
+                at: root, includingPropertiesForKeys: Array(keys),
+                options: [.skipsHiddenFiles, .skipsPackageDescendants])
             let count = root.pathComponents.count
             var found: [(URL, String)] = []
             while let file = iterator?.nextObject() as? URL {
                 if work.isCancelled { return }
                 guard let values = try? file.resourceValues(forKeys: keys) else { continue }
-                if values.isSymbolicLink == true { iterator?.skipDescendants(); continue }
+                if values.isSymbolicLink == true {
+                    iterator?.skipDescendants()
+                    continue
+                }
                 guard values.isRegularFile == true, file.pathExtension == "lua" else { continue }
                 let path = file.pathComponents.dropFirst(count).joined(separator: "/")
                 found.append((URL(fileURLWithPath: file.path, isDirectory: false), path))
@@ -328,12 +336,14 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
 
     @objc private func revert() {
         guard let current, current.dirty else { return }
-        let alert = Self.alert("Discard edits to \(relative(current.url))?", "The file on disk will replace this draft.")
+        let alert = Self.alert(
+            "Discard edits to \(relative(current.url))?", "The file on disk will replace this draft.")
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Revert").hasDestructiveAction = true
         guard alert.runModal() == .alertSecondButtonReturn else { return }
-        do { try load(current.url, revert: true) }
-        catch { Self.alert("Couldn’t revert this module", error.localizedDescription).runModal() }
+        do { try load(current.url, revert: true) } catch {
+            Self.alert("Couldn’t revert this module", error.localizedDescription).runModal()
+        }
     }
 
     private func check(_ module: Module) throws {
@@ -343,7 +353,8 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
             throw SourceError("Make the Lua module writable before saving.")
         }
         guard try Data(contentsOf: url) == module.saved else {
-            throw SourceError("The file changed on disk. Copy your edits, then choose Revert to load the latest version.")
+            throw SourceError(
+                "The file changed on disk. Copy your edits, then choose Revert to load the latest version.")
         }
     }
 
@@ -360,8 +371,7 @@ final class PluginSourceEditor: NSObject, NSWindowDelegate, NSTableViewDataSourc
     private static func save(_ pending: [(PluginSourceEditor, Module)]) -> Bool {
         if pending.count > 1 {
             for (editor, module) in pending {
-                do { try editor.check(module) }
-                catch {
+                do { try editor.check(module) } catch {
                     alert("Couldn’t save \(editor.relative(module.url))", error.localizedDescription).runModal()
                     return false
                 }
@@ -445,12 +455,18 @@ extension PluginSourceEditor: NSToolbarDelegate, NSToolbarItemValidation {
         item.itemIdentifier == Self.revertItem || item.itemIdentifier == Self.saveItem ? canSave : true
     }
 
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace, Self.revertItem, Self.saveItem] }
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.flexibleSpace, Self.revertItem, Self.saveItem]
+    }
 
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace, Self.revertItem, Self.saveItem] }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.flexibleSpace, Self.revertItem, Self.saveItem]
+    }
 
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+    func toolbar(
+        _ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
         let item = NSToolbarItem(itemIdentifier: identifier)
         if identifier == Self.revertItem {
             item.label = "Revert"

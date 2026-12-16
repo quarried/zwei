@@ -17,7 +17,10 @@ local function report(it, err) N.report("bar " .. it.id, err) end
 
 local function call(it, fn, ...)
   local ok, r = xpcall(fn, debug.traceback, ...)
-  if not ok then report(it, r) return nil end
+  if not ok then
+    report(it, r)
+    return nil
+  end
   return r
 end
 
@@ -28,10 +31,16 @@ end
 
 local function resolve(it)
   local v = {}
-  for k, x in pairs(it.cur) do v[k] = x end
+  for k, x in pairs(it.cur) do
+    v[k] = x
+  end
   if it.spec.state then
     local r = call(it, it.spec.state, it)
-    if type(r) == "table" then for k, x in pairs(r) do v[k] = x end end
+    if type(r) == "table" then
+      for k, x in pairs(r) do
+        v[k] = x
+      end
+    end
   end
   return v
 end
@@ -69,18 +78,30 @@ local function payload(it, v)
   local anim = field(it, v, "animate")
   local w = tonumber(field(it, v, "w")) or 22
   return {
-    title = tostring(field(it, v, "title") or ""), icon = field(it, v, "icon") or "",
-    tooltip = field(it, v, "tooltip") or field(it, v, "tip") or "", hidden = not visible(it, v),
-    drawn = sp.draw ~= nil and w > 0, w = w, template = field(it, v, "color") ~= true, scroll = sp.scroll ~= nil,
-    mono = field(it, v, "mono") ~= false, name = it.name, order = sp.order or 500,
-    fps = type(anim) == "number" and anim or field(it, v, "fps") or 30, frames = field(it, v, "frames") or 0,
+    title = tostring(field(it, v, "title") or ""),
+    icon = field(it, v, "icon") or "",
+    tooltip = field(it, v, "tooltip") or field(it, v, "tip") or "",
+    hidden = not visible(it, v),
+    drawn = sp.draw ~= nil and w > 0,
+    w = w,
+    template = field(it, v, "color") ~= true,
+    scroll = sp.scroll ~= nil,
+    mono = field(it, v, "mono") ~= false,
+    name = it.name,
+    order = sp.order or 500,
+    fps = type(anim) == "number" and anim or field(it, v, "fps") or 30,
+    frames = field(it, v, "frames") or 0,
   }
 end
 
 local function drawn_changed(a, b)
   if not a then return true end
-  for k, x in pairs(b) do if not TEXT[k] and a[k] ~= x then return true end end
-  for k, x in pairs(a) do if not TEXT[k] and b[k] ~= x then return true end end
+  for k, x in pairs(b) do
+    if not TEXT[k] and a[k] ~= x then return true end
+  end
+  for k, x in pairs(a) do
+    if not TEXT[k] and b[k] ~= x then return true end
+  end
   return false
 end
 
@@ -117,7 +138,9 @@ local mark
 
 local function listen(it, on)
   if not on then
-    for _, off in ipairs(it.events or {}) do off() end
+    for _, off in ipairs(it.events or {}) do
+      off()
+    end
     it.events = nil
   elseif not it.events and it.spec.on then
     it.events = {}
@@ -153,13 +176,13 @@ local function apply(it)
   else
     local diff, any = { id = it.id }, false
     for k, x in pairs(p) do
-      if it.sent[k] ~= x then diff[k], it.sent[k], any = x, x, true end
+      if it.sent[k] ~= x then
+        diff[k], it.sent[k], any = x, x, true
+      end
     end
     if any then N.host("menu.set", diff) end
   end
-  if p.drawn and not p.hidden and (it.force or drawn_changed(old, v)) then
-    N.host("ui.redraw", { menu = it.id })
-  end
+  if p.drawn and not p.hidden and (it.force or drawn_changed(old, v)) then N.host("ui.redraw", { menu = it.id }) end
   it.force = nil
   rebucket(it, v, not p.hidden)
 end
@@ -168,7 +191,9 @@ local function flush()
   queued = false
   local d = dirty
   dirty = {}
-  for it in pairs(d) do zwei._guarded("bar", apply, it) end
+  for it in pairs(d) do
+    zwei._guarded("bar", apply, it)
+  end
 end
 
 mark = function(it)
@@ -186,19 +211,26 @@ arm = function(e)
   b.timer = N.timer(delay, false, function()
     b.timer = nil
     if buckets[e] ~= b then return end
-    for it in pairs(b.items) do dirty[it] = true end
+    for it in pairs(b.items) do
+      dirty[it] = true
+    end
     flush()
     if buckets[e] == b and not b.timer then arm(e) end
   end)
 end
 
 function Item:set(t)
-  for k, v in pairs(t) do self.cur[k] = v end
+  for k, v in pairs(t) do
+    self.cur[k] = v
+  end
   mark(self)
   return self
 end
 
-function Item:update() mark(self) return self end
+function Item:update()
+  mark(self)
+  return self
+end
 
 function Item:redraw()
   self.force = true
@@ -217,14 +249,18 @@ function Item:open() N.host("bar", { op = "open", id = self.id }) end
 function Item:close() N.host("bar", { op = "close", id = self.id }) end
 
 local function unmount(it)
-  for _, app in ipairs(it.views or {}) do view.unmount(app) end
+  for _, app in ipairs(it.views or {}) do
+    view.unmount(app)
+  end
   it.views = {}
 end
 
 function Item:remove()
   if items[self.id] ~= self then return end
   if self.ttl then self.ttl:stop() end
-  for _, off in ipairs(self.offs) do off() end
+  for _, off in ipairs(self.offs) do
+    off()
+  end
   listen(self, false)
   rebucket(self, {}, false)
   unmount(self)
@@ -248,20 +284,37 @@ function M.add(spec)
     local p = owner and packages.get(owner)
     name = legacy_title or (p and p.spec.title) or id
   end
-  local it = setmetatable({ id = id, spec = spec, pkg = owner, feature = feature, name = name, cur = {}, offs = {}, views = {} }, Item)
+  local it = setmetatable(
+    { id = id, spec = spec, pkg = owner, feature = feature, name = name, cur = {}, offs = {}, views = {} },
+    Item
+  )
   if not spec.ephemeral then
     it.key = key(id)
-    N.opt_define { key = it.key, default = spec.default ~= false, type = "bool", title = name,
-                   group = "Items", order = spec.order or 500 }
+    N.opt_define {
+      key = it.key,
+      default = spec.default ~= false,
+      type = "bool",
+      title = name,
+      group = "Items",
+      order = spec.order or 500,
+    }
   end
   items[id] = it
-  local function watch(k) if k then it.offs[#it.offs + 1] = zwei.option.watch(k, function() mark(it) end) end end
+  local function watch(k)
+    if k then it.offs[#it.offs + 1] = zwei.option.watch(k, function() mark(it) end) end
+  end
   watch(it.key)
   if owner and owner ~= "user" then watch(owner) end
   if feature then watch(feature) end
   if type(spec.show) == "string" then watch(spec.show) end
-  for _, k in ipairs(spec.opts or {}) do watch(k) end
-  if ready then mark(it) else queue[#queue + 1] = it end
+  for _, k in ipairs(spec.opts or {}) do
+    watch(k)
+  end
+  if ready then
+    mark(it)
+  else
+    queue[#queue + 1] = it
+  end
   return it
 end
 
@@ -281,8 +334,14 @@ end
 function M.list()
   local out = {}
   for id, it in pairs(items) do
-    out[#out + 1] = { id = id, name = it.name, pkg = it.pkg, shown = it.sent and not it.sent.hidden or false,
-                      every = it.every, key = it.key }
+    out[#out + 1] = {
+      id = id,
+      name = it.name,
+      pkg = it.pkg,
+      shown = it.sent and not it.sent.hidden or false,
+      every = it.every,
+      key = it.key,
+    }
   end
   table.sort(out, function(a, b) return a.id < b.id end)
   return out
@@ -301,13 +360,25 @@ function M.status(id, t)
     return nil
   end
   if not it then
-    it = M.add { id = sid, ephemeral = true, order = t.order or 900, name = t.name or id,
-                 draw = function(w, h, self)
-                   local p = self.s.progress
-                   if not p then return end
-                   zwei.gfx.ring(w / 2, h / 2, h * 0.3, p, { width = 2.2, color = "text", track = { "text", 0.25 } })
-                 end,
-                 menu = function(self) return self.s.menu end, click = function(self) if self.s.run then self.s.run() else return "menu" end end }
+    it = M.add {
+      id = sid,
+      ephemeral = true,
+      order = t.order or 900,
+      name = t.name or id,
+      draw = function(w, h, self)
+        local p = self.s.progress
+        if not p then return end
+        zwei.gfx.ring(w / 2, h / 2, h * 0.3, p, { width = 2.2, color = "text", track = { "text", 0.25 } })
+      end,
+      menu = function(self) return self.s.menu end,
+      click = function(self)
+        if self.s.run then
+          self.s.run()
+        else
+          return "menu"
+        end
+      end,
+    }
   end
   if it.ttl then it.ttl:stop() end
   it.ttl = t.ttl and zwei.timer.after(t.ttl, function() M.status(id, nil) end) or nil
@@ -339,8 +410,16 @@ local function describe(it, list, pre, map, refresh)
       local ref = pre .. i
       map[ref] = e
       local name = e[1] or e.title or e.name
-      local d = { ref = ref, name = name, identity = tostring(e.id or name or ""), icon = e.icon, key = e.key,
-                  detail = e.detail, badge = e.badge, disabled = zwei.has.why(e) }
+      local d = {
+        ref = ref,
+        name = name,
+        identity = tostring(e.id or name or ""),
+        icon = e.icon,
+        key = e.key,
+        detail = e.detail,
+        badge = e.badge,
+        disabled = zwei.has.why(e),
+      }
       if e.view then
         if refresh then
           d.view = 0
@@ -376,7 +455,11 @@ end
 
 local function run(it, fn, ...)
   local t = task.act(fn, ...)
-  if t:done() then touch(it) else t.waiters[#t.waiters + 1] = function() touch(it) end end
+  if t:done() then
+    touch(it)
+  else
+    t.waiters[#t.waiters + 1] = function() touch(it) end
+  end
   return t
 end
 
@@ -435,7 +518,11 @@ zwei._rpc["bar.pick"] = function(a)
   local e = it and it.menu_session == a.session and it.map and it.map[a.ref]
   if not e or not enabled(it) or zwei.has.why(e) then return end
   if e.toggle then zwei.option.set(e.toggle, not N.opt_get(e.toggle)) end
-  if e.run then run(it, e.run, e, it) else touch(it) end
+  if e.run then
+    run(it, e.run, e, it)
+  else
+    touch(it)
+  end
 end
 
 zwei._rpc["bar.slide"] = function(a)
@@ -480,7 +567,11 @@ view.target("bar", function(rest, w, h)
   it.t, it.frame, it.pulse = now, frame and tonumber(frame) >= 0 and tonumber(frame) or nil, nil
   if it.pulse_at then
     local p = (now - it.pulse_at) / it.pulse_len
-    if p < 1 then it.pulse = p else it.pulse_at = nil end
+    if p < 1 then
+      it.pulse = p
+    else
+      it.pulse_at = nil
+    end
   end
   local more = call(it, it.spec.draw, w, h, it)
   local anim = it.s and field(it, it.s, "animate")
@@ -490,22 +581,28 @@ end)
 zwei.on("zwei.ready", function()
   ready = true
   table.sort(queue, function(a, b) return (a.spec.order or 500) > (b.spec.order or 500) end)
-  for _, it in ipairs(queue) do apply(it) end
+  for _, it in ipairs(queue) do
+    apply(it)
+  end
   queue = {}
 end)
 
 local function reset_clock()
   for e in pairs(buckets) do
     local b = buckets[e]
-    if b.timer then N.timer_cancel(b.timer) b.timer = nil end
-    for it in pairs(b.items) do dirty[it] = true end
+    if b.timer then
+      N.timer_cancel(b.timer)
+      b.timer = nil
+    end
+    for it in pairs(b.items) do
+      dirty[it] = true
+    end
     arm(e)
   end
   flush()
 end
 zwei.on("sys.wake", reset_clock)
 zwei.on("sys.clock", reset_clock)
-
 
 M.Item, M._flush = Item, flush
 return M

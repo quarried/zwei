@@ -20,17 +20,25 @@ local function lines(op)
     local sep = text:find("\r\n", 1, true) and "\r\n" or "\n"
     local suffix = text:sub(-1) == "\n" and sep or ""
     local rows = str.lines(text:gsub("\r\n", "\n"))
-    if op == "sort" then table.sort(rows)
-    elseif op == "unique" then rows = zwei.tbl.uniq(rows)
-    elseif op == "clean" then rows = zwei.tbl.filter(rows, function(s) return s:find("%S") end)
-    elseif op == "trim" then rows = zwei.tbl.map(rows, str.trim)
-    elseif op == "number" then rows = zwei.tbl.map(rows, function(s, i) return i .. ". " .. s end) end
+    if op == "sort" then
+      table.sort(rows)
+    elseif op == "unique" then
+      rows = zwei.tbl.uniq(rows)
+    elseif op == "clean" then
+      rows = zwei.tbl.filter(rows, function(s) return s:find("%S") end)
+    elseif op == "trim" then
+      rows = zwei.tbl.map(rows, str.trim)
+    elseif op == "number" then
+      rows = zwei.tbl.map(rows, function(s, i) return i .. ". " .. s end)
+    end
     if #rows == 0 then return "" end
     return table.concat(rows, sep) .. suffix
   end
 end
 
-local function case(name) return function(s) return str.case(s, name) end end
+local function case(name)
+  return function(s) return str.case(s, name) end
+end
 
 M.case = {
   { "Uppercase", "textformat.size.larger", case("upper") },
@@ -38,7 +46,11 @@ M.case = {
   { "Title Case", "textformat", case("title") },
   { "Sentence Case", "textformat.abc", case("sentence") },
   { "Trim Whitespace", "scissors", str.trim },
-  { "Collapse Whitespace", "arrow.left.and.right.righttriangle.left.righttriangle.right", function(s) return (str.trim(s):gsub("%s+", " ")) end },
+  {
+    "Collapse Whitespace",
+    "arrow.left.and.right.righttriangle.left.righttriangle.right",
+    function(s) return (str.trim(s):gsub("%s+", " ")) end,
+  },
   { "Slug", "link", case("slug") },
   { "Snake Case", "character.cursor.ibeam", case("snake") },
   { "Camel Case", "textformat", case("camel") },

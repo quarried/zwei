@@ -12,8 +12,10 @@ final class WindowFocus {
     private let done: (Bool) -> Void
     private var previous: pid_t?
 
-    init(_ app: NSRunningApplication, window: CGWindowID, cached: AXUIElement? = nil,
-         appOnly: Bool = false, current: @escaping () -> Bool = { true }, done: @escaping (Bool) -> Void) {
+    init(
+        _ app: NSRunningApplication, window: CGWindowID, cached: AXUIElement? = nil,
+        appOnly: Bool = false, current: @escaping () -> Bool = { true }, done: @escaping (Bool) -> Void
+    ) {
         self.app = app
         pid = app.processIdentifier
         self.window = window
@@ -27,7 +29,10 @@ final class WindowFocus {
     private var eligible: Bool {
         guard current(), !app.isTerminated else { return false }
         guard let front = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return true }
-        if front == pid { previous = nil; return true }
+        if front == pid {
+            previous = nil
+            return true
+        }
         return front == previous
     }
 
@@ -42,11 +47,14 @@ final class WindowFocus {
             if element == nil, id != 0, !AX.ownsWindow(pid, id: id) { id = 0 }
             if id == 0, appOnly, attempt == 0, !app.isTerminated {
                 let application = AX.app(pid, timeout: 0.12)
-                element = AX.element(AX.attr(application, kAXFocusedWindowAttribute))
+                element =
+                    AX.element(AX.attr(application, kAXFocusedWindowAttribute))
                     ?? AX.element(AX.attr(application, kAXMainWindowAttribute))
                 id = element.flatMap(AX.id) ?? Switcher.zorder().first { $0.0 == pid }?.1 ?? 0
                 if id == 0 {
-                    element = AX.windows(of: pid, timeout: 0.12).first { AX.attr($0, kAXSubroleAttribute) as? String == kAXStandardWindowSubrole }
+                    element = AX.windows(of: pid, timeout: 0.12).first {
+                        AX.attr($0, kAXSubroleAttribute) as? String == kAXStandardWindowSubrole
+                    }
                     id = element.flatMap(AX.id) ?? 0
                 } else if element.flatMap(AX.id) != id {
                     element = AX.window(app, id: id)
@@ -87,7 +95,9 @@ final class WindowFocus {
                 case .success: done(true)
                 case .failed: done(false)
                 case .raise: request(attempt + 1)
-                case .activate: activateExisting(); check(attempt + 1)
+                case .activate:
+                    activateExisting()
+                    check(attempt + 1)
                 case .wait: check(attempt + 1)
                 }
             }
@@ -96,7 +106,8 @@ final class WindowFocus {
 
     private func activateExisting() {
         guard let url = app.bundleURL, let id = app.bundleIdentifier,
-              NSRunningApplication.runningApplications(withBundleIdentifier: id).count == 1 else { return }
+            NSRunningApplication.runningApplications(withBundleIdentifier: id).count == 1
+        else { return }
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         config.createsNewApplicationInstance = false

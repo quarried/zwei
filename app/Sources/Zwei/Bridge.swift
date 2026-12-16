@@ -9,8 +9,7 @@ enum Core {
 
     @discardableResult
     static func call(_ method: String, _ args: [String: Any] = [:]) -> Any? {
-        do { return try checked(method, args) }
-        catch {
+        do { return try checked(method, args) } catch {
             if method != "ui.event" { Log.warn("\(method): \(error.localizedDescription)") }
             return nil
         }
@@ -19,14 +18,28 @@ enum Core {
     @discardableResult
     static func checked(_ method: String, _ args: [String: Any] = [:]) throws -> Any? {
         let tt = CACurrentMediaTime()
-        guard let json = args.isEmpty ? "null" : JSON.string(args) else { throw CallError("Zwei could not read this value.") }
+        guard let json = args.isEmpty ? "null" : JSON.string(args) else {
+            throw CallError("Zwei could not read this value.")
+        }
         guard let p = zwei_call(method, json) else { throw CallError("Zwei’s engine is unavailable.") }
         defer { zwei_free(p) }
         let te = CACurrentMediaTime()
         let size = strlen(p)
-        guard let reply = JSON.parse(p, count: size) as? [String: Any] else { throw CallError("Zwei’s engine returned an invalid response.") }
-        if Trace.on { let d = (CACurrentMediaTime() - tt) * 1000; if d > 1 { Trace.log(String(format: "call %@ %@ %.2f ms (ffi %.2f, %d bytes) thread=%@", method, (args["key"] as? String) ?? "", d, (te - tt) * 1000, size, Thread.isMainThread ? "main" : "bg")) } }
-        guard reply["ok"] as? Bool == true else { throw CallError(reply["error"] as? String ?? "Zwei could not complete the request.") }
+        guard let reply = JSON.parse(p, count: size) as? [String: Any] else {
+            throw CallError("Zwei’s engine returned an invalid response.")
+        }
+        if Trace.on {
+            let d = (CACurrentMediaTime() - tt) * 1000
+            if d > 1 {
+                Trace.log(
+                    String(
+                        format: "call %@ %@ %.2f ms (ffi %.2f, %d bytes) thread=%@", method,
+                        (args["key"] as? String) ?? "", d, (te - tt) * 1000, size, Thread.isMainThread ? "main" : "bg"))
+            }
+        }
+        guard reply["ok"] as? Bool == true else {
+            throw CallError(reply["error"] as? String ?? "Zwei could not complete the request.")
+        }
         return reply["result"]
     }
 
@@ -47,7 +60,6 @@ enum Core {
     static func option(_ key: String) -> Any? {
         dict("config.get", ["key": key])["value"]
     }
-
 }
 
 enum Log {
@@ -56,7 +68,7 @@ enum Log {
     static func warn(_ s: String) {
         let line = "\(Int(Date().timeIntervalSince1970)) warn  app: \(s)\n"
         #if DEBUG
-        FileHandle.standardError.write(Data(line.utf8))
+            FileHandle.standardError.write(Data(line.utf8))
         #endif
         guard fd >= 0 else { return }
         _ = line.withCString { write(fd, $0, strlen($0)) }
@@ -66,7 +78,8 @@ enum Log {
 enum JSON {
     static func string(_ value: Any, sorted: Bool = false) -> String? {
         guard JSONSerialization.isValidJSONObject(value),
-              let data = try? JSONSerialization.data(withJSONObject: value, options: sorted ? [.sortedKeys] : []) else { return nil }
+            let data = try? JSONSerialization.data(withJSONObject: value, options: sorted ? [.sortedKeys] : [])
+        else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
@@ -108,7 +121,13 @@ enum Host {
                     wakeLock.lock()
                     wakePending = false
                     wakeLock.unlock()
-                    Trace.on ? { let t = CACurrentMediaTime(); zwei_pump(); let d = (CACurrentMediaTime() - t) * 1000; if d > 2 { Trace.log(String(format: "pump %.2f ms", d)) } }() : zwei_pump()
+                    Trace.on
+                        ? {
+                            let t = CACurrentMediaTime()
+                            zwei_pump()
+                            let d = (CACurrentMediaTime() - t) * 1000
+                            if d > 2 { Trace.log(String(format: "pump %.2f ms", d)) }
+                        }() : zwei_pump()
                 }
             }
             return nil
@@ -120,7 +139,12 @@ enum Host {
         let parsed = args.flatMap { JSON.parse($0, count: strlen($0)) } as? [String: Any] ?? [:]
         let th = CACurrentMediaTime()
         let res = handler(parsed)
-        if Trace.on { let d = (CACurrentMediaTime() - th) * 1000; if d > 1 { Trace.log(String(format: "hostop %s %.2f ms thread=%@", op, d, Thread.isMainThread ? "main" : "bg")) } }
+        if Trace.on {
+            let d = (CACurrentMediaTime() - th) * 1000
+            if d > 1 {
+                Trace.log(String(format: "hostop %s %.2f ms thread=%@", op, d, Thread.isMainThread ? "main" : "bg"))
+            }
+        }
         guard let result = res else { return nil }
         let text: String?
         switch result {

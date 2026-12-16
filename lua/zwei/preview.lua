@@ -24,11 +24,15 @@ end
 function M.unregister(spec)
   for _, t in ipairs { by_name, by_ext } do
     for k, l in pairs(t) do
-      for i = #l, 1, -1 do if l[i].spec == spec then table.remove(l, i) end end
+      for i = #l, 1, -1 do
+        if l[i].spec == spec then table.remove(l, i) end
+      end
       if #l == 0 then t[k] = nil end
     end
   end
-  for i = #by_kind, 1, -1 do if by_kind[i][2].spec == spec then table.remove(by_kind, i) end end
+  for i = #by_kind, 1, -1 do
+    if by_kind[i][2].spec == spec then table.remove(by_kind, i) end
+  end
 end
 
 local BODY <const> = { "text", "markdown", "table", "list", "image", "quicklook", "dictionary" }
@@ -43,17 +47,27 @@ end
 local function candidates(path)
   local out, seen = {}, {}
   local function add(e)
-    if not seen[e] then seen[e], out[#out + 1] = true, e end
+    if not seen[e] then
+      seen[e], out[#out + 1] = true, e
+    end
   end
   local base = zwei.path.base(path):lower()
-  for _, e in ipairs(by_name[base] or {}) do add(e) end
+  for _, e in ipairs(by_name[base] or {}) do
+    add(e)
+  end
   local ext = base:match("%.([^.]+)$")
-  for _, e in ipairs(ext and by_ext[ext] or {}) do add(e) end
+  for _, e in ipairs(ext and by_ext[ext] or {}) do
+    add(e)
+  end
   if #by_kind > 0 then
     local kinds = {}
-    for i, k in ipairs(by_kind) do kinds[i] = k[1] end
+    for i, k in ipairs(by_kind) do
+      kinds[i] = k[1]
+    end
     local matches = N.host("fs.kind", { path = path, matches = kinds }) or {}
-    for i, k in ipairs(by_kind) do if matches[i] then add(k[2]) end end
+    for i, k in ipairs(by_kind) do
+      if matches[i] then add(k[2]) end
+    end
   end
   return out
 end
@@ -78,7 +92,9 @@ function M.file(path)
   end
   local out = { file = path }
   if extra then
-    for k, v in pairs(extra) do out[k] = v end
+    for k, v in pairs(extra) do
+      out[k] = v
+    end
   end
   return out
 end
@@ -92,9 +108,10 @@ function M.image(p, o) return M.with({ image = p }, o) end
 function M.quicklook(p, o) return M.with({ quicklook = p }, o) end
 
 function M.with(t, o)
-  for k, v in pairs(o or {}) do t[k] = v end
+  for k, v in pairs(o or {}) do
+    t[k] = v
+  end
   return t
 end
-
 
 return M

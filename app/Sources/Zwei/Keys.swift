@@ -20,12 +20,16 @@ enum Keys {
         "f8": kVK_F8, "f9": kVK_F9, "f10": kVK_F10, "f11": kVK_F11, "f12": kVK_F12,
     ]
     private static let keypad: [Int: String] = [
-        kVK_ANSI_KeypadEnter: "enter", kVK_ANSI_Keypad0: "0", kVK_ANSI_Keypad1: "1", kVK_ANSI_Keypad2: "2", kVK_ANSI_Keypad3: "3",
-        kVK_ANSI_Keypad4: "4", kVK_ANSI_Keypad5: "5", kVK_ANSI_Keypad6: "6", kVK_ANSI_Keypad7: "7", kVK_ANSI_Keypad8: "8",
+        kVK_ANSI_KeypadEnter: "enter", kVK_ANSI_Keypad0: "0", kVK_ANSI_Keypad1: "1", kVK_ANSI_Keypad2: "2",
+        kVK_ANSI_Keypad3: "3",
+        kVK_ANSI_Keypad4: "4", kVK_ANSI_Keypad5: "5", kVK_ANSI_Keypad6: "6", kVK_ANSI_Keypad7: "7",
+        kVK_ANSI_Keypad8: "8",
         kVK_ANSI_Keypad9: "9", kVK_ANSI_KeypadPlus: "+", kVK_ANSI_KeypadMinus: "-", kVK_ANSI_KeypadMultiply: "*",
         kVK_ANSI_KeypadDivide: "/", kVK_ANSI_KeypadDecimal: ".", kVK_ANSI_KeypadEquals: "=",
     ]
-    static let names: [Int: String] = Dictionary(codes.map { ($1, $0) }, uniquingKeysWith: { a, _ in a }).merging(keypad) { a, _ in a }
+    static let names: [Int: String] = Dictionary(codes.map { ($1, $0) }, uniquingKeysWith: { a, _ in a }).merging(
+        keypad
+    ) { a, _ in a }
 
     private static let positional: Set<String> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "`"]
     private static let layoutLock = NSLock()
@@ -36,8 +40,10 @@ enum Keys {
     static func loadLayout() {
         guard Thread.isMainThread else { return }
         if !layoutLoaded {
-            DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
-                                                                object: nil, queue: .main) { _ in
+            DistributedNotificationCenter.default().addObserver(
+                forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+                object: nil, queue: .main
+            ) { _ in
                 loadLayout()
                 Hotkeys.rebind()
                 Switcher.shared.reload(apply: false)
@@ -45,17 +51,23 @@ enum Keys {
         }
         var map: [Int: String] = [:]
         if let src = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
-           let ptr = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData) {
+            let ptr = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData)
+        {
             let data = Unmanaged<CFData>.fromOpaque(ptr).takeUnretainedValue() as Data
             data.withUnsafeBytes { raw in
                 guard let layout = raw.baseAddress?.assumingMemoryBound(to: UCKeyboardLayout.self) else { return }
                 for code in 0..<128 where names[code] != nil && keypad[code] == nil {
                     var dead: UInt32 = 0, len = 0
                     var chars = [UniChar](repeating: 0, count: 4)
-                    guard UCKeyTranslate(layout, UInt16(code), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
-                                         OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &len, &chars) == noErr, len > 0 else { continue }
+                    guard
+                        UCKeyTranslate(
+                            layout, UInt16(code), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
+                            OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &len, &chars) == noErr, len > 0
+                    else { continue }
                     let c = String(utf16CodeUnits: chars, count: len).lowercased()
-                    if c.count == 1, let u = c.unicodeScalars.first, u.isASCII, u.value > 32, u.value < 127 { map[code] = c }
+                    if c.count == 1, let u = c.unicodeScalars.first, u.isASCII, u.value > 32, u.value < 127 {
+                        map[code] = c
+                    }
                 }
             }
         }
@@ -176,20 +188,29 @@ enum Hotkeys {
     private static func install() -> Bool {
         if installed { return true }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var hk = EventHotKeyID()
-            guard GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
-                                    nil, MemoryLayout<EventHotKeyID>.size, nil, &hk) == noErr,
-                  hk.signature == Hotkeys.signature, Hotkeys.refs[hk.id] != nil else { return OSStatus(eventNotHandledErr) }
-            let token = hk.id
-            if !Hotkeys.suspended {
-                DispatchQueue.main.async {
-                    guard let entry = Hotkeys.refs[token], !Hotkeys.suspended else { return }
-                    if entry.id == "launcher" { Launcher.shared.toggle() } else { Core.call("key.fired", ["id": entry.id]) }
+        let status = InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, event, _ in
+                var hk = EventHotKeyID()
+                guard
+                    GetEventParameter(
+                        event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                        nil, MemoryLayout<EventHotKeyID>.size, nil, &hk) == noErr,
+                    hk.signature == Hotkeys.signature, Hotkeys.refs[hk.id] != nil
+                else { return OSStatus(eventNotHandledErr) }
+                let token = hk.id
+                if !Hotkeys.suspended {
+                    DispatchQueue.main.async {
+                        guard let entry = Hotkeys.refs[token], !Hotkeys.suspended else { return }
+                        if entry.id == "launcher" {
+                            Launcher.shared.toggle()
+                        } else {
+                            Core.call("key.fired", ["id": entry.id])
+                        }
+                    }
                 }
-            }
-            return noErr
-        }, 1, &spec, nil, nil)
+                return noErr
+            }, 1, &spec, nil, nil)
         installed = status == noErr
         return installed
     }
@@ -214,11 +235,11 @@ enum Hotkeys {
         guard let combo = combination(chord) else { return false }
         var keys: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&keys) == noErr,
-              let entries = keys?.takeRetainedValue() as? [[String: NSNumber]] else { return false }
+            let entries = keys?.takeRetainedValue() as? [[String: NSNumber]]
+        else { return false }
         return entries.contains {
-            $0["kHISymbolicHotKeyEnabled"]?.boolValue == true &&
-                $0["kHISymbolicHotKeyCode"]?.uint32Value == combo.code &&
-                $0["kHISymbolicHotKeyModifiers"]?.uint32Value == combo.mods
+            $0["kHISymbolicHotKeyEnabled"]?.boolValue == true && $0["kHISymbolicHotKeyCode"]?.uint32Value == combo.code
+                && $0["kHISymbolicHotKeyModifiers"]?.uint32Value == combo.mods
         }
     }
 
@@ -235,12 +256,15 @@ enum Hotkeys {
         guard install() else { return false }
         if !exclusive { unbind(id) }
         guard let combo = combination(chord) else { return false }
-        if refs.values.contains(where: { $0.id == id && $0.code == combo.code && $0.mods == combo.mods }) { return true }
+        if refs.values.contains(where: { $0.id == id && $0.code == combo.code && $0.mods == combo.mods }) {
+            return true
+        }
         var ref: EventHotKeyRef?
         let hkID = EventHotKeyID(signature: signature, id: next)
         let options = exclusive ? UInt32(kEventHotKeyExclusive) : 0
         guard RegisterEventHotKey(combo.code, combo.mods, hkID, GetApplicationEventTarget(), options, &ref) == noErr,
-              let ref else { return false }
+            let ref
+        else { return false }
         unbind(id)
         refs[next] = Binding(id: id, chord: chord, code: combo.code, mods: combo.mods, ref: ref)
         next += 1

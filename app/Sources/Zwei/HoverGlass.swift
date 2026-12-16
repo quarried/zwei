@@ -17,7 +17,8 @@ final class HoverGlass: NSGlassEffectView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if tracking == nil {
-            let area = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseEnteredAndExited, .activeAlways], owner: self)
+            let area = NSTrackingArea(
+                rect: .zero, options: [.inVisibleRect, .mouseEnteredAndExited, .activeAlways], owner: self)
             addTrackingArea(area)
             tracking = area
         }
@@ -37,13 +38,18 @@ final class HoverGlass: NSGlassEffectView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil, inside { inside = false; refreshTint() }
+        if window == nil, inside {
+            inside = false
+            refreshTint()
+        }
     }
 
     private func refreshTint() {
         if inside && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
             let highlight = NSColor.labelColor.withAlphaComponent(0.07)
             super.tintColor = normalTint?.blended(withFraction: 0.12, of: highlight) ?? highlight
-        } else { super.tintColor = normalTint }
+        } else {
+            super.tintColor = normalTint
+        }
     }
 }

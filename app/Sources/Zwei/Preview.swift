@@ -1,7 +1,7 @@
-import AppKit
-import CoreServices
 import AVFoundation
 import AVKit
+import AppKit
+import CoreServices
 import Quartz
 import UniformTypeIdentifiers
 
@@ -9,20 +9,25 @@ final class PreviewHeader: DrawnView {
     static func drawDivider(in bounds: NSRect, previewLeft: Bool, theme: Theme = .current, view: NSView? = nil) {
         let scale = UI.scale(view)
         theme.hair.setFill()
-        NSRect(x: previewLeft ? UI.snap(bounds.maxX, scale) - 1 / scale : UI.snap(bounds.minX, scale), y: bounds.minY,
-               width: 1 / scale, height: bounds.height).fill(using: .sourceOver)
+        NSRect(
+            x: previewLeft ? UI.snap(bounds.maxX, scale) - 1 / scale : UI.snap(bounds.minX, scale), y: bounds.minY,
+            width: 1 / scale, height: bounds.height
+        ).fill(using: .sourceOver)
     }
 
-    var spec: Spec? { didSet {
-        needsDisplay = true
-        toolTip = spec.flatMap { s in
-            guard s.header else { return nil }
-            return ([s.title, s.subtitle] + s.meta.map { $0.0 + "  " + $0.1 }).filter { !$0.isEmpty }.joined(separator: "\n")
+    var spec: Spec? {
+        didSet {
+            needsDisplay = true
+            toolTip = spec.flatMap { s in
+                guard s.header else { return nil }
+                return ([s.title, s.subtitle] + s.meta.map { $0.0 + "  " + $0.1 }).filter { !$0.isEmpty }.joined(
+                    separator: "\n")
+            }
+            setAccessibilityElement(toolTip?.isEmpty == false)
+            setAccessibilityRole(.staticText)
+            setAccessibilityLabel(toolTip)
         }
-        setAccessibilityElement(toolTip?.isEmpty == false)
-        setAccessibilityRole(.staticText)
-        setAccessibilityLabel(toolTip)
-    } }
+    }
     var theme: Theme? { didSet { needsDisplay = true } }
     var rows = 8
     override var isFlipped: Bool { true }
@@ -51,19 +56,25 @@ final class PreviewHeader: DrawnView {
         let tx: CGFloat = s.icon == nil ? 16 : 62
         guard w > tx + 16 else { return }
         let both = !s.title.isEmpty && !s.subtitle.isEmpty
-        UI.text(s.title, in: NSRect(x: tx, y: both ? 15 : 23, width: w - tx - 16, height: 18),
-                font: t.font(13, .semibold), color: t.text, truncate: .byTruncatingMiddle)
-        UI.text(s.subtitle, in: NSRect(x: tx, y: both ? 33 : 24, width: w - tx - 16, height: 16), font: t.font(11), color: t.dim)
+        UI.text(
+            s.title, in: NSRect(x: tx, y: both ? 15 : 23, width: w - tx - 16, height: 18),
+            font: t.font(13, .semibold), color: t.text, truncate: .byTruncatingMiddle)
+        UI.text(
+            s.subtitle, in: NSRect(x: tx, y: both ? 33 : 24, width: w - tx - 16, height: 16), font: t.font(11),
+            color: t.dim)
         var y: CGFloat = hasSummary ? 60 : 14
         let meta = s.meta.prefix(max(0, min(rows, Int((bounds.height - y) / 17))))
         guard !meta.isEmpty else { return }
         let keyFont = t.font(11), valFont = t.font(11)
-        let kw = min(w * 0.36, (meta.map { ($0.0 as NSString).size(withAttributes: [.font: keyFont]).width }.max() ?? 60) + 4)
+        let kw = min(
+            w * 0.36, (meta.map { ($0.0 as NSString).size(withAttributes: [.font: keyFont]).width }.max() ?? 60) + 4)
         guard w > kw + 40 else { return }
         for (k, v) in meta {
             UI.text(k, in: NSRect(x: 16, y: y, width: kw, height: 15), font: keyFont, color: t.dim, align: .right)
-            UI.text(v.replacingOccurrences(of: "\n", with: " "), in: NSRect(x: 16 + kw + 8, y: y, width: w - kw - 40, height: 15),
-                    font: valFont, color: t.text)
+            UI.text(
+                v.replacingOccurrences(of: "\n", with: " "),
+                in: NSRect(x: 16 + kw + 8, y: y, width: w - kw - 40, height: 15),
+                font: valFont, color: t.text)
             y += 17
         }
     }
@@ -114,7 +125,10 @@ final class Gutter: NSRulerView {
             let y = r.minY + inset - vis.minY
             let s = NSAttributedString(string: "\(line + 1)", attributes: attrs)
             let sz = s.size()
-            s.draw(at: NSPoint(x: (ruleThickness - sz.width - UI.Space.s).rounded(), y: (y + (r.height - sz.height) / 2).rounded() - 1))
+            s.draw(
+                at: NSPoint(
+                    x: (ruleThickness - sz.width - UI.Space.s).rounded(),
+                    y: (y + (r.height - sz.height) / 2).rounded() - 1))
             line += 1
         }
     }
@@ -179,31 +193,40 @@ final class Grid: NSScrollView, NSTableViewDataSource, NSTableViewDelegate {
         guard rows.indices.contains(row) else { return nil }
         let col = Int(tableColumn?.identifier.rawValue ?? "0") ?? 0
         let id = NSUserInterfaceItemIdentifier("cell\(col == 0 && !list.isEmpty ? "i" : "")")
-        let cell = tableView.makeView(withIdentifier: id, owner: nil) as? Cell ?? {
-            let c = Cell()
-            c.identifier = id
-            let t = NSTextField(labelWithString: "")
-            t.font = Theme.of(window).font(UI.Size.caption)
-            t.lineBreakMode = .byTruncatingMiddle
-            t.translatesAutoresizingMaskIntoConstraints = false
-            c.addSubview(t)
-            c.textField = t
-            var lead = t.leadingAnchor.constraint(equalTo: c.leadingAnchor, constant: 2)
-            if id.rawValue.hasSuffix("i") {
-                let iv = NSImageView()
-                iv.translatesAutoresizingMaskIntoConstraints = false
-                c.addSubview(iv)
-                c.imageView = iv
-                NSLayoutConstraint.activate([iv.leadingAnchor.constraint(equalTo: c.leadingAnchor, constant: 2), iv.centerYAnchor.constraint(equalTo: c.centerYAnchor),
-                                             iv.widthAnchor.constraint(equalToConstant: 16), iv.heightAnchor.constraint(equalToConstant: 16)])
-                lead = t.leadingAnchor.constraint(equalTo: iv.trailingAnchor, constant: 6)
-            }
-            NSLayoutConstraint.activate([lead, t.trailingAnchor.constraint(equalTo: c.trailingAnchor, constant: -2), t.centerYAnchor.constraint(equalTo: c.centerYAnchor)])
-            return c
-        }()
+        let cell =
+            tableView.makeView(withIdentifier: id, owner: nil) as? Cell
+            ?? {
+                let c = Cell()
+                c.identifier = id
+                let t = NSTextField(labelWithString: "")
+                t.font = Theme.of(window).font(UI.Size.caption)
+                t.lineBreakMode = .byTruncatingMiddle
+                t.translatesAutoresizingMaskIntoConstraints = false
+                c.addSubview(t)
+                c.textField = t
+                var lead = t.leadingAnchor.constraint(equalTo: c.leadingAnchor, constant: 2)
+                if id.rawValue.hasSuffix("i") {
+                    let iv = NSImageView()
+                    iv.translatesAutoresizingMaskIntoConstraints = false
+                    c.addSubview(iv)
+                    c.imageView = iv
+                    NSLayoutConstraint.activate([
+                        iv.leadingAnchor.constraint(equalTo: c.leadingAnchor, constant: 2),
+                        iv.centerYAnchor.constraint(equalTo: c.centerYAnchor),
+                        iv.widthAnchor.constraint(equalToConstant: 16), iv.heightAnchor.constraint(equalToConstant: 16),
+                    ])
+                    lead = t.leadingAnchor.constraint(equalTo: iv.trailingAnchor, constant: 6)
+                }
+                NSLayoutConstraint.activate([
+                    lead, t.trailingAnchor.constraint(equalTo: c.trailingAnchor, constant: -2),
+                    t.centerYAnchor.constraint(equalTo: c.centerYAnchor),
+                ])
+                return c
+            }()
         let r = rows[row]
         cell.textField?.stringValue = col < r.count ? r[col] : ""
-        cell.toolTip = list.indices.contains(row) ? list[row].hint ?? cell.textField?.stringValue : cell.textField?.stringValue
+        cell.toolTip =
+            list.indices.contains(row) ? list[row].hint ?? cell.textField?.stringValue : cell.textField?.stringValue
         cell.textField?.alignment = col == 1 && !list.isEmpty ? .right : .left
         cell.textField?.textColor = col == 0 ? Theme.of(window).text : Theme.of(window).dim
         if col == 0, list.indices.contains(row) {
@@ -221,7 +244,8 @@ final class Grid: NSScrollView, NSTableViewDataSource, NSTableViewDelegate {
             return
         }
         cell.retryIcon = !Icons.resolve("file:" + path, size: 16, fallback: "doc") { [weak cell, weak self] image in
-            guard let self, cell?.textField?.tag == row, self.list.indices.contains(row), self.list[row].path == path else { return }
+            guard let self, cell?.textField?.tag == row, self.list.indices.contains(row), self.list[row].path == path
+            else { return }
             cell?.imageView?.image = image
         }
     }
@@ -230,7 +254,8 @@ final class Grid: NSScrollView, NSTableViewDataSource, NSTableViewDelegate {
         guard !isHidden, !list.isEmpty else { return }
         table.enumerateAvailableRowViews { _, row in
             guard self.list.indices.contains(row),
-                  let cell = self.table.view(atColumn: 0, row: row, makeIfNecessary: false) as? Cell, cell.retryIcon else { return }
+                let cell = self.table.view(atColumn: 0, row: row, makeIfNecessary: false) as? Cell, cell.retryIcon
+            else { return }
             self.setIcon(cell, row: row)
         }
     }
@@ -268,8 +293,11 @@ final class MediaView: NSView {
     deinit { if let end { NotificationCenter.default.removeObserver(end) } }
 
     private func setIcon(_ playing: Bool) {
-        let cfg = NSImage.SymbolConfiguration(pointSize: 40, weight: .regular).applying(.init(paletteColors: [.white, NSColor.black.withAlphaComponent(0.45)]))
-        button.image = NSImage(systemSymbolName: playing ? "pause.circle.fill" : "play.circle.fill", accessibilityDescription: playing ? "Pause" : "Play")?.withSymbolConfiguration(cfg)
+        let cfg = NSImage.SymbolConfiguration(pointSize: 40, weight: .regular).applying(
+            .init(paletteColors: [.white, NSColor.black.withAlphaComponent(0.45)]))
+        button.image = NSImage(
+            systemSymbolName: playing ? "pause.circle.fill" : "play.circle.fill",
+            accessibilityDescription: playing ? "Pause" : "Play")?.withSymbolConfiguration(cfg)
         button.toolTip = playing ? "Pause" : "Play"
         button.setAccessibilityLabel(button.toolTip)
     }
@@ -279,7 +307,8 @@ final class MediaView: NSView {
         self.url = url
         self.video = video
         let fallback = NSImage(systemSymbolName: video ? "film" : "music.note", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 64, weight: .light).applying(.init(hierarchicalColor: Theme.of(window).faint)))
+            .withSymbolConfiguration(
+                .init(pointSize: 64, weight: .light).applying(.init(hierarchicalColor: Theme.of(window).faint)))
         poster.image = img ?? fallback
         poster.imageScaling = img == nil ? .scaleNone : .scaleProportionallyUpOrDown
         button.isHidden = false
@@ -288,14 +317,22 @@ final class MediaView: NSView {
 
     @objc private func toggle() {
         if let p = player {
-            if p.timeControlStatus == .playing { p.pause(); setIcon(false) } else { p.play(); setIcon(true) }
+            if p.timeControlStatus == .playing {
+                p.pause()
+                setIcon(false)
+            } else {
+                p.play()
+                setIcon(true)
+            }
             if video { button.isHidden = p.timeControlStatus == .playing }
             return
         }
         guard let url else { return }
         let p = AVPlayer(url: url)
         player = p
-        end = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: p.currentItem, queue: .main) { [weak self] _ in
+        end = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: p.currentItem, queue: .main
+        ) { [weak self] _ in
             p.seek(to: .zero)
             self?.setIcon(false)
             self?.button.isHidden = false
@@ -384,7 +421,8 @@ final class PreviewView: DrawnView {
     func refreshIcon() {
         if !isHidden { grid.retryIcons() }
         guard let fallbackIcon, let spec = header.spec,
-              let image = Icons.cached(fallbackIcon, size: 36), image !== spec.icon else { return }
+            let image = Icons.cached(fallbackIcon, size: 36), image !== spec.icon
+        else { return }
         spec.icon = image
         header.needsDisplay = true
     }
@@ -594,12 +632,16 @@ final class PreviewView: DrawnView {
         if let s = value as? String {
             let spec = Spec()
             spec.header = false
-            spec.body = .prose(NSAttributedString(string: s, attributes: [.font: Theme.of(window).font(13), .foregroundColor: Theme.of(window).text]))
+            spec.body = .prose(
+                NSAttributedString(
+                    string: s, attributes: [.font: Theme.of(window).font(13), .foregroundColor: Theme.of(window).text]))
             return show(spec)
         }
         guard let d = value as? [String: Any] else { return update(nil) }
         let path = Preview.path(d)
-        let slow = !d.str("file").isEmpty && !["text", "table", "list", "markdown", "image", "quicklook", "dictionary"].contains { d[$0] != nil }
+        let slow =
+            !d.str("file").isEmpty
+            && !["text", "table", "list", "markdown", "image", "quicklook", "dictionary"].contains { d[$0] != nil }
         if slow {
             let quick = Spec()
             quick.title = (path as NSString).lastPathComponent
@@ -614,7 +656,9 @@ final class PreviewView: DrawnView {
         let work = BlockOperation()
         work.addExecutionBlock { [weak self, weak work] in
             guard let work, !work.isCancelled else { return }
-            let context = Preview.Context(work: work, font: style.font, size: style.size, theme: theme, highlight: !slow || theme.previewHighlight)
+            let context = Preview.Context(
+                work: work, font: style.font, size: style.size, theme: theme, highlight: !slow || theme.previewHighlight
+            )
             let revision = path.isEmpty ? nil : FileInfo.revision(path)
             let s = Preview.request.withValue(context) {
                 if !slow { return Preview.structured(d, font: font, theme: theme) }
@@ -640,7 +684,11 @@ final class PreviewView: DrawnView {
                         guard let self, self.token == token else { return }
                         self.loading = nil
                         for (k, v) in extra {
-                            if let i = s.meta.firstIndex(where: { $0.0 == k }) { s.meta[i].1 = v } else { s.meta.append((k, v)) }
+                            if let i = s.meta.firstIndex(where: { $0.0 == k }) {
+                                s.meta[i].1 = v
+                            } else {
+                                s.meta.append((k, v))
+                            }
                         }
                         if self.header.spec === s { self.header.spec = s }
                         self.needsLayout = true
@@ -690,7 +738,9 @@ final class PreviewView: DrawnView {
             } else {
                 mode("quick")
                 stopQuick()
-                let initial = bounds.width > 16 && bounds.height > 16 ? bounds.insetBy(dx: UI.Space.s, dy: UI.Space.s) : NSRect(x: 0, y: 0, width: 300, height: 300)
+                let initial =
+                    bounds.width > 16 && bounds.height > 16
+                    ? bounds.insetBy(dx: UI.Space.s, dy: UI.Space.s) : NSRect(x: 0, y: 0, width: 300, height: 300)
                 if let q = QLPreviewView(frame: initial, style: .compact) {
                     q.shouldCloseWithWindow = false
                     q.autostarts = false
@@ -719,7 +769,8 @@ final class PreviewView: DrawnView {
         case "code": codeScroll.frame = inset
         case "prose": proseScroll.frame = rest.insetBy(dx: 1, dy: 0)
         case "table": grid.frame = inset
-        case "image": image.frame = Self.fit(image.image?.size ?? .zero, in: rest.insetBy(dx: UI.Space.l, dy: UI.Space.l))
+        case "image":
+            image.frame = Self.fit(image.image?.size ?? .zero, in: rest.insetBy(dx: UI.Space.l, dy: UI.Space.l))
         case "media": media.frame = rest
         case "quick": quick?.frame = inset
         default: break
@@ -740,7 +791,9 @@ final class PreviewView: DrawnView {
         let t = Theme.of(window)
         PreviewHeader.drawDivider(in: bounds, previewLeft: t.previewLeft, theme: t, view: self)
         if header.frame.height > 0, body != "none" {
-            UI.hairline(NSRect(x: UI.Space.l, y: header.frame.minY, width: bounds.width - UI.Space.l * 2, height: 0), in: self, theme: t)
+            UI.hairline(
+                NSRect(x: UI.Space.l, y: header.frame.minY, width: bounds.width - UI.Space.l * 2, height: 0), in: self,
+                theme: t)
         }
     }
 }
@@ -773,7 +826,9 @@ enum Preview {
         if let a = v as? [Any] {
             return a.compactMap { x in
                 if let p = x as? [Any], p.count >= 2 { return ("\(p[0])", "\(p[1])") }
-                if let d = x as? [String: Any] { return (d.str("key").ifEmpty(d.str("1")), "\(d["value"] ?? d["2"] ?? "")") }
+                if let d = x as? [String: Any] {
+                    return (d.str("key").ifEmpty(d.str("1")), "\(d["value"] ?? d["2"] ?? "")")
+                }
                 return nil
             }
         }
@@ -809,7 +864,8 @@ enum Preview {
     static func definition(_ word: String) -> String? {
         guard !word.isEmpty, word.utf16.count <= 512 else { return nil }
         return dictionary.sync {
-            DCSCopyTextDefinition(nil, word as CFString, CFRangeMake(0, word.utf16.count))?.takeRetainedValue() as String?
+            DCSCopyTextDefinition(nil, word as CFString, CFRangeMake(0, word.utf16.count))?.takeRetainedValue()
+                as String?
         }
     }
 
@@ -820,7 +876,9 @@ enum Preview {
         let file = path(d)
         if !file.isEmpty { s.file = file }
         let size = FileInfo.size
-        let entry = (d["dictionary"] as? String).map { definition($0) ?? "No local definition. Open Dictionary to try other sources." }
+        let entry = (d["dictionary"] as? String).map {
+            definition($0) ?? "No local definition. Open Dictionary to try other sources."
+        }
         if let t = entry ?? d["text"] as? String {
             let lang = (d["lang"] as? String).flatMap { Syntax.canonical($0) }
             if lang != nil || d.bool("mono") || d.bool("code") {
@@ -828,7 +886,9 @@ enum Preview {
             } else {
                 let para = NSMutableParagraphStyle()
                 para.lineSpacing = 3
-                s.body = .prose(NSAttributedString(string: t, attributes: [.font: font, .foregroundColor: theme.text, .paragraphStyle: para]))
+                s.body = .prose(
+                    NSAttributedString(
+                        string: t, attributes: [.font: font, .foregroundColor: theme.text, .paragraphStyle: para]))
             }
         } else if let m = d["markdown"] as? String {
             s.body = .prose(Markdown.render(m, size: size + 1, theme: theme))
@@ -843,15 +903,19 @@ enum Preview {
             }
             s.body = .table(cols, rows)
         } else if let l = d["list"] as? [Any] {
-            s.body = .list(l.map { x in
-                if let r = x as? [String: Any] {
-                    return ListRow(icon: Icons.image(r.str("icon"), size: 16), title: r.str("title").ifEmpty(r.str("1")), detail: r.str("detail").ifEmpty(r.str("subtitle")))
-                }
-                return ListRow(icon: nil, title: "\(x)")
-            })
+            s.body = .list(
+                l.map { x in
+                    if let r = x as? [String: Any] {
+                        return ListRow(
+                            icon: Icons.image(r.str("icon"), size: 16), title: r.str("title").ifEmpty(r.str("1")),
+                            detail: r.str("detail").ifEmpty(r.str("subtitle")))
+                    }
+                    return ListRow(icon: nil, title: "\(x)")
+                })
         } else if let img = d["image"] as? String {
-            if let i = image(img) { s.body = .image(i, frame: false) }
-            else if !file.isEmpty {
+            if let i = image(img) {
+                s.body = .image(i, frame: false)
+            } else if !file.isEmpty {
                 s.header = true
                 s.file = nil
                 s.title = s.title.ifEmpty((file as NSString).lastPathComponent)

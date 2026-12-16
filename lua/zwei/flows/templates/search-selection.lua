@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Search Selection", icon = "magnifyingglass", summary = "Searches the web for the text selected in any app" }
+local f = flow.new {
+  name = "Search Selection",
+  icon = "magnifyingglass",
+  summary = "Searches the web for the text selected in any app",
+}
 
 local trigger = f:command { "Search Selection on the Web", icon = "magnifyingglass" }
 local text = f:selection {}

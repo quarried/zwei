@@ -1,5 +1,11 @@
 local M = {}
-local names <const> = { reminders = "Reminders", calendar = "Calendar", things = "Things", todoist = "Todoist", fantastical = "Fantastical" }
+local names <const> = {
+  reminders = "Reminders",
+  calendar = "Calendar",
+  things = "Things",
+  todoist = "Todoist",
+  fantastical = "Fantastical",
+}
 
 function M.provider(event)
   local app = zwei.nl.opt(event and "calendar" or "tasks", "auto")
@@ -23,9 +29,7 @@ local function recurrence(app, r)
   end
 end
 
-function M.supports(app, d)
-  return not d or not d.recur or recurrence(app, d.recur) ~= nil
-end
+function M.supports(app, d) return not d or not d.recur or recurrence(app, d.recur) ~= nil end
 
 function M.plan(app, title, d, length, location)
   local p = { title = title }
@@ -42,9 +46,7 @@ function M.plan(app, title, d, length, location)
     if app == "fantastical" then
       p.calendar, p.now = zwei.option.get("fantastical.calendar", ""), false
       if location then p.text = title .. " at " .. location .. " " .. stamp(d) end
-      if d.time then
-        p.text = p.text .. " to " .. stamp { t = d.finish or d.t + (length or 3600), time = true }
-      end
+      if d.time then p.text = p.text .. " to " .. stamp { t = d.finish or d.t + (length or 3600), time = true } end
     end
   end
   return { kit = app, action = "add", params = p }
@@ -75,8 +77,10 @@ local function fields(app, p, d)
     return f
   end
   local event = app == "calendar"
-  local f = { { "Title", p.title, key = "title" },
-              { event and "Starts" or "Due", stamp(d), key = "date", hint = "Tomorrow or Friday at 3pm" } }
+  local f = {
+    { "Title", p.title, key = "title" },
+    { event and "Starts" or "Due", stamp(d), key = "date", hint = "Tomorrow or Friday at 3pm" },
+  }
   local ids
   if event then
     local duration = p.allday and "1h" or zwei.time.fmt(p.duration, "short")
@@ -144,8 +148,11 @@ function M.edit(plan, d)
   local prompt = app == "calendar" and "A date without a time creates an all-day event." or nil
   local event = app == "calendar" or app == "fantastical"
   while true do
-    local v = zwei.form(f, { title = names[app] .. (event and " · New Event" or " · New Reminder"),
-                             prompt = prompt, ok = app == "fantastical" and "Review" or "Add" })
+    local v = zwei.form(f, {
+      title = names[app] .. (event and " · New Event" or " · New Reminder"),
+      prompt = prompt,
+      ok = app == "fantastical" and "Review" or "Add",
+    })
     if not v then return false end
     local params, err = prepare(app, v, d, ids)
     if params then
@@ -155,7 +162,9 @@ function M.edit(plan, d)
       zwei.refresh()
       return false
     end
-    for _, field in ipairs(f) do field[2] = v[field.key] end
+    for _, field in ipairs(f) do
+      field[2] = v[field.key]
+    end
     prompt = err
   end
 end

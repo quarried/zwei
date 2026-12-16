@@ -28,7 +28,9 @@ local function expand(name, text, verb)
         elseif token == "selection" then
           zwei.hide()
           local selected, err = zwei.selection()
-          if not selected or not selected.text or selected.text == "" then zwei.fail(err or "Select text for this snippet") end
+          if not selected or not selected.text or selected.text == "" then
+            zwei.fail(err or "Select text for this snippet")
+          end
           if zwei.url._verification(selected.text) then zwei.fail("Verification links cannot be used in snippets") end
           values.selection = selected.text
         else
@@ -41,7 +43,11 @@ local function expand(name, text, verb)
       if label and (kind == "ask" or (kind == "choice" and #rest > 1)) then
         if not seen[label] then
           local field = { label }
-          if kind == "choice" then field.choices = str.split(rest:sub(2), "|") else field[2] = rest:sub(2) end
+          if kind == "choice" then
+            field.choices = str.split(rest:sub(2), "|")
+          else
+            field[2] = rest:sub(2)
+          end
           seen[label] = field
           fields[#fields + 1] = field
         end
@@ -97,24 +103,46 @@ function M.editor(text, paste, old, suggestion)
   end
   zwei.push {
     title = paste and "Edit Before Paste" or old and "Edit Snippet" or "Save as Snippet",
-    icon = ICON, size = { 580, 380 },
+    icon = ICON,
+    size = { 580, 380 },
     shortcuts = { shortcut },
     keypressed = function(_, key)
       if key ~= shortcut then return false end
       zwei._task.act(finish)
     end,
     ui = function()
-      local buttons = { gap = 8, align = "center",
-        ui.text { paste and "Plain text · ⌘Return to paste" or "{date}  {time}  {clip}  {selection}  {ask:Name}", color = "dim" },
-        ui.spacer { grow = true }, ui.button { "Cancel", on = function() zwei.pop() end } }
+      local buttons = {
+        gap = 8,
+        align = "center",
+        ui.text {
+          paste and "Plain text · ⌘Return to paste" or "{date}  {time}  {clip}  {selection}  {ask:Name}",
+          color = "dim",
+        },
+        ui.spacer { grow = true },
+        ui.button { "Cancel", on = function() zwei.pop() end },
+      }
       if paste then
-        buttons[#buttons + 1] = ui.button { "Copy", on = function() send(draft.text, false); zwei.pop() end }
+        buttons[#buttons + 1] = ui.button {
+          "Copy",
+          on = function()
+            send(draft.text, false)
+            zwei.pop()
+          end,
+        }
       end
       buttons[#buttons + 1] = ui.button { paste and "Paste" or "Save", style = "primary", on = finish }
-      return ui.col { gap = 12, pad = 18, align = "fill",
-        not paste and ui.field { bind = { draft, "name" }, placeholder = "Snippet name", size = "regular", focus = not old },
-        ui.card { grow = true, align = "fill", pad = 4,
-          ui.editor { bind = { draft, "text" }, grow = true, focus = paste or old ~= nil } },
+      return ui.col {
+        gap = 12,
+        pad = 18,
+        align = "fill",
+        not paste
+          and ui.field { bind = { draft, "name" }, placeholder = "Snippet name", size = "regular", focus = not old },
+        ui.card {
+          grow = true,
+          align = "fill",
+          pad = 4,
+          ui.editor { bind = { draft, "text" }, grow = true, focus = paste or old ~= nil },
+        },
         ui.row(buttons),
       }
     end,
@@ -144,29 +172,60 @@ function M.items()
       end
       send(value, verb == "Paste", "snippet")
     end
-    local delete = { "Delete Snippet…", key = "cmd+delete", icon = "symbol:trash", keep_open = true, run = function()
-      if zwei.confirm("Delete “" .. name .. "”?", { ok = "Delete", danger = true }) then
-        save(name, text)
-        refresh()
-        zwei.toast("Deleted snippet")
-      end
-    end }
+    local delete = {
+      "Delete Snippet…",
+      key = "cmd+delete",
+      icon = "symbol:trash",
+      keep_open = true,
+      run = function()
+        if zwei.confirm("Delete “" .. name .. "”?", { ok = "Delete", danger = true }) then
+          save(name, text)
+          refresh()
+          zwei.toast("Deleted snippet")
+        end
+      end,
+    }
     out[#out + 1] = {
-      title = name, subtitle = hidden and "Verification link · hidden" or str.oneline(text, 80), icon = ICON,
+      title = name,
+      subtitle = hidden and "Verification link · hidden" or str.oneline(text, 80),
+      icon = ICON,
       action = hidden and "Add to Passwords" or "Paste",
-      run = function() use("Paste") end, preview = not hidden and { text = text } or nil,
-      actions = hidden and { delete } or {
-        { "Copy Expanded Snippet", key = "cmd+c", icon = "symbol:doc.on.doc", run = function() use("Copy") end },
-        { "Review Before Pasting…", key = "cmd+enter", icon = "symbol:eye", keep_open = true, run = function() use("Review") end },
-        { "Copy Template", icon = ICON, run = function() send(text, false, "snippet") end },
-        { "Edit Snippet…", key = "cmd+e", icon = "symbol:pencil", keep_open = true, run = function() M.editor(text, false, name) end },
-        { "Duplicate Snippet…", key = "cmd+d", icon = "symbol:plus.square.on.square", keep_open = true,
-          run = function() M.editor(text, false, nil, name .. " copy") end },
-        delete,
-        { "Edit Snippets…", icon = "symbol:gearshape", run = function() zwei.settings.open("clipboard") end },
-        zwei.pkg.enabled("notes") and { "Use in Quick Note…", icon = "symbol:note.text", keep_open = true,
-                                       run = function() use("New Note") end } or nil,
-      },
+      run = function() use("Paste") end,
+      preview = not hidden and { text = text } or nil,
+      actions = hidden and { delete }
+        or {
+          { "Copy Expanded Snippet", key = "cmd+c", icon = "symbol:doc.on.doc", run = function() use("Copy") end },
+          {
+            "Review Before Pasting…",
+            key = "cmd+enter",
+            icon = "symbol:eye",
+            keep_open = true,
+            run = function() use("Review") end,
+          },
+          { "Copy Template", icon = ICON, run = function() send(text, false, "snippet") end },
+          {
+            "Edit Snippet…",
+            key = "cmd+e",
+            icon = "symbol:pencil",
+            keep_open = true,
+            run = function() M.editor(text, false, name) end,
+          },
+          {
+            "Duplicate Snippet…",
+            key = "cmd+d",
+            icon = "symbol:plus.square.on.square",
+            keep_open = true,
+            run = function() M.editor(text, false, nil, name .. " copy") end,
+          },
+          delete,
+          { "Edit Snippets…", icon = "symbol:gearshape", run = function() zwei.settings.open("clipboard") end },
+          zwei.pkg.enabled("notes") and {
+            "Use in Quick Note…",
+            icon = "symbol:note.text",
+            keep_open = true,
+            run = function() use("New Note") end,
+          } or nil,
+        },
     }
   end
   table.sort(out, function(a, b) return a.title < b.title end)

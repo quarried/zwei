@@ -23,9 +23,7 @@ local function filename(title)
   return name
 end
 
-function M.target(dir, title, ext)
-  return path.join(dir, filename(title) .. "." .. (ext or "md"))
-end
+function M.target(dir, title, ext) return path.join(dir, filename(title) .. "." .. (ext or "md")) end
 
 function M.stat(p)
   local s = fs.stat(p)
@@ -78,9 +76,7 @@ end
 function M.save(p, original, text)
   local ok, err = M.validate(text)
   if not ok then return nil, err end
-  if M.full(p) ~= original then
-    return nil, "This note changed on disk. Save a copy to keep your edits.", true
-  end
+  if M.full(p) ~= original then return nil, "This note changed on disk. Save a copy to keep your edits.", true end
   if text == original then return true end
   return fs.write(p, text)
 end

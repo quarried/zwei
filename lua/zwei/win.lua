@@ -15,15 +15,15 @@ local function wrap(t) return t and setmetatable(t, Win) end
 
 function M.list(o)
   local out = {}
-  for i, w in ipairs(host("win.list", o or {}) or {}) do out[i] = wrap(w) end
+  for i, w in ipairs(host("win.list", o or {}) or {}) do
+    out[i] = wrap(w)
+  end
   return out
 end
 
 function M.front() return wrap(host("win.front", {})) end
 
-local function identity(w)
-  return { id = w.id, pid = w.pid, app_id = w.app_id, path = w.path, _started = w._started }
-end
+local function identity(w) return { id = w.id, pid = w.pid, app_id = w.app_id, path = w.path, _started = w._started } end
 
 function Win:focus() return host("win.focus", identity(self)) end
 function Win:close() return host("win.close", identity(self)) end
@@ -39,19 +39,49 @@ function Win:fullscreen(on)
 end
 
 local units <const> = {
-  left = { 0, 0, 0.5, 1 }, right = { 0.5, 0, 0.5, 1 }, top = { 0, 0, 1, 0.5 }, bottom = { 0, 0.5, 1, 0.5 },
-  ["top-left"] = { 0, 0, 0.5, 0.5 }, ["top-right"] = { 0.5, 0, 0.5, 0.5 },
-  ["bottom-left"] = { 0, 0.5, 0.5, 0.5 }, ["bottom-right"] = { 0.5, 0.5, 0.5, 0.5 },
-  ["left-third"] = { 0, 0, 1 / 3, 1 }, ["center-third"] = { 1 / 3, 0, 1 / 3, 1 }, ["right-third"] = { 2 / 3, 0, 1 / 3, 1 },
-  ["left-two-thirds"] = { 0, 0, 2 / 3, 1 }, ["right-two-thirds"] = { 1 / 3, 0, 2 / 3, 1 },
-  ["max-width"] = "max-width", ["max-height"] = "max-height",
-  max = { 0, 0, 1, 1 }, center = "center", ["next-screen"] = "next", ["prev-screen"] = "prev",
+  left = { 0, 0, 0.5, 1 },
+  right = { 0.5, 0, 0.5, 1 },
+  top = { 0, 0, 1, 0.5 },
+  bottom = { 0, 0.5, 1, 0.5 },
+  ["top-left"] = { 0, 0, 0.5, 0.5 },
+  ["top-right"] = { 0.5, 0, 0.5, 0.5 },
+  ["bottom-left"] = { 0, 0.5, 0.5, 0.5 },
+  ["bottom-right"] = { 0.5, 0.5, 0.5, 0.5 },
+  ["left-third"] = { 0, 0, 1 / 3, 1 },
+  ["center-third"] = { 1 / 3, 0, 1 / 3, 1 },
+  ["right-third"] = { 2 / 3, 0, 1 / 3, 1 },
+  ["left-two-thirds"] = { 0, 0, 2 / 3, 1 },
+  ["right-two-thirds"] = { 1 / 3, 0, 2 / 3, 1 },
+  ["max-width"] = "max-width",
+  ["max-height"] = "max-height",
+  max = { 0, 0, 1, 1 },
+  center = "center",
+  ["next-screen"] = "next",
+  ["prev-screen"] = "prev",
 }
 
 M.units = units
-M.positions = { "left", "right", "top", "bottom", "max", "max-width", "max-height", "center", "top-left", "top-right", "bottom-left", "bottom-right",
-                "left-third", "center-third", "right-third", "left-two-thirds", "right-two-thirds", "next-screen",
-                "prev-screen" }
+M.positions = {
+  "left",
+  "right",
+  "top",
+  "bottom",
+  "max",
+  "max-width",
+  "max-height",
+  "center",
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+  "left-third",
+  "center-third",
+  "right-third",
+  "left-two-thirds",
+  "right-two-thirds",
+  "next-screen",
+  "prev-screen",
+}
 
 function Win:move(to, o)
   o = o or {}
@@ -89,13 +119,13 @@ function S.snapshot(path) return N.host("switcher.snapshot", { path = path }) en
 
 function S.mru()
   local out = {}
-  for i, a in ipairs(N.host("switcher.mru", {}) or {}) do out[i] = zwei.app.wrap(a) end
+  for i, a in ipairs(N.host("switcher.mru", {}) or {}) do
+    out[i] = zwei.app.wrap(a)
+  end
   return out
 end
 
-function S.enabled()
-  return zwei.option.get("windows.switcher.enabled", true) ~= false
-end
+function S.enabled() return zwei.option.get("windows.switcher.enabled", true) ~= false end
 
 function S.toggle(on)
   if on == nil then on = not S.enabled() end

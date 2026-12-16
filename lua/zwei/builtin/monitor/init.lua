@@ -20,7 +20,9 @@ local function sample()
   last = t
   now = zwei.bar.stats()
   seq = seq + 1
-  for k, list in pairs(H) do push(list, now[k]) end
+  for k, list in pairs(H) do
+    push(list, now[k])
+  end
 end
 
 local function rate(n) return (zwei.str.bytes(n):gsub(" ", ""):gsub("(%a)B$", "%1")) end
@@ -41,7 +43,9 @@ end
 
 local function peak(list)
   local m = 1024
-  for _, v in ipairs(list) do m = math.max(m, v) end
+  for _, v in ipairs(list) do
+    m = math.max(m, v)
+  end
   return m
 end
 
@@ -73,15 +77,22 @@ local function draw(w, h, it)
 end
 
 local function chart(list, color, top, label)
-  return ui.col { gap = 4, pad = { 2, 14 },
+  return ui.col {
+    gap = 4,
+    pad = { 2, 14 },
     ui.text { label, style = "caption", color = "dim" },
-    ui.canvas { w = 240, h = 44, draw = function(w, h)
-      gfx.color("text", 0.06)
-      gfx.rect("fill", 0, 0, w, h, 6)
-      gfx.clip(0, 0, w, h, 6)
-      gfx.color(color, 0.85)
-      area(list, 0, 2, w, h - 2, top)
-    end } }
+    ui.canvas {
+      w = 240,
+      h = 44,
+      draw = function(w, h)
+        gfx.color("text", 0.06)
+        gfx.rect("fill", 0, 0, w, h, 6)
+        gfx.clip(0, 0, w, h, 6)
+        gfx.color(color, 0.85)
+        area(list, 0, 2, w, h - 2, top)
+      end,
+    },
+  }
 end
 
 local function top()
@@ -90,58 +101,94 @@ local function top()
   local list, err = zwei.proc.top(opt().processes)
   if err then out[1] = { "Could not read processes", disabled = err } end
   for i, p in ipairs(list) do
-    out[i] = { p.name, detail = string.format("%d · %.1f%% · %s", p.pid, p.cpu, zwei.str.bytes(p.mem)), items = {
-      { "Quit", icon = "symbol:xmark.circle", run = function() process.quit(p) end },
-      { "Force Quit", icon = "symbol:bolt.circle", run = function() process.quit(p, true) end },
-    } }
+    out[i] = {
+      p.name,
+      detail = string.format("%d · %.1f%% · %s", p.pid, p.cpu, zwei.str.bytes(p.mem)),
+      items = {
+        { "Quit", icon = "symbol:xmark.circle", run = function() process.quit(p) end },
+        { "Force Quit", icon = "symbol:bolt.circle", run = function() process.quit(p, true) end },
+      },
+    }
   end
   out[#out + 1] = "-"
-  out[#out + 1] = { "Search All Processes…", icon = "symbol:magnifyingglass", run = function()
-    zwei.show()
-    process.open()
-  end }
+  out[#out + 1] = {
+    "Search All Processes…",
+    icon = "symbol:magnifyingglass",
+    run = function()
+      zwei.show()
+      process.open()
+    end,
+  }
   return out
 end
 
 return {
-  name = "monitor", title = "Status Items", icon = "symbol:waveform.path.ecg", order = 61,
+  name = "monitor",
+  title = "Status Items",
+  icon = "symbol:waveform.path.ecg",
+  order = 61,
   summary = "CPU, memory, network, battery and Focus in the menu bar",
   needs = { "host" },
   options = {
     { "style", "cpu+mem", choices = { "cpu", "cpu+mem", "net", "text" }, title = "Show", group = "System Monitor" },
     { "interval", 2, min = 1, max = 10, unit = "s", title = "Update Every", group = "System Monitor" },
     { "processes", 8, min = 1, max = 20, title = "Top Processes", group = "System Monitor" },
-    battery.option, battery.unit, focus.option, focus.name,
+    battery.option,
+    battery.unit,
+    focus.option,
+    focus.name,
   },
-  bar = { {
-    id = "monitor", name = "System Monitor", order = 20, default = false, draw = draw,
-    every = function() return opt().interval end,
-    state = function()
-      sample()
-      local style = opt().style
-      return { style = style, rev = seq, w = ({ cpu = 30, ["cpu+mem"] = 36, net = 46, text = 0 })[style],
-               title = style == "text" and ("CPU " .. pct(now.cpu)) or nil,
-               tooltip = "CPU " .. pct(now.cpu) .. " · Memory " .. pct(now.mem) }
-    end,
-    menu = function()
-      local gb = function(b) return string.format("%.1f GB", (b or 0) / 2 ^ 30) end
-      local styles = {}
-      for _, s in ipairs { "cpu", "cpu+mem", "net", "text" } do
-        styles[#styles + 1] = { (s:upper():gsub("%+", " + ")), checked = opt().style == s,
-                                run = function() zwei.option.set("monitor.style", s) end }
-      end
-      return {
-        { view = function() return chart(H.cpu, "accent", 1, "CPU · " .. pct(now.cpu)) end },
-        { view = function() return chart(H.rx, "green", peak(H.rx), "Network In · " .. rate(now.rx) .. "/s") end },
-        "-",
-        { "Memory", icon = "symbol:memorychip", detail = gb(now.used) .. " of " .. gb(now.total) .. " · " .. pct(now.mem) },
-        { "Network", icon = "symbol:network", detail = "↓ " .. rate(now.rx) .. "/s  ↑ " .. rate(now.tx) .. "/s" },
-        { "Top Processes", icon = "symbol:list.number", items = top },
-        "-",
-        { "Show", items = styles },
-        { "Open Activity Monitor", icon = "symbol:gauge.with.dots.needle.33percent",
-          run = function() zwei.app.open("com.apple.ActivityMonitor") end },
-      }
-    end,
-  }, battery.bar, focus.bar },
+  bar = {
+    {
+      id = "monitor",
+      name = "System Monitor",
+      order = 20,
+      default = false,
+      draw = draw,
+      every = function() return opt().interval end,
+      state = function()
+        sample()
+        local style = opt().style
+        return {
+          style = style,
+          rev = seq,
+          w = ({ cpu = 30, ["cpu+mem"] = 36, net = 46, text = 0 })[style],
+          title = style == "text" and ("CPU " .. pct(now.cpu)) or nil,
+          tooltip = "CPU " .. pct(now.cpu) .. " · Memory " .. pct(now.mem),
+        }
+      end,
+      menu = function()
+        local gb = function(b) return string.format("%.1f GB", (b or 0) / 2 ^ 30) end
+        local styles = {}
+        for _, s in ipairs { "cpu", "cpu+mem", "net", "text" } do
+          styles[#styles + 1] = {
+            (s:upper():gsub("%+", " + ")),
+            checked = opt().style == s,
+            run = function() zwei.option.set("monitor.style", s) end,
+          }
+        end
+        return {
+          { view = function() return chart(H.cpu, "accent", 1, "CPU · " .. pct(now.cpu)) end },
+          { view = function() return chart(H.rx, "green", peak(H.rx), "Network In · " .. rate(now.rx) .. "/s") end },
+          "-",
+          {
+            "Memory",
+            icon = "symbol:memorychip",
+            detail = gb(now.used) .. " of " .. gb(now.total) .. " · " .. pct(now.mem),
+          },
+          { "Network", icon = "symbol:network", detail = "↓ " .. rate(now.rx) .. "/s  ↑ " .. rate(now.tx) .. "/s" },
+          { "Top Processes", icon = "symbol:list.number", items = top },
+          "-",
+          { "Show", items = styles },
+          {
+            "Open Activity Monitor",
+            icon = "symbol:gauge.with.dots.needle.33percent",
+            run = function() zwei.app.open("com.apple.ActivityMonitor") end,
+          },
+        }
+      end,
+    },
+    battery.bar,
+    focus.bar,
+  },
 }

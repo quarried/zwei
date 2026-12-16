@@ -11,9 +11,12 @@ extension Host {
             let value: Any?
             switch a.str("kind") {
             case "files":
-                value = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.map(\.path)
+                value = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?
+                    .map(\.path)
             case "url":
-                value = pb.string(forType: .URL) ?? pb.string(forType: .string).flatMap { URL(string: $0)?.scheme != nil ? $0 : nil }
+                value =
+                    pb.string(forType: .URL)
+                    ?? pb.string(forType: .string).flatMap { URL(string: $0)?.scheme != nil ? $0 : nil }
             case "html": value = pb.string(forType: .html)
             case "image": return ClipboardImage.read(a, change)
             default: value = pb.string(forType: .string)
@@ -25,8 +28,14 @@ extension Host {
         on("clip.count") { _ in NSPasteboard.general.changeCount }
         on("clip.protected") { a in Observers.checkClipboard(a, checking: true) }
         on("clip.read") { a in Observers.checkClipboard(a, checking: false) }
-        on("clip.target") { a in PasteTarget.prepare(a); return nil }
-        on("clip.secret") { a in PasteTarget.send(a); return nil }
+        on("clip.target") { a in
+            PasteTarget.prepare(a)
+            return nil
+        }
+        on("clip.secret") { a in
+            PasteTarget.send(a)
+            return nil
+        }
         on("clip.clear_secret") { _ in ClipboardExpiry.clearSecret() }
         on("clip.paste") { a in
             let asynchronous = a["_reply"] != nil
@@ -39,7 +48,8 @@ extension Host {
             }
             let change = NSPasteboard.general.changeCount
             guard change == a.int("change", change), let app = NSWorkspace.shared.frontmostApplication,
-                  app != .current, AXIsProcessTrusted() else { return finish(false) }
+                app != .current, AXIsProcessTrusted()
+            else { return finish(false) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                 let ok = NSPasteboard.general.changeCount == change && postPaste(app)
                 _ = finish(ok)
@@ -48,8 +58,9 @@ extension Host {
         }
         on("passwords.otp") { a in
             guard let url = URL(string: a.str("url")), url.scheme?.lowercased() == "otpauth",
-                  ["hotp", "totp"].contains(url.host?.lowercased() ?? ""),
-                  let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Passwords") else {
+                ["hotp", "totp"].contains(url.host?.lowercased() ?? ""),
+                let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Passwords")
+            else {
                 reply(a, false)
                 return nil
             }
@@ -66,8 +77,9 @@ extension Host {
         let src = CGEventSource(stateID: .combinedSessionState)
         let key = CGKeyCode(Keys.code("v") ?? 9)
         guard AXIsProcessTrusted(), !app.isTerminated, NSWorkspace.shared.frontmostApplication == app,
-              let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true),
-              let up = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false) else { return false }
+            let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true),
+            let up = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)
+        else { return false }
         for event in [down, up] {
             event.flags = .maskCommand
             event.postToPid(app.processIdentifier)
@@ -101,14 +113,17 @@ extension Host {
         let token = ClipboardExpiry.tag(items[0], seconds: seconds, concealed: concealed)
         guard token != nil || (!concealed && seconds == 0) else { return false }
         for item in items {
-            if a.bool("transient") && !item.setString("", forType: .init("org.nspasteboard.TransientType")) { return false }
+            if a.bool("transient") && !item.setString("", forType: .init("org.nspasteboard.TransientType")) {
+                return false
+            }
             if concealed && !item.setString("", forType: .init("org.nspasteboard.ConcealedType")) { return false }
         }
         let pb = NSPasteboard.general
         pb.clearContents()
         let ok = pb.writeObjects(items)
         Observers.lastChange = pb.changeCount
-        ClipboardExpiry.track(pb.changeCount, token: ok ? token : nil, seconds: seconds, concealed: concealed, onQuit: onQuit)
+        ClipboardExpiry.track(
+            pb.changeCount, token: ok ? token : nil, seconds: seconds, concealed: concealed, onQuit: onQuit)
         return ok
     }
 }
@@ -119,7 +134,8 @@ private enum ClipboardImage {
     private static let dir: URL? = {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("zwei-clip-" + UUID().uuidString)
         do {
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            try FileManager.default.createDirectory(
+                at: url, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             return url
         } catch { return nil }
     }()
@@ -133,7 +149,8 @@ private enum ClipboardImage {
         func input() -> Data? {
             let pb = NSPasteboard.general
             guard pb.changeCount == change, let type = pb.availableType(from: types),
-                  let data = pb.data(forType: type), pb.changeCount == change, data.count <= 64 << 20 else { return nil }
+                let data = pb.data(forType: type), pb.changeCount == change, data.count <= 64 << 20
+            else { return nil }
             return data
         }
         func finish(_ image: (URL, Int)?) -> String? {
@@ -158,15 +175,18 @@ private enum ClipboardImage {
 
     private static func save(_ data: Data) -> (URL, Int)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int,
-              w > 0, h > 0, w <= 24_000_000 / h, let dir else { return nil }
+            let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int,
+            w > 0, h > 0, w <= 24_000_000 / h, let dir
+        else { return nil }
         let png: Data
-        if CGImageSourceGetType(source) as String? == "public.png" { png = data }
-        else {
+        if CGImageSourceGetType(source) as String? == "public.png" {
+            png = data
+        } else {
             let bytes = NSMutableData()
             guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-                  let dest = CGImageDestinationCreateWithData(bytes, "public.png" as CFString, 1, nil) else { return nil }
+                let dest = CGImageDestinationCreateWithData(bytes, "public.png" as CFString, 1, nil)
+            else { return nil }
             CGImageDestinationAddImage(dest, image, nil)
             guard CGImageDestinationFinalize(dest), bytes.length <= 64 << 20 else { return nil }
             png = bytes as Data
@@ -208,7 +228,8 @@ private struct PasteTarget {
             let window = field.flatMap { AX.element(AX.attr($0, kAXWindowAttribute)) }
             DispatchQueue.main.async {
                 guard let field, let window, ticket == id, NSWorkspace.shared.frontmostApplication == app,
-                      NSPasteboard.general.changeCount == change else { return Host.reply(a, nil) }
+                    NSPasteboard.general.changeCount == change
+                else { return Host.reply(a, nil) }
                 current = PasteTarget(app: app, window: window, field: field, change: change)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 45) { if ticket == id { reset() } }
                 Host.reply(a, id)
@@ -225,9 +246,10 @@ private struct PasteTarget {
             let window = field.flatMap { AX.element(AX.attr($0, kAXWindowAttribute)) }
             DispatchQueue.main.async {
                 guard ticket == id, let field, let window, CFEqual(field, target.field), CFEqual(window, target.window),
-                      NSWorkspace.shared.frontmostApplication == target.app, !target.app.isTerminated,
-                      NSPasteboard.general.changeCount == target.change, AXIsProcessTrusted(),
-                      a.bool("concealed"), a.bool("transient"), Host.setClip(a) else { return Host.reply(a, false) }
+                    NSWorkspace.shared.frontmostApplication == target.app, !target.app.isTerminated,
+                    NSPasteboard.general.changeCount == target.change, AXIsProcessTrusted(),
+                    a.bool("concealed"), a.bool("transient"), Host.setClip(a)
+                else { return Host.reply(a, false) }
                 let sent = Host.postPaste(target.app)
                 if !sent { _ = ClipboardExpiry.clearSecret() }
                 Host.reply(a, sent)
@@ -280,8 +302,10 @@ private enum ClipboardExpiry {
             timer = nil
             owner = nil
         }
-        guard let owner, owner.change == pb.changeCount, pb.pasteboardItems?.first?.string(forType: type) == owner.token,
-              owner.change == pb.changeCount else { return false }
+        guard let owner, owner.change == pb.changeCount,
+            pb.pasteboardItems?.first?.string(forType: type) == owner.token,
+            owner.change == pb.changeCount
+        else { return false }
         pb.clearContents()
         Observers.lastChange = pb.changeCount
         return true
@@ -297,7 +321,9 @@ extension Observers {
     }
 
     private static func sourceName(_ id: String) -> String? {
-        if let name = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName { return name }
+        if let name = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.localizedName {
+            return name
+        }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
         let bundle = Bundle(url: url)
         return (bundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
@@ -309,7 +335,9 @@ extension Observers {
         lastChange = NSPasteboard.general.changeCount
         let keys = ["clipboard.ignore_apps", "clipboard.max_length", "clipboard.concealed", "clipboard.files"]
         var previous = front
-        let token = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { _ in
+        let token = center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { _ in
             let change = NSPasteboard.general.changeCount
             if change != lastChange && origin?.change != change { origin = (change, previous) }
             previous = front
@@ -322,8 +350,11 @@ extension Observers {
             guard !SecretPrompt.active else { return }
             if origin?.change != change { origin = (change, front) }
             let options = Core.dict("config.get", ["keys": keys])
-            guard let payload = clipboardPayload(pb, change: change, options: options,
-                                                 front: origin?.app ?? front, sourceName: sourceName) else { return }
+            guard
+                let payload = clipboardPayload(
+                    pb, change: change, options: options,
+                    front: origin?.app ?? front, sourceName: sourceName)
+            else { return }
             Host.emit("clip.change", payload)
         }
         timer.tolerance = 0.08
@@ -341,7 +372,9 @@ extension Observers {
         let app = origin?.change == change ? origin?.app ?? front : front
         let ignored = args["ignore"] as? [String] ?? []
         let blocked: Any? = checking ? true : nil
-        guard !SecretPrompt.active, source(pb, change, types, ignored, false, app, sourceName) != nil else { return blocked }
+        guard !SecretPrompt.active, source(pb, change, types, ignored, false, app, sourceName) != nil else {
+            return blocked
+        }
         let text = types.contains(.string) ? pb.string(forType: .string) : nil
         let url = types.contains(.URL) ? pb.string(forType: .URL) : nil
         guard pb.changeCount == change else { return blocked }
@@ -351,13 +384,16 @@ extension Observers {
         return otp == nil ? text : nil
     }
 
-    private static func source(_ pb: NSPasteboard, _ change: Int, _ types: Set<NSPasteboard.PasteboardType>,
-                               _ ignored: [String], _ allowConcealed: Bool, _ front: Source,
-                               _ sourceName: (String) -> String?) -> Source? {
+    private static func source(
+        _ pb: NSPasteboard, _ change: Int, _ types: Set<NSPasteboard.PasteboardType>,
+        _ ignored: [String], _ allowConcealed: Bool, _ front: Source,
+        _ sourceName: (String) -> String?
+    ) -> Source? {
         guard !types.contains(.init("org.nspasteboard.TransientType")),
-              !types.contains(.init("org.nspasteboard.AutoGeneratedType")),
-              allowConcealed || !types.contains(.init("org.nspasteboard.ConcealedType")),
-              pb.changeCount == change else { return nil }
+            !types.contains(.init("org.nspasteboard.AutoGeneratedType")),
+            allowConcealed || !types.contains(.init("org.nspasteboard.ConcealedType")),
+            pb.changeCount == change
+        else { return nil }
         let blocked = Set(ignored.filter { !$0.isEmpty }.map { $0.lowercased() })
         let source = NSPasteboard.PasteboardType("org.nspasteboard.source")
         let hint = types.contains(source) ? pb.string(forType: source) : nil
@@ -367,18 +403,22 @@ extension Observers {
             app = (hint.caseInsensitiveCompare(front.id) == .orderedSame ? front.name : sourceName(hint) ?? hint, hint)
         }
         guard !blocked.contains(app.name.lowercased()), !blocked.contains(app.id.lowercased()),
-              pb.changeCount == change else { return nil }
+            pb.changeCount == change
+        else { return nil }
 
         return app
     }
 
-    static func clipboardPayload(_ pb: NSPasteboard, change: Int, options: [String: Any],
-                                 front: (name: String, id: String), sourceName: (String) -> String?) -> [String: Any]? {
+    static func clipboardPayload(
+        _ pb: NSPasteboard, change: Int, options: [String: Any],
+        front: (name: String, id: String), sourceName: (String) -> String?
+    ) -> [String: Any]? {
         let types = Set(pb.types ?? [])
         guard let ignored = options["clipboard.ignore_apps"] as? [String],
-              let maxLength = options["clipboard.max_length"] as? Int,
-              let app = source(pb, change, types, ignored, options["clipboard.concealed"] as? Bool == true, front, sourceName)
-              else { return nil }
+            let maxLength = options["clipboard.max_length"] as? Int,
+            let app = source(
+                pb, change, types, ignored, options["clipboard.concealed"] as? Bool == true, front, sourceName)
+        else { return nil }
         let allowsFiles = options["clipboard.files"] as? Bool == true
         let hasFiles = types.contains(.fileURL) || types.contains(.init("NSFilenamesPboardType"))
         guard allowsFiles || !hasFiles else { return nil }
@@ -391,7 +431,9 @@ extension Observers {
         if urls.isEmpty, types.contains(.URL), pb.changeCount == change {
             if let url = pb.string(forType: .URL), verificationURL(url) { return nil }
             urls = (pb.pasteboardItems ?? []).compactMap { item in
-                guard let value = item.string(forType: .URL), let url = URL(string: value), url.isFileURL else { return nil }
+                guard let value = item.string(forType: .URL), let url = URL(string: value), url.isFileURL else {
+                    return nil
+                }
                 return url
             }
         }
@@ -405,10 +447,13 @@ extension Observers {
             text = paths.joined(separator: "\n")
         } else {
             guard types.contains(.string), pb.changeCount == change,
-                  let value = pb.string(forType: .string) else { return nil }
+                let value = pb.string(forType: .string)
+            else { return nil }
             text = value
         }
-        guard !text.isEmpty, text.utf8.count <= maxLength, !verificationURL(text), pb.changeCount == change else { return nil }
+        guard !text.isEmpty, text.utf8.count <= maxLength, !verificationURL(text), pb.changeCount == change else {
+            return nil
+        }
         payload["text"] = text
         return payload
     }

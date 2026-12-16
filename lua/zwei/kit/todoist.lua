@@ -19,8 +19,13 @@ local function id(v)
 end
 
 local function api(method, path, body, key)
-  local r, err = zwei.http.request { method = method, url = API .. path, body = body, timeout = 15,
-                                     headers = { Authorization = "Bearer " .. (key or token()) } }
+  local r, err = zwei.http.request {
+    method = method,
+    url = API .. path,
+    body = body,
+    timeout = 15,
+    headers = { Authorization = "Bearer " .. (key or token()) },
+  }
   local warning = method == "POST" and ". Check Todoist before trying again" or ""
   if not r then error("Todoist: " .. tostring(err) .. warning, 0) end
   if r.status == 401 or r.status == 403 then error("Todoist rejected the API token", 0) end
@@ -67,13 +72,22 @@ local function task(t)
   local due = type(t.due) == "table" and (type(t.due.string) == "string" and t.due.string or t.due.date)
   if type(due) ~= "string" then due = nil end
   return {
-    title = t.content, subtitle = zwei.str.join(" · ", due, PRIORITY[t.priority]),
-    icon = t.priority == 4 and "symbol:flag.fill" or "symbol:circle", url = "todoist://task?id=" .. t.id,
-    run = function() open("todoist://task?id=" .. t.id) end, action = "Open",
+    title = t.content,
+    subtitle = zwei.str.join(" · ", due, PRIORITY[t.priority]),
+    icon = t.priority == 4 and "symbol:flag.fill" or "symbol:circle",
+    url = "todoist://task?id=" .. t.id,
+    run = function() open("todoist://task?id=" .. t.id) end,
+    action = "Open",
     actions = {
-      { "Complete", key = "cmd+enter", icon = "symbol:checkmark.circle", run = function()
-        api("POST", "tasks/" .. t.id .. "/close") zwei.refresh()
-      end },
+      {
+        "Complete",
+        key = "cmd+enter",
+        icon = "symbol:checkmark.circle",
+        run = function()
+          api("POST", "tasks/" .. t.id .. "/close")
+          zwei.refresh()
+        end,
+      },
       { "Copy", key = "cmd+c", icon = "symbol:doc.on.doc", run = function() zwei.clip.set(t.content) end },
     },
   }
@@ -82,41 +96,92 @@ end
 local VIEWS <const> = { "today", "upcoming", "inbox" }
 
 return {
-  name = "todoist", title = "Todoist", app = ID, url = "https://todoist.com/downloads",
+  name = "todoist",
+  title = "Todoist",
+  app = ID,
+  url = "https://todoist.com/downloads",
   summary = "Quick add, views and today's tasks through the API",
   actions = {
-    { "add", "Quick Add", params = { { "text", "string", "Task", hint = "Buy milk tomorrow p1 #Errands" } },
-      summary = "Uses the API when a token is saved, otherwise the app", returns = "task id when added through the API",
+    {
+      "add",
+      "Quick Add",
+      params = { { "text", "string", "Task", hint = "Buy milk tomorrow p1 #Errands" } },
+      summary = "Uses the API when a token is saved, otherwise the app",
+      returns = "task id when added through the API",
       run = function(p)
         local t = u.secret("todoist")
         if t and t ~= "" then
           local task = api("POST", "tasks/quick", { text = p.text }, t)
-          if type(task.id) ~= "string" or task.id == "" then error("No task ID returned. Check Todoist before trying again", 0) end
+          if type(task.id) ~= "string" or task.id == "" then
+            error("No task ID returned. Check Todoist before trying again", 0)
+          end
           return id(task.id)
         end
         open("todoist://addtask?content=" .. zwei.url.encode(p.text))
-      end },
-    { "show", "Show View", params = { { "view", "enum", choices = VIEWS } },
-      run = function(p) open("todoist://" .. p.view) end },
-    { "search", "Search", params = { { "query", "string" } },
-      run = function(p) open("todoist://search?query=" .. zwei.url.encode(p.query)) end },
-    { "complete", "Complete Task", needs = "secret:todoist", params = { { "id", "string", "Task ID" } },
-      run = function(p) api("POST", "tasks/" .. id(p.id) .. "/close") end },
-    { "token", "Save API Token", params = { { "token", "string", secret = true } }, summary = "Stored in the Keychain",
+      end,
+    },
+    {
+      "show",
+      "Show View",
+      params = { { "view", "enum", choices = VIEWS } },
+      run = function(p) open("todoist://" .. p.view) end,
+    },
+    {
+      "search",
+      "Search",
+      params = { { "query", "string" } },
+      run = function(p) open("todoist://search?query=" .. zwei.url.encode(p.query)) end,
+    },
+    {
+      "complete",
+      "Complete Task",
+      needs = "secret:todoist",
+      params = { { "id", "string", "Task ID" } },
+      run = function(p) api("POST", "tasks/" .. id(p.id) .. "/close") end,
+    },
+    {
+      "token",
+      "Save API Token",
+      params = { { "token", "string", secret = true } },
+      summary = "Stored in the Keychain",
       run = function(p)
         if not u.secret("todoist", p.token) then error("Could not save the Todoist token to the Keychain", 0) end
-      end },
+      end,
+    },
   },
   sources = {
-    { "tasks", "Tasks", needs = "secret:todoist", params = { { "filter", "string", default = "today | overdue" } },
-      returns = "API task objects {id, content, due, priority, project_id}", ttl = 60,
-      run = function(p) return results("tasks/filter?query=" .. zwei.url.encode(p.filter), "content") end, item = task },
-    { "projects", "Projects", needs = "secret:todoist", returns = "{id, name, color}", ttl = 600,
+    {
+      "tasks",
+      "Tasks",
+      needs = "secret:todoist",
+      params = { { "filter", "string", default = "today | overdue" } },
+      returns = "API task objects {id, content, due, priority, project_id}",
+      ttl = 60,
+      run = function(p) return results("tasks/filter?query=" .. zwei.url.encode(p.filter), "content") end,
+      item = task,
+    },
+    {
+      "projects",
+      "Projects",
+      needs = "secret:todoist",
+      returns = "{id, name, color}",
+      ttl = 600,
       run = function() return results("projects", "name") end,
       item = function(pr)
-        return { title = pr.name, icon = "symbol:number", run = function() open("todoist://project?id=" .. pr.id) end,
-                 actions = { { "Copy Project ID", key = "cmd+c", icon = "symbol:doc.on.doc",
-                   run = function() zwei.clip.copy(pr.id) end } } }
-      end },
+        return {
+          title = pr.name,
+          icon = "symbol:number",
+          run = function() open("todoist://project?id=" .. pr.id) end,
+          actions = {
+            {
+              "Copy Project ID",
+              key = "cmd+c",
+              icon = "symbol:doc.on.doc",
+              run = function() zwei.clip.copy(pr.id) end,
+            },
+          },
+        }
+      end,
+    },
   },
 }

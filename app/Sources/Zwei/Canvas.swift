@@ -57,7 +57,9 @@ struct DisplayList {
 
     private static func rounded(_ r: CGRect, _ radius: CGFloat) -> CGPath {
         let rad = max(0, min(radius, min(r.width, r.height) / 2))
-        return rad > 0 ? CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil) : CGPath(rect: r, transform: nil)
+        return rad > 0
+            ? CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil)
+            : CGPath(rect: r, transform: nil)
     }
 
     private static func path(_ v: [CGFloat]) -> CGPath {
@@ -74,12 +76,26 @@ struct DisplayList {
             switch op {
             case 0: if let a = take(2) { p.move(to: CGPoint(x: a[0], y: a[1])) }
             case 1: if let a = take(2) { p.addLine(to: CGPoint(x: a[0], y: a[1])) }
-            case 2: if let a = take(6) { p.addCurve(to: CGPoint(x: a[4], y: a[5]), control1: CGPoint(x: a[0], y: a[1]), control2: CGPoint(x: a[2], y: a[3])) }
-            case 3: if let a = take(4) { p.addQuadCurve(to: CGPoint(x: a[2], y: a[3]), control: CGPoint(x: a[0], y: a[1])) }
+            case 2:
+                if let a = take(6) {
+                    p.addCurve(
+                        to: CGPoint(x: a[4], y: a[5]), control1: CGPoint(x: a[0], y: a[1]),
+                        control2: CGPoint(x: a[2], y: a[3]))
+                }
+            case 3:
+                if let a = take(4) { p.addQuadCurve(to: CGPoint(x: a[2], y: a[3]), control: CGPoint(x: a[0], y: a[1])) }
             case 4: p.closeSubpath()
-            case 5: if let a = take(5) { p.addArc(center: CGPoint(x: a[0], y: a[1]), radius: a[2], startAngle: a[3], endAngle: a[4], clockwise: a[4] < a[3]) }
+            case 5:
+                if let a = take(5) {
+                    p.addArc(
+                        center: CGPoint(x: a[0], y: a[1]), radius: a[2], startAngle: a[3], endAngle: a[4],
+                        clockwise: a[4] < a[3])
+                }
             case 6: if let a = take(5) { p.addPath(rounded(CGRect(x: a[0], y: a[1], width: a[2], height: a[3]), a[4])) }
-            case 7: if let a = take(3) { p.addEllipse(in: CGRect(x: a[0] - a[2], y: a[1] - a[2], width: a[2] * 2, height: a[2] * 2)) }
+            case 7:
+                if let a = take(3) {
+                    p.addEllipse(in: CGRect(x: a[0] - a[2], y: a[1] - a[2], width: a[2] * 2, height: a[2] * 2))
+                }
             default: k = v.count
             }
         }
@@ -106,8 +122,11 @@ struct DisplayList {
         ctx.setLineWidth(1)
 
         func fill(_ path: CGPath) {
-            if let g = paint, let grad = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                                                    colors: [g.from.cgColor, g.to.cgColor] as CFArray, locations: [0, 1]) {
+            if let g = paint,
+                let grad = CGGradient(
+                    colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                    colors: [g.from.cgColor, g.to.cgColor] as CFArray, locations: [0, 1])
+            {
                 let b = path.boundingBoxOfPath
                 ctx.saveGState()
                 ctx.addPath(path)
@@ -115,12 +134,16 @@ struct DisplayList {
                 if g.radial {
                     let c = CGPoint(x: b.minX + b.width * g.x, y: b.minY + b.height * g.y)
                     let r = max(b.width, b.height) * 0.75
-                    ctx.drawRadialGradient(grad, startCenter: c, startRadius: 0, endCenter: c, endRadius: r, options: [.drawsAfterEndLocation])
+                    ctx.drawRadialGradient(
+                        grad, startCenter: c, startRadius: 0, endCenter: c, endRadius: r,
+                        options: [.drawsAfterEndLocation])
                 } else {
                     let rad = g.angle * .pi / 180
                     let (dx, dy) = (cos(rad) * b.width / 2, sin(rad) * b.height / 2)
-                    ctx.drawLinearGradient(grad, start: CGPoint(x: b.midX - dx, y: b.midY - dy), end: CGPoint(x: b.midX + dx, y: b.midY + dy),
-                                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+                    ctx.drawLinearGradient(
+                        grad, start: CGPoint(x: b.midX - dx, y: b.midY - dy),
+                        end: CGPoint(x: b.midX + dx, y: b.midY + dy),
+                        options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
                 }
                 ctx.restoreGState()
             } else {
@@ -148,7 +171,9 @@ struct DisplayList {
             case 4:
                 let line = u8() == 1
                 let (cx, cy, rx, ry) = (f(), f(), f(), f())
-                paintPath(CGPath(ellipseIn: CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2), transform: nil), line)
+                paintPath(
+                    CGPath(ellipseIn: CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2), transform: nil),
+                    line)
             case 5:
                 let pts = Self.points(floats())
                 guard pts.count > 1 else { break }
@@ -178,16 +203,20 @@ struct DisplayList {
                 let para = NSMutableParagraphStyle()
                 para.alignment = align == 1 ? .center : align == 2 ? .right : .left
                 para.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
-                let s = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: para])
+                let s = NSAttributedString(
+                    string: text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: para])
                 let limit = w > 0 ? w : 10_000
                 let height = lines > 0 ? UI.lineHeight(font) * CGFloat(lines) : 10_000
-                let size = s.boundingRect(with: CGSize(width: limit, height: height),
-                                          options: [.usesLineFragmentOrigin, .usesFontLeading]).size
+                let size = s.boundingRect(
+                    with: CGSize(width: limit, height: height),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading]
+                ).size
                 let drawnHeight = min(ceil(size.height), height)
                 let top = valign == 1 ? y - drawnHeight / 2 : y
                 if w > 0 || lines != 1 {
-                    s.draw(with: CGRect(x: x, y: top, width: limit, height: drawnHeight + 1),
-                           options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine])
+                    s.draw(
+                        with: CGRect(x: x, y: top, width: limit, height: drawnHeight + 1),
+                        options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine])
                 } else {
                     s.draw(at: CGPoint(x: x, y: top))
                 }
@@ -213,16 +242,21 @@ struct DisplayList {
                     ctx.setShadow(offset: .zero, blur: 0, color: nil)
                 } else {
                     let scale = ctx.ctm.a
-                    ctx.setShadow(offset: CGSize(width: dx * scale, height: -dy * scale), blur: blur * scale, color: c.cgColor)
+                    ctx.setShadow(
+                        offset: CGSize(width: dx * scale, height: -dy * scale), blur: blur * scale, color: c.cgColor)
                 }
             case 17:
                 let (x, y, size) = (f(), f(), f())
                 let w = u8()
                 let name = str()
-                if Self.drawable(CGRect(x: x, y: y, width: size, height: size), ctx), let img = Self.symbol(name, size, w, color) {
+                if Self.drawable(CGRect(x: x, y: y, width: size, height: size), ctx),
+                    let img = Self.symbol(name, size, w, color)
+                {
                     let s = img.size
-                    img.draw(in: CGRect(x: x - s.width / 2, y: y - s.height / 2, width: s.width, height: s.height),
-                             from: .zero, operation: .sourceOver, fraction: color.alphaComponent > 0 ? 1 : 0, respectFlipped: true, hints: nil)
+                    img.draw(
+                        in: CGRect(x: x - s.width / 2, y: y - s.height / 2, width: s.width, height: s.height),
+                        from: .zero, operation: .sourceOver, fraction: color.alphaComponent > 0 ? 1 : 0,
+                        respectFlipped: true, hints: nil)
                 }
             case 19:
                 let r = CGRect(x: f(), y: f(), width: f(), height: f())
@@ -293,7 +327,8 @@ struct DisplayList {
         let key = "\(name)|\(size)|\(w)|\(color.description)"
         if let hit = symbols[key] { return hit }
         let weight: NSFont.Weight = [.regular, .medium, .semibold, .bold, .light, .heavy][min(Int(w), 5)]
-        let config = NSImage.SymbolConfiguration(pointSize: size * 0.82, weight: weight).applying(.init(paletteColors: [color]))
+        let config = NSImage.SymbolConfiguration(pointSize: size * 0.82, weight: weight).applying(
+            .init(paletteColors: [color]))
         let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config)
         if symbols.count > 400 { symbols.removeAll() }
         symbols[key] = img
@@ -307,7 +342,9 @@ struct DisplayList {
             && d.width <= 8192 && d.height <= 8192 && d.width * d.height <= 16_777_216
     }
 
-    static func render(_ target: String, size: CGSize, dt: Double, theme: Theme, in ctx: CGContext) -> (glass: [Glass], more: Bool) {
+    static func render(_ target: String, size: CGSize, dt: Double, theme: Theme, in ctx: CGContext) -> (
+        glass: [Glass], more: Bool
+    ) {
         var len = 0
         var more = false
         missed = false
@@ -353,7 +390,9 @@ final class GlassPlates: NSView {
             plates.append(v)
         }
         func frame(_ g: DisplayList.Glass) -> NSRect {
-            host.isFlipped ? g.rect : NSRect(x: g.rect.minX, y: bounds.height - g.rect.maxY, width: g.rect.width, height: g.rect.height)
+            host.isFlipped
+                ? g.rect
+                : NSRect(x: g.rect.minX, y: bounds.height - g.rect.maxY, width: g.rect.width, height: g.rect.height)
         }
         for (pane, g) in zip(panes, glass) {
             let r = frame(g)
@@ -401,7 +440,8 @@ final class CanvasView: NSView {
     init(target: String) {
         self.target = target
         super.init(frame: .zero)
-        icons = NotificationCenter.default.addObserver(forName: Icons.didLoad, object: nil, queue: .main) { [weak self] _ in
+        icons = NotificationCenter.default.addObserver(forName: Icons.didLoad, object: nil, queue: .main) {
+            [weak self] _ in
             if self?.awaiting == true { self?.needsDisplay = true }
         }
         wantsLayer = true
@@ -443,7 +483,9 @@ final class CanvasView: NSView {
         let center = NotificationCenter.default
         center.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
         if let window {
-            center.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            center.addObserver(
+                self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification,
+                object: window)
         } else {
             bitmap = nil
         }
@@ -495,8 +537,9 @@ final class CanvasView: NSView {
         let pw = Int(size.width * scale), ph = Int(size.height * scale)
         guard pw > 0, ph > 0 else { return clear() }
         if bitmap?.width != pw || bitmap?.height != ph {
-            bitmap = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0,
-                               space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
+            bitmap = CGContext(
+                data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)
         }
         guard let ctx = bitmap else { return clear() }
         ctx.saveGState()
@@ -523,8 +566,12 @@ final class CanvasView: NSView {
 
     private func send(_ type: String, _ e: NSEvent, _ extra: [String: Any] = [:]) {
         let p = convert(e.locationInWindow, from: nil)
-        var args: [String: Any] = ["type": type, "x": p.x, "y": p.y, "button": e.type == .rightMouseDown || e.type == .rightMouseUp ? 2 : 1]
-        if [.leftMouseDown, .rightMouseDown, .leftMouseUp, .rightMouseUp].contains(e.type) { args["clicks"] = e.clickCount }
+        var args: [String: Any] = [
+            "type": type, "x": p.x, "y": p.y, "button": e.type == .rightMouseDown || e.type == .rightMouseUp ? 2 : 1,
+        ]
+        if [.leftMouseDown, .rightMouseDown, .leftMouseUp, .rightMouseUp].contains(e.type) {
+            args["clicks"] = e.clickCount
+        }
         let m = e.modifierFlags
         args["shift"] = m.contains(.shift)
         args["alt"] = m.contains(.option)
@@ -539,13 +586,16 @@ final class CanvasView: NSView {
         if keyboard { window?.makeFirstResponder(self) }
         send("mousepressed", e)
     }
-    override func mouseDragged(with e: NSEvent) { send("mousemoved", e, ["dx": e.deltaX, "dy": e.deltaY, "down": true]) }
+    override func mouseDragged(with e: NSEvent) {
+        send("mousemoved", e, ["dx": e.deltaX, "dy": e.deltaY, "down": true])
+    }
     override func mouseUp(with e: NSEvent) { send("mousereleased", e) }
     override func mouseMoved(with e: NSEvent) { send("mousemoved", e, ["dx": e.deltaX, "dy": e.deltaY]) }
     override func mouseExited(with e: NSEvent) { send("mouseleft", e) }
     override func scrollWheel(with e: NSEvent) {
         guard wheel else { return super.scrollWheel(with: e) }
-        send("wheelmoved", e, ["dx": e.scrollingDeltaX, "dy": e.scrollingDeltaY, "precise": e.hasPreciseScrollingDeltas])
+        send(
+            "wheelmoved", e, ["dx": e.scrollingDeltaX, "dy": e.scrollingDeltaY, "precise": e.hasPreciseScrollingDeltas])
     }
     override func magnify(with e: NSEvent) { send("zoomed", e, ["scale": 1 + e.magnification]) }
 
@@ -565,7 +615,8 @@ final class CanvasView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let tracking { removeTrackingArea(tracking) }
-        let t = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        let t = NSTrackingArea(
+            rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
         addTrackingArea(t)
         tracking = t
     }

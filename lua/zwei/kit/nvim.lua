@@ -4,7 +4,11 @@ local function servers()
   local out, seen = {}, {}
   local user = os.getenv("USER") or ""
   local tmp = (os.getenv("TMPDIR") or "/tmp/"):gsub("/?$", "/")
-  for _, pattern in ipairs { tmp .. "nvim." .. user .. "/*/nvim.*", "/tmp/nvim." .. user .. "/*/nvim.*", "/tmp/nvim*.sock" } do
+  for _, pattern in ipairs {
+    tmp .. "nvim." .. user .. "/*/nvim.*",
+    "/tmp/nvim." .. user .. "/*/nvim.*",
+    "/tmp/nvim*.sock",
+  } do
     for _, s in ipairs(zwei.fs.glob(pattern)) do
       if not seen[s] then
         seen[s] = true
@@ -36,20 +40,69 @@ local function open(p)
 end
 
 return {
-  name = "nvim", title = "Neovim", cli = "nvim", icon = "symbol:chevron.left.forwardslash.chevron.right", url = "https://neovim.io",
+  name = "nvim",
+  title = "Neovim",
+  cli = "nvim",
+  icon = "symbol:chevron.left.forwardslash.chevron.right",
+  url = "https://neovim.io",
   summary = "Open files in a running Neovim or a new terminal",
   actions = {
-    { "open", "Open File", params = { { "path", "file" }, { "line", "number", opt = true }, { "server", "string", opt = true } },
-      summary = "Uses a running Neovim server when one exists", run = open },
-    { "file", "Open File at Line", params = { { "path", "file" }, { "line", "number", default = 1 },
-                                           { "server", "string", opt = true } }, run = open },
-    { "send", "Send Keys", params = { { "keys", "string" }, { "server", "string", opt = true } },
-      run = function(p) u.exec { "nvim", "--server", u.need(server(p.server), "no running Neovim server"), "--remote-send", p.keys } end },
-    { "expr", "Evaluate Expression", params = { { "expr", "string" }, { "server", "string", opt = true } }, returns = "result",
-      run = function(p) return u.exec { "nvim", "--server", u.need(server(p.server), "no running Neovim server"), "--remote-expr", p.expr } end },
+    {
+      "open",
+      "Open File",
+      params = { { "path", "file" }, { "line", "number", opt = true }, { "server", "string", opt = true } },
+      summary = "Uses a running Neovim server when one exists",
+      run = open,
+    },
+    {
+      "file",
+      "Open File at Line",
+      params = {
+        { "path", "file" },
+        { "line", "number", default = 1 },
+        { "server", "string", opt = true },
+      },
+      run = open,
+    },
+    {
+      "send",
+      "Send Keys",
+      params = { { "keys", "string" }, { "server", "string", opt = true } },
+      run = function(p)
+        u.exec { "nvim", "--server", u.need(server(p.server), "no running Neovim server"), "--remote-send", p.keys }
+      end,
+    },
+    {
+      "expr",
+      "Evaluate Expression",
+      params = { { "expr", "string" }, { "server", "string", opt = true } },
+      returns = "result",
+      run = function(p)
+        return u.exec {
+          "nvim",
+          "--server",
+          u.need(server(p.server), "no running Neovim server"),
+          "--remote-expr",
+          p.expr,
+        }
+      end,
+    },
   },
   sources = {
-    { "servers", "Running Servers", returns = "{path, pid}", ttl = 5, run = servers,
-      item = function(s) return { title = zwei.path.base(s.path), subtitle = s.path, icon = "symbol:dot.radiowaves.left.and.right", text = s.path } end },
+    {
+      "servers",
+      "Running Servers",
+      returns = "{path, pid}",
+      ttl = 5,
+      run = servers,
+      item = function(s)
+        return {
+          title = zwei.path.base(s.path),
+          subtitle = s.path,
+          icon = "symbol:dot.radiowaves.left.and.right",
+          text = s.path,
+        }
+      end,
+    },
   },
 }

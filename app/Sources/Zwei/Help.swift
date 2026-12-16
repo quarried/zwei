@@ -67,8 +67,15 @@ final class HelpModel: ObservableObject {
     func load() {
         guard pages.isEmpty else { return }
         let list = Self.call("help.pages") as? [[String: Any]] ?? []
-        pages = list.map { HelpPage(id: $0.str("id"), title: $0.str("title"), icon: $0.str("icon"), summary: $0.str("summary"), hasOutline: $0.bool("has_outline")) }
-        pages.append(HelpPage(id: "about", title: "About Zwei", icon: "info.circle", summary: "Version and application information", hasOutline: false))
+        pages = list.map {
+            HelpPage(
+                id: $0.str("id"), title: $0.str("title"), icon: $0.str("icon"), summary: $0.str("summary"),
+                hasOutline: $0.bool("has_outline"))
+        }
+        pages.append(
+            HelpPage(
+                id: "about", title: "About Zwei", icon: "info.circle", summary: "Version and application information",
+                hasOutline: false))
         if page.isEmpty, let first = pages.first { go(first.id, nil, record: false) }
     }
 
@@ -84,8 +91,12 @@ final class HelpModel: ObservableObject {
         if outlines[id] == nil {
             let rows = Self.call("help.outline", ["id": id]) as? [[String: Any]] ?? []
             let outline = headings(rows)
-            if !outline.isEmpty { outlines[id] = outline }
-            else if id == "cli" { pendingOutline = true; go(id, nil) }
+            if !outline.isEmpty {
+                outlines[id] = outline
+            } else if id == "cli" {
+                pendingOutline = true
+                go(id, nil)
+            }
         }
         if outlines[id]?.isEmpty == false { expanded.insert(id) }
     }
@@ -133,7 +144,9 @@ final class HelpModel: ObservableObject {
             if case let .heading(level, _, anchor) = block {
                 section = level > 1 ? anchor : nil
                 key = "h:" + anchor
-            } else { key = "b:" + String(index) }
+            } else {
+                key = "b:" + String(index)
+            }
             positions[key] = index
             sectionForBlock.append(section)
             return HelpArticleBlock(id: key, block: block)
@@ -199,10 +212,13 @@ final class HelpModel: ObservableObject {
         let reply = Self.call("help.search", ["query": q, "limit": 40, "compact": true])
         let list = reply as? [[String: Any]] ?? []
         hits = list.enumerated().map { i, h in
-            HelpHit(id: "\(i):\(h.str("page"))#\(h.str("anchor"))", page: h.str("page"), pageTitle: h.str("page_title"),
-                    title: h.str("title"), anchor: h.str("anchor"), snippet: h.str("snippet"))
+            HelpHit(
+                id: "\(i):\(h.str("page"))#\(h.str("anchor"))", page: h.str("page"), pageTitle: h.str("page_title"),
+                title: h.str("title"), anchor: h.str("anchor"), snippet: h.str("snippet"))
         }
-        selectedHit = hits.first { $0.page == old?.page && $0.anchor == old?.anchor && $0.title == old?.title }?.id ?? hits.first?.id
+        selectedHit =
+            hits.first { $0.page == old?.page && $0.anchor == old?.anchor && $0.title == old?.title }?.id
+            ?? hits.first?.id
         searchFailed = reply == nil
         searching = false
     }
@@ -217,7 +233,9 @@ final class HelpModel: ObservableObject {
     }
 
     func step(_ amount: Int) -> KeyPress.Result {
-        guard (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true, !hits.isEmpty else { return .ignored }
+        guard (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true, !hits.isEmpty else {
+            return .ignored
+        }
         let i = hits.firstIndex { $0.id == selectedHit } ?? 0
         selectedHit = hits[min(hits.count - 1, max(0, i + amount))].id
         return .handled
@@ -241,7 +259,9 @@ final class HelpModel: ObservableObject {
         var id = url.deletingPathExtension().lastPathComponent
         if url.scheme == "zwei" { id = url.pathComponents.dropFirst().first ?? "" }
         if url.absoluteString.hasPrefix("#") || id.isEmpty || id == "/" { id = page }
-        let anchor = url.fragment ?? URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "anchor" }?.value
+        let anchor =
+            url.fragment
+            ?? URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "anchor" }?.value
         go(id.replacingOccurrences(of: ".md", with: ""), anchor)
         return .handled
     }
@@ -249,7 +269,11 @@ final class HelpModel: ObservableObject {
     static func slug(_ s: String) -> String {
         var out = ""
         for c in s.lowercased().unicodeScalars {
-            if c.isASCII, CharacterSet.alphanumerics.contains(c) { out.unicodeScalars.append(c) } else if !out.isEmpty, !out.hasSuffix("-") { out += "-" }
+            if c.isASCII, CharacterSet.alphanumerics.contains(c) {
+                out.unicodeScalars.append(c)
+            } else if !out.isEmpty, !out.hasSuffix("-") {
+                out += "-"
+            }
         }
         while out.hasSuffix("-") { out.removeLast() }
         return out
@@ -262,20 +286,33 @@ final class HelpModel: ObservableObject {
         var para: [String] = []
         var list: [(Int, String, String)] = []
         func flush() {
-            if !para.isEmpty { out.append(.para(para.joined(separator: " "))); para = [] }
-            if !list.isEmpty { out.append(.list(list)); list = [] }
+            if !para.isEmpty {
+                out.append(.para(para.joined(separator: " ")))
+                para = []
+            }
+            if !list.isEmpty {
+                out.append(.list(list))
+                list = []
+            }
         }
         while i < lines.count {
             let line = lines[i]
             let t = line.trimmingCharacters(in: .whitespaces)
-            if t.isEmpty { flush(); i += 1; continue }
+            if t.isEmpty {
+                flush()
+                i += 1
+                continue
+            }
             if t.hasPrefix("```") || t.hasPrefix("~~~") {
                 flush()
                 let fence = String(t.prefix { $0 == t.first })
                 let lang = String(t.dropFirst(fence.count)).trimmingCharacters(in: .whitespaces)
                 var code: [String] = []
                 i += 1
-                while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix(fence) { code.append(lines[i]); i += 1 }
+                while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix(fence) {
+                    code.append(lines[i])
+                    i += 1
+                }
                 out.append(.code(lang, code.joined(separator: "\n")))
                 i += 1
                 continue
@@ -288,12 +325,18 @@ final class HelpModel: ObservableObject {
                 i += 1
                 continue
             }
-            if t == "---" || t == "***" { flush(); out.append(.rule); i += 1; continue }
+            if t == "---" || t == "***" {
+                flush()
+                out.append(.rule)
+                i += 1
+                continue
+            }
             if t.hasPrefix(">") {
                 flush()
                 var q: [String] = []
                 while i < lines.count, lines[i].trimmingCharacters(in: .whitespaces).hasPrefix(">") {
-                    q.append(lines[i].trimmingCharacters(in: .whitespaces).dropFirst().trimmingCharacters(in: .whitespaces))
+                    q.append(
+                        lines[i].trimmingCharacters(in: .whitespaces).dropFirst().trimmingCharacters(in: .whitespaces))
                     i += 1
                 }
                 out.append(.quote(q.joined(separator: " ")))
@@ -302,8 +345,11 @@ final class HelpModel: ObservableObject {
             if t.hasPrefix("|") {
                 flush()
                 let start = i
-                if let rows = Markdown.table(lines, from: &i), !rows.isEmpty { out.append(.table(rows)) }
-                else { out.append(.code("", lines[start..<i].joined(separator: "\n"))) }
+                if let rows = Markdown.table(lines, from: &i), !rows.isEmpty {
+                    out.append(.table(rows))
+                } else {
+                    out.append(.code("", lines[start..<i].joined(separator: "\n")))
+                }
                 continue
             }
             let indent = line.prefix { $0 == " " }.count / 2
@@ -313,7 +359,9 @@ final class HelpModel: ObservableObject {
                 i += 1
                 continue
             }
-            if let dot = t.firstIndex(where: { !$0.isNumber }), dot != t.startIndex, t[dot] == ".", t[t.index(after: dot)...].hasPrefix(" ") {
+            if let dot = t.firstIndex(where: { !$0.isNumber }), dot != t.startIndex, t[dot] == ".",
+                t[t.index(after: dot)...].hasPrefix(" ")
+            {
                 if !para.isEmpty { flush() }
                 list.append((indent, String(t[...dot]), String(t[t.index(dot, offsetBy: 2)...])))
                 i += 1
@@ -334,7 +382,8 @@ final class HelpModel: ObservableObject {
 }
 
 private func inline(_ s: String) -> AttributedString {
-    let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
+    let opts = AttributedString.MarkdownParsingOptions(
+        interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
     var a = (try? AttributedString(markdown: s, options: opts)) ?? AttributedString(s)
     for run in a.runs where run.inlinePresentationIntent?.contains(.code) == true {
         a[run.range].font = .system(.body, design: .monospaced).weight(.regular)
@@ -370,8 +419,12 @@ struct HelpCode: View {
                     .padding(.horizontal, 14).padding(.vertical, UI.Space.m)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: UI.Radius.card, style: .continuous).fill(Color.primary.opacity(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: UI.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            .background(
+                RoundedRectangle(cornerRadius: UI.Radius.card, style: .continuous).fill(Color.primary.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: UI.Radius.card, style: .continuous).strokeBorder(
+                    Color.primary.opacity(0.08)))
             Button {
                 NSPasteboard.copy(code)
                 copied = true
@@ -394,7 +447,11 @@ struct HelpBlockView: View {
         case let .heading(level, text, _):
             VStack(alignment: .leading, spacing: 6) {
                 Text(inline(text))
-                    .font(level == 1 ? .largeTitle.bold() : level == 2 ? .title2.bold() : level == 3 ? .title3.weight(.semibold) : .headline)
+                    .font(
+                        level == 1
+                            ? .largeTitle.bold()
+                            : level == 2 ? .title2.bold() : level == 3 ? .title3.weight(.semibold) : .headline
+                    )
                     .padding(.top, level == 1 ? 0 : level == 2 ? 14 : 8)
                     .accessibilityAddTraits(.isHeader)
                 if level == 2 { Divider() }
@@ -407,7 +464,8 @@ struct HelpBlockView: View {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                     HStack(alignment: .firstTextBaseline, spacing: UI.Space.s) {
-                        Text(it.0 > 0 ? "◦" : it.1).foregroundStyle(.secondary).frame(minWidth: 14, alignment: .trailing)
+                        Text(it.0 > 0 ? "◦" : it.1).foregroundStyle(.secondary).frame(
+                            minWidth: 14, alignment: .trailing)
                         Text(inline(it.2)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.leading, CGFloat(it.0) * 18)
@@ -424,14 +482,16 @@ struct HelpBlockView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                            Text(inline(cell)).fontWeight(r == 0 ? .semibold : .regular).fixedSize(horizontal: false, vertical: true)
+                            Text(inline(cell)).fontWeight(r == 0 ? .semibold : .regular).fixedSize(
+                                horizontal: false, vertical: true)
                         }
                     }
                     if r == 0 { Divider().gridCellUnsizedAxes(.horizontal) }
                 }
             }
             .padding(UI.Space.m)
-            .background(RoundedRectangle(cornerRadius: UI.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.035)))
+            .background(
+                RoundedRectangle(cornerRadius: UI.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.035)))
         case .rule:
             Divider()
         }
@@ -470,8 +530,12 @@ struct HelpView: View {
                     .onKeyPress(.upArrow) { model.step(-1) }
                     .onExitCommand { model.query = "" }
                 if !model.query.isEmpty {
-                    Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear Search")
+                    Button {
+                        model.query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear Search")
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
@@ -481,18 +545,28 @@ struct HelpView: View {
                 List(selection: selection) {
                     ForEach(model.pages) { page in
                         HStack(spacing: 6) {
-                            if model.outlines[page.id]?.isEmpty == false || (model.outlines[page.id] == nil && page.hasOutline) {
-                                OutlineDisclosure(icon: page.icon, title: page.title, expanded: model.expanded.contains(page.id)) {
+                            if model.outlines[page.id]?.isEmpty == false
+                                || (model.outlines[page.id] == nil && page.hasOutline)
+                            {
+                                OutlineDisclosure(
+                                    icon: page.icon, title: page.title, expanded: model.expanded.contains(page.id)
+                                ) {
                                     model.toggle(page.id)
                                 }
-                            } else { Image(systemName: page.icon).frame(width: 23) }
+                            } else {
+                                Image(systemName: page.icon).frame(width: 23)
+                            }
                             Text(page.title)
                         }
                         .tag(HelpSelection.page(page.id)).help(page.summary)
                         .contextMenu {
                             Button("Open " + page.title) { model.go(page.id, nil) }
-                            if model.outlines[page.id]?.isEmpty == false || (model.outlines[page.id] == nil && page.hasOutline) {
-                                Button(model.expanded.contains(page.id) ? "Collapse Headings" : "Expand Headings") { model.toggle(page.id) }
+                            if model.outlines[page.id]?.isEmpty == false
+                                || (model.outlines[page.id] == nil && page.hasOutline)
+                            {
+                                Button(model.expanded.contains(page.id) ? "Collapse Headings" : "Expand Headings") {
+                                    model.toggle(page.id)
+                                }
                             }
                             Button("Copy Link") { model.copyLink(page.id) }
                         }
@@ -505,12 +579,12 @@ struct HelpView: View {
                                     Text(heading.title).lineLimit(1)
                                 }
                                 .padding(.leading, CGFloat(max(0, heading.level - 2)) * 12 + 11)
-                                    .tag(HelpSelection.heading(page.id, heading.id))
-                                    .help(heading.title)
-                                    .contextMenu {
-                                        Button("Go to Heading") { model.go(page.id, heading.id) }
-                                        Button("Copy Link") { model.copyLink(page.id, heading.id) }
-                                    }
+                                .tag(HelpSelection.heading(page.id, heading.id))
+                                .help(heading.title)
+                                .contextMenu {
+                                    Button("Go to Heading") { model.go(page.id, heading.id) }
+                                    Button("Copy Link") { model.copyLink(page.id, heading.id) }
+                                }
                             }
                         }
                     }
@@ -525,7 +599,9 @@ struct HelpView: View {
     private var searchResults: some View {
         ScrollViewReader { proxy in
             List(model.hits, selection: $model.selectedHit) { h in
-                Button { model.choose(h) } label: {
+                Button {
+                    model.choose(h)
+                } label: {
                     VStack(alignment: .leading, spacing: UI.Space.xxs) {
                         Text(h.title).font(.body.weight(.medium)).lineLimit(1)
                         Text(h.pageTitle).font(.caption).foregroundStyle(.tint)
@@ -546,26 +622,32 @@ struct HelpView: View {
                 if let id { proxy.scrollTo(id) }
             }
             .overlay {
-                if model.searching { ProgressView("Searching…").controlSize(.small) }
-                else if model.searchFailed { Button("Retry Search") { model.submit() } }
-                else if model.hits.isEmpty { Text("No Results").foregroundStyle(.secondary) }
+                if model.searching {
+                    ProgressView("Searching…").controlSize(.small)
+                } else if model.searchFailed {
+                    Button("Retry Search") { model.submit() }
+                } else if model.hits.isEmpty {
+                    Text("No Results").foregroundStyle(.secondary)
+                }
             }
         }
     }
 
     private var selection: Binding<HelpSelection?> {
-        Binding(get: {
-            if let h = model.currentHeading, model.expanded.contains(model.page) {
-                return .heading(model.page, h)
-            }
-            return .page(model.page)
-        }, set: { value in
-            switch value {
-            case let .page(id): model.go(id, nil)
-            case let .heading(page, id): model.go(page, id)
-            case nil: break
-            }
-        })
+        Binding(
+            get: {
+                if let h = model.currentHeading, model.expanded.contains(model.page) {
+                    return .heading(model.page, h)
+                }
+                return .page(model.page)
+            },
+            set: { value in
+                switch value {
+                case let .page(id): model.go(id, nil)
+                case let .heading(page, id): model.go(page, id)
+                case nil: break
+                }
+            })
     }
 
     private var repeatsArticleTitle: Bool {
@@ -577,12 +659,20 @@ struct HelpView: View {
         VStack(spacing: 0) {
             HStack(spacing: UI.Space.s) {
                 ControlGroup {
-                    Button { model.goBack() } label: { Image(systemName: "chevron.left") }
-                        .disabled(!model.canBack).help("Back")
-                        .keyboardShortcut("[", modifiers: .command)
-                    Button { model.goForward() } label: { Image(systemName: "chevron.right") }
-                        .disabled(!model.canForward).help("Forward")
-                        .keyboardShortcut("]", modifiers: .command)
+                    Button {
+                        model.goBack()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .disabled(!model.canBack).help("Back")
+                    .keyboardShortcut("[", modifiers: .command)
+                    Button {
+                        model.goForward()
+                    } label: {
+                        Image(systemName: "chevron.right")
+                    }
+                    .disabled(!model.canForward).help("Forward")
+                    .keyboardShortcut("]", modifiers: .command)
                 }
                 .controlGroupStyle(.navigation)
                 .fixedSize()
@@ -590,49 +680,60 @@ struct HelpView: View {
                 Spacer()
                 if model.canRetry { Button("Try Again") { model.retry() } }
                 if model.page != "about" {
-                    Button { model.copyLink(model.page, model.currentHeading) } label: { Image(systemName: "link") }
-                        .buttonStyle(.borderless).help("Copy Link to Section").accessibilityLabel("Copy Link to Section")
+                    Button {
+                        model.copyLink(model.page, model.currentHeading)
+                    } label: {
+                        Image(systemName: "link")
+                    }
+                    .buttonStyle(.borderless).help("Copy Link to Section").accessibilityLabel("Copy Link to Section")
                 }
-                Button { searching = true } label: { Image(systemName: "magnifyingglass") }
-                    .buttonStyle(.borderless).keyboardShortcut("f", modifiers: .command).help("Search Help")
+                Button {
+                    searching = true
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                }
+                .buttonStyle(.borderless).keyboardShortcut("f", modifiers: .command).help("Search Help")
             }
             .padding(.horizontal, 14).padding(.vertical, UI.Space.s)
             Divider()
             if model.page == "about" {
                 AboutZweiView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else { ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: UI.Space.m) {
-                        ForEach(model.blocks) { entry in
-                            HelpBlockView(block: entry.block).id(entry.id)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: UI.Space.m) {
+                            ForEach(model.blocks) { entry in
+                                HelpBlockView(block: entry.block).id(entry.id)
+                            }
                         }
+                        .scrollTargetLayout()
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 32).padding(.vertical, UI.Space.xl)
+                        .frame(maxWidth: 820, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .id(model.page)
                     }
-                    .scrollTargetLayout()
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 32).padding(.vertical, UI.Space.xl)
-                    .frame(maxWidth: 820, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .id(model.page)
+                    .onScrollPhaseChange { _, phase in
+                        if phase == .interacting { manualScroll = true }
+                    }
+                    .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.15) { visible in
+                        guard manualScroll, let i = visible.compactMap({ model.positions[$0] }).min(),
+                            model.sectionForBlock.indices.contains(i)
+                        else { return }
+                        let heading = model.sectionForBlock[i]
+                        if model.currentHeading != heading { model.currentHeading = heading }
+                    }
+                    .onChange(of: model.navigation) { _, _ in
+                        manualScroll = false
+                        scroll(proxy, model.target)
+                    }
+                    .onChange(of: model.blocks.count) { _, _ in
+                        if let anchor = model.target { scroll(proxy, anchor) }
+                    }
+                    .onAppear { scroll(proxy, model.target) }
                 }
-                .onScrollPhaseChange { _, phase in
-                    if phase == .interacting { manualScroll = true }
-                }
-                .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.15) { visible in
-                    guard manualScroll, let i = visible.compactMap({ model.positions[$0] }).min(),
-                          model.sectionForBlock.indices.contains(i) else { return }
-                    let heading = model.sectionForBlock[i]
-                    if model.currentHeading != heading { model.currentHeading = heading }
-                }
-                .onChange(of: model.navigation) { _, _ in
-                    manualScroll = false
-                    scroll(proxy, model.target)
-                }
-                .onChange(of: model.blocks.count) { _, _ in
-                    if let anchor = model.target { scroll(proxy, anchor) }
-                }
-                .onAppear { scroll(proxy, model.target) }
-            } }
+            }
         }
     }
 
@@ -663,8 +764,10 @@ enum Help {
         if !page.isEmpty { model.go(page, anchor) }
         if !page.isEmpty || !query.isEmpty { model.query = query }
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 720),
-                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            let w = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 1000, height: 720),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
+                defer: false)
             w.title = "Zwei Help"
             w.titlebarAppearsTransparent = false
             w.isReleasedWhenClosed = false

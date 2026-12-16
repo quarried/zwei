@@ -130,11 +130,14 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
         guard let s = specs[id], let b = items[id]?.button else { return }
         let text = s.str("title")
         let img = (b.image?.size.width ?? 0) > 0
-        let font = s.bool("mono", true)
+        let font =
+            s.bool("mono", true)
             ? NSFont.monospacedDigitSystemFont(ofSize: Self.fontSize, weight: .regular) : NSFont.menuBarFont(ofSize: 0)
         let shown = text.isEmpty ? "" : (img ? " " : "") + text
         let old = b.attributedTitle
-        if old.string != shown || (old.length > 0 && old.attribute(.font, at: 0, effectiveRange: nil) as? NSFont != font) {
+        if old.string != shown
+            || (old.length > 0 && old.attribute(.font, at: 0, effectiveRange: nil) as? NSFont != font)
+        {
             b.attributedTitle = NSAttributedString(string: shown, attributes: [.font: font])
         }
         b.imagePosition = text.isEmpty ? .imageOnly : img ? .imageLeading : .noImage
@@ -152,7 +155,9 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
     }
 
     private func draw(_ id: String, frame: Int?) {
-        guard let item = items[id], item.isVisible, let s = specs[id], s.bool("drawn"), let b = item.button else { return }
+        guard let item = items[id], item.isVisible, let s = specs[id], s.bool("drawn"), let b = item.button else {
+            return
+        }
         let w = CGFloat(min(max(s.num("w", 22), 0), 400)), h = NSStatusBar.system.thickness
         let loop = s.int("frames") > 0
         var img: NSImage?
@@ -240,8 +245,11 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
             }
             return
         }
-        let img = name.isEmpty ? nil : NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
+        let img =
+            name.isEmpty
+            ? nil
+            : NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
         img?.isTemplate = true
         b.image = img
     }
@@ -318,7 +326,9 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
             } else if a["slider"] != nil {
                 let it = NSMenuItem()
                 let ref = a.str("ref")
-                it.view = BarSlider(a) { v in Core.call("bar.slide", ["id": id, "session": session, "ref": ref, "value": v]) }
+                it.view = BarSlider(a) { v in
+                    Core.call("bar.slide", ["id": id, "session": session, "ref": ref, "value": v])
+                }
                 m.addItem(it)
             } else {
                 let it = NSMenuItem(title: "", action: #selector(picked(_:)), keyEquivalent: "")
@@ -366,12 +376,16 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
             } else {
                 let identity = a.str("identity")
                 guard !identity.isEmpty, identity == b.str("identity"), identities.insert(identity).inserted,
-                      a.str("ref") == b.str("ref"), a["view"] == nil, b["view"] == nil,
-                      (a["slider"] == nil) == (b["slider"] == nil),
-                      canPatch(a.list("children"), b.list("children")) else { return false }
+                    a.str("ref") == b.str("ref"), a["view"] == nil, b["view"] == nil,
+                    (a["slider"] == nil) == (b["slider"] == nil),
+                    canPatch(a.list("children"), b.list("children"))
+                else { return false }
                 if a["slider"] != nil,
-                   ["name", "icon"].contains(where: { a.str($0) != b.str($0) })
-                    || ["min", "max", "step"].contains(where: { a.num($0) != b.num($0) }) { return false }
+                    ["name", "icon"].contains(where: { a.str($0) != b.str($0) })
+                        || ["min", "max", "step"].contains(where: { a.num($0) != b.num($0) })
+                {
+                    return false
+                }
             }
         }
         return true
@@ -464,7 +478,9 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
     func op(_ a: [String: Any]) -> Any? {
         switch a.str("op") {
         case "clock": return Date().timeIntervalSince1970
-        case "ampm": return DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .autoupdatingCurrent)?.contains("a") ?? false
+        case "ampm":
+            return DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .autoupdatingCurrent)?.contains("a")
+                ?? false
         case "decimal": return Locale.autoupdatingCurrent.decimalSeparator ?? "."
         case "dark": return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
         case "open": DispatchQueue.main.async { self.open(a.str("id")) }
@@ -487,7 +503,8 @@ final class MenuBar: NSObject, NSMenuDelegate, NSPopoverDelegate {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
             guard let self, let window = e.window else { return e }
-            for (id, item) in self.items where item.isVisible && item.button?.window === window && self.specs[id]?.bool("scroll") == true {
+            for (id, item) in self.items
+            where item.isVisible && item.button?.window === window && self.specs[id]?.bool("scroll") == true {
                 let dy = e.scrollingDeltaY
                 guard dy != 0 else { return nil }
                 if self.scrolls[id] == nil {
@@ -604,20 +621,26 @@ enum Sensors {
         switch name {
         case "media.change":
             let dist = DistributedNotificationCenter.default()
-            for (n, app) in [("com.apple.Music.playerInfo", "Music"), ("com.spotify.client.PlaybackStateChanged", "Spotify")] {
-                tokens.append(dist.addObserver(forName: .init(n), object: nil, queue: .main) { note in
-                    Host.emit("media.change", media(note.userInfo ?? [:], app))
-                })
+            for (n, app) in [
+                ("com.apple.Music.playerInfo", "Music"), ("com.spotify.client.PlaybackStateChanged", "Spotify"),
+            ] {
+                tokens.append(
+                    dist.addObserver(forName: .init(n), object: nil, queue: .main) { note in
+                        Host.emit("media.change", media(note.userInfo ?? [:], app))
+                    })
             }
         case "power.change":
-            guard let src = IOPSNotificationCreateRunLoopSource({ _ in Host.emit("power.change") }, nil)?.takeRetainedValue()
+            guard
+                let src = IOPSNotificationCreateRunLoopSource({ _ in Host.emit("power.change") }, nil)?
+                    .takeRetainedValue()
             else { return }
             CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
             power = src
         case "focus.change":
             let fd = open(NSHomeDirectory() + "/Library/DoNotDisturb/DB", O_EVTONLY)
             guard fd >= 0 else { return }
-            let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete, .extend], queue: .main)
+            let src = DispatchSource.makeFileSystemObjectSource(
+                fileDescriptor: fd, eventMask: [.write, .rename, .delete, .extend], queue: .main)
             src.setEventHandler { Host.emit("focus.change") }
             src.setCancelHandler { close(fd) }
             src.resume()
@@ -631,8 +654,10 @@ enum Sensors {
     private static func media(_ u: [AnyHashable: Any], _ app: String) -> [String: Any] {
         func s(_ k: String) -> String { u[k] as? String ?? "" }
         let state = s("Player State")
-        var d: [String: Any] = ["app": app, "title": s("Name"), "artist": s("Artist"), "album": s("Album"),
-                                "state": state.lowercased(), "playing": state == "Playing"]
+        var d: [String: Any] = [
+            "app": app, "title": s("Name"), "artist": s("Artist"), "album": s("Album"),
+            "state": state.lowercased(), "playing": state == "Playing",
+        ]
         if let ms = (u["Total Time"] as? NSNumber) ?? (u["Duration"] as? NSNumber) { d["len"] = ms.doubleValue / 1000 }
         if let pos = u["Playback Position"] as? NSNumber { d["pos"] = pos.doubleValue }
         if let id = (u["Track ID"] as? String) ?? (u["PersistentID"] as? NSNumber)?.stringValue { d["id"] = id }
@@ -646,7 +671,9 @@ enum Sensors {
         var load = host_cpu_load_info()
         var n = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.stride / MemoryLayout<integer_t>.stride)
         let ok = withUnsafeMutablePointer(to: &load) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { host_statistics(host, HOST_CPU_LOAD_INFO, $0, &n) }
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) {
+                host_statistics(host, HOST_CPU_LOAD_INFO, $0, &n)
+            }
         }
         if ok == KERN_SUCCESS {
             let t = load.cpu_ticks
@@ -657,7 +684,9 @@ enum Sensors {
         var vm = vm_statistics64()
         var m = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.stride / MemoryLayout<integer_t>.stride)
         let ok2 = withUnsafeMutablePointer(to: &vm) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(m)) { host_statistics64(host, HOST_VM_INFO64, $0, &m) }
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(m)) {
+                host_statistics64(host, HOST_VM_INFO64, $0, &m)
+            }
         }
         if ok2 == KERN_SUCCESS {
             let page = Double(vm_kernel_page_size)
@@ -701,10 +730,12 @@ enum Sensors {
 
     static func battery() -> [String: Any]? {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+            let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef]
+        else { return nil }
         for ps in list {
             guard let d = IOPSGetPowerSourceDescription(blob, ps)?.takeUnretainedValue() as? [String: Any],
-                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
+                d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
+            else { continue }
             guard let cur = d[kIOPSCurrentCapacityKey] as? Int, cur >= 0 else { continue }
             let cap = d[kIOPSMaxCapacityKey] as? Int ?? 100
             guard cap > 0 else { continue }
@@ -721,10 +752,13 @@ enum Sensors {
             if svc != 0 {
                 defer { IOObjectRelease(svc) }
                 func reg(_ k: String) -> Int? {
-                    (IORegistryEntryCreateCFProperty(svc, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.intValue
+                    (IORegistryEntryCreateCFProperty(svc, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+                        as? NSNumber)?.intValue
                 }
                 if let c = reg("CycleCount") { out["cycles"] = c }
-                if let design = reg("DesignCapacity"), let full = reg("AppleRawMaxCapacity") ?? reg("NominalChargeCapacity"), design > 0 {
+                if let design = reg("DesignCapacity"),
+                    let full = reg("AppleRawMaxCapacity") ?? reg("NominalChargeCapacity"), design > 0
+                {
                     out["health"] = min(1, Double(full) / Double(design))
                 }
                 if let t = reg("Temperature") { out["temp"] = Double(t) / 100 }
@@ -753,9 +787,11 @@ enum Sensors {
             let there = (c.year ?? 0, c.month ?? 0, c.day ?? 0), mine = (here.year ?? 0, here.month ?? 0, here.day ?? 0)
             let day = there == mine ? 0 : there > mine ? 1 : -1
             let city = id.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? id
-            return ["id": id, "city": city, "time": clock.string(from: now), "abbr": tz.abbreviation(for: now) ?? "",
-                    "offset": tz.secondsFromGMT(for: now) - TimeZone.current.secondsFromGMT(for: now),
-                    "day": day, "hour": c.hour ?? 0]
+            return [
+                "id": id, "city": city, "time": clock.string(from: now), "abbr": tz.abbreviation(for: now) ?? "",
+                "offset": tz.secondsFromGMT(for: now) - TimeZone.current.secondsFromGMT(for: now),
+                "day": day, "hour": c.hour ?? 0,
+            ]
         }
     }
 
@@ -770,17 +806,20 @@ enum Sensors {
             return ["error": "Could not read Focus status"]
         }
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let groups = json["data"] as? [[String: Any]], !groups.isEmpty else { return ["error": "Could not read Focus status"] }
+            let groups = json["data"] as? [[String: Any]], !groups.isEmpty
+        else { return ["error": "Could not read Focus status"] }
         let lists = groups.compactMap { $0["storeAssertionRecords"] as? [[String: Any]] }
         guard lists.count == groups.count else { return ["error": "Unknown Focus status format"] }
         guard let rec = lists.lazy.flatMap({ $0 }).first else { return ["on": false] }
-        guard let mode = (rec["assertionDetails"] as? [String: Any])?["assertionDetailsModeIdentifier"] as? String, !mode.isEmpty
+        guard let mode = (rec["assertionDetails"] as? [String: Any])?["assertionDetailsModeIdentifier"] as? String,
+            !mode.isEmpty
         else { return ["error": "Unknown Focus mode"] }
         var out: [String: Any] = ["on": true, "mode": mode, "name": "Focus", "symbol": "moon.fill"]
         if let cfg = FileManager.default.contents(atPath: dir + "ModeConfigurations.json"),
-           let j = (try? JSONSerialization.jsonObject(with: cfg)) as? [String: Any],
-           let modes = (j["data"] as? [[String: Any]])?.first?["modeConfigurations"] as? [String: Any],
-           let m = (modes[mode] as? [String: Any])?["mode"] as? [String: Any] {
+            let j = (try? JSONSerialization.jsonObject(with: cfg)) as? [String: Any],
+            let modes = (j["data"] as? [[String: Any]])?.first?["modeConfigurations"] as? [String: Any],
+            let m = (modes[mode] as? [String: Any])?["mode"] as? [String: Any]
+        {
             out["name"] = m["name"] as? String ?? "Focus"
             out["symbol"] = m["symbolImageName"] as? String ?? "moon.fill"
         }

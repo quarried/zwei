@@ -20,8 +20,9 @@ struct OutlineDisclosure: View {
                         RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.08))
                     }
                 }
-                .glassEffect(hovered && !reduceTransparency ? .regular.interactive(!reduceMotion) : .identity,
-                             in: .rect(cornerRadius: 6))
+                .glassEffect(
+                    hovered && !reduceTransparency ? .regular.interactive(!reduceMotion) : .identity,
+                    in: .rect(cornerRadius: 6))
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)

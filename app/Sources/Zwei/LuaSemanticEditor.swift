@@ -21,15 +21,21 @@ private final class LuaSemanticWorker: @unchecked Sendable {
     private var library: LuaSemanticLibrary?
 
     private func snapshot(_ types: URL?, ticket: LuaAnalysisTicket) -> [URL: Stamp] {
-        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey, .isRegularFileKey]
-        guard let types, let files = FileManager.default.enumerator(at: types, includingPropertiesForKeys: Array(keys),
-                                                                   options: [.skipsHiddenFiles]) else { return [:] }
+        let keys: Set<URLResourceKey> = [
+            .contentModificationDateKey, .fileSizeKey, .fileResourceIdentifierKey, .isRegularFileKey,
+        ]
+        guard let types,
+            let files = FileManager.default.enumerator(
+                at: types, includingPropertiesForKeys: Array(keys),
+                options: [.skipsHiddenFiles])
+        else { return [:] }
         var result: [URL: Stamp] = [:]
         for case let file as URL in files where file.pathExtension == "lua" {
             if ticket.cancelled { break }
             guard let values = try? file.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
-            result[file] = Stamp(modified: values.contentModificationDate, size: values.fileSize,
-                                 identity: values.fileResourceIdentifier.map { String(describing: $0) })
+            result[file] = Stamp(
+                modified: values.contentModificationDate, size: values.fileSize,
+                identity: values.fileResourceIdentifier.map { String(describing: $0) })
         }
         return result
     }
@@ -39,7 +45,8 @@ private final class LuaSemanticWorker: @unchecked Sendable {
         let next = snapshot(types, ticket: ticket)
         guard !ticket.cancelled else { return nil }
         if library == nil || next != stamps {
-            let index = LuaSemanticLibrary(files: next.keys.sorted { $0.path < $1.path }, cancelled: { ticket.cancelled })
+            let index = LuaSemanticLibrary(
+                files: next.keys.sorted { $0.path < $1.path }, cancelled: { ticket.cancelled })
             guard !ticket.cancelled else { return nil }
             stamps = next
             library = index
@@ -96,8 +103,9 @@ class LuaSemanticTextView: NSTextView {
                 self.underline(result.issues)
                 self.analysisDidChange()
                 if let request = self.completionRequest,
-                   self.selectedRange() == NSRange(location: request.position, length: 0),
-                   self.window?.firstResponder === self {
+                    self.selectedRange() == NSRange(location: request.position, length: 0),
+                    self.window?.firstResponder === self
+                {
                     self.completionRequest = nil
                     self.showCompletions(nil, automatic: request.automatic)
                 }
@@ -145,14 +153,18 @@ class LuaSemanticTextView: NSTextView {
     override var rangeForUserCompletion: NSRange {
         let selection = selectedRange()
         let source = string as NSString
-        guard selection.length == 0, selection.location <= source.length else { return NSRange(location: NSNotFound, length: 0) }
+        guard selection.length == 0, selection.location <= source.length else {
+            return NSRange(location: NSNotFound, length: 0)
+        }
         var start = selection.location
         while start > 0, LuaLexer.name(source.character(at: start - 1)) { start -= 1 }
         return NSRange(location: start, length: selection.location - start)
     }
 
-    override func completions(forPartialWordRange range: NSRange,
-                              indexOfSelectedItem index: UnsafeMutablePointer<Int>) -> [String]? {
+    override func completions(
+        forPartialWordRange range: NSRange,
+        indexOfSelectedItem index: UnsafeMutablePointer<Int>
+    ) -> [String]? {
         index.pointee = -1
         return analysis?.completion(range: range, in: string as NSString)
     }
@@ -163,10 +175,15 @@ class LuaSemanticTextView: NSTextView {
         case .f8:
             nextIssue(backward: event.modifierFlags.contains(.shift))
         case .f1:
-            if let info = analysis?.symbol(at: selectedRange().location) { show(info) }
-            else { super.keyDown(with: event) }
+            if let info = analysis?.symbol(at: selectedRange().location) {
+                show(info)
+            } else {
+                super.keyDown(with: event)
+            }
         default:
-            if event.charactersIgnoringModifiers == " ", event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .control {
+            if event.charactersIgnoringModifiers == " ",
+                event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .control
+            {
                 complete(nil)
             } else {
                 super.keyDown(with: event)
@@ -186,7 +203,8 @@ class LuaSemanticTextView: NSTextView {
                 item.representedObject = NSValue(range: issue.range)
             }
             if analysis.issuesTruncated {
-                let remaining = issues.addItem(withTitle: "Additional diagnostics omitted", action: nil, keyEquivalent: "")
+                let remaining = issues.addItem(
+                    withTitle: "Additional diagnostics omitted", action: nil, keyEquivalent: "")
                 remaining.isEnabled = false
             }
             let item = NSMenuItem(title: "Lua Diagnostics (\(analysis.issues.count))", action: nil, keyEquivalent: "")
@@ -209,7 +227,8 @@ class LuaSemanticTextView: NSTextView {
 
     @objc private func goToIssue(_ sender: NSMenuItem) {
         guard let range = (sender.representedObject as? NSValue)?.rangeValue,
-              analysis?.issues.contains(where: { $0.range == range }) == true else { return }
+            analysis?.issues.contains(where: { $0.range == range }) == true
+        else { return }
         reveal(range)
     }
 
@@ -221,8 +240,10 @@ class LuaSemanticTextView: NSTextView {
     private func nextIssue(backward: Bool) {
         guard let issues = analysis?.issues, !issues.isEmpty else { return }
         let position = selectedRange().location
-        let issue = backward ? (issues.last { $0.range.location < position } ?? issues.last)
-                             : (issues.first { $0.range.location > position } ?? issues.first)
+        let issue =
+            backward
+            ? (issues.last { $0.range.location < position } ?? issues.last)
+            : (issues.first { $0.range.location > position } ?? issues.first)
         if let issue { reveal(issue.range) }
     }
 
@@ -261,7 +282,10 @@ class LuaSemanticTextView: NSTextView {
     private func underline(_ issues: [LuaIssue]) {
         guard let layout = layoutManager else { return }
         let length = (string as NSString).length
-        guard length > 0 else { hasUnderlines = false; return }
+        guard length > 0 else {
+            hasUnderlines = false
+            return
+        }
         if hasUnderlines {
             let full = NSRange(location: 0, length: length)
             layout.removeTemporaryAttribute(.underlineStyle, forCharacterRange: full)
@@ -271,10 +295,11 @@ class LuaSemanticTextView: NSTextView {
         for issue in issues {
             let start = min(issue.range.location, length - 1)
             let range = NSRange(location: start, length: min(max(1, issue.range.length), length - start))
-            layout.addTemporaryAttributes([
-                .underlineStyle: NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue,
-                .underlineColor: NSColor.systemRed,
-            ], forCharacterRange: range)
+            layout.addTemporaryAttributes(
+                [
+                    .underlineStyle: NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue,
+                    .underlineColor: NSColor.systemRed,
+                ], forCharacterRange: range)
         }
     }
 }

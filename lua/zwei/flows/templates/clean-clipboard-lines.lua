@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Clean Clipboard Lines", icon = "text.line.first.and.arrowtriangle.forward", summary = "Trims, deduplicates and sorts the clipboard lines" }
+local f = flow.new {
+  name = "Clean Clipboard Lines",
+  icon = "text.line.first.and.arrowtriangle.forward",
+  summary = "Trims, deduplicates and sorts the clipboard lines",
+}
 
 local start = f:command { "Clean Clipboard Lines" }
 local clip = f:clipboard {}

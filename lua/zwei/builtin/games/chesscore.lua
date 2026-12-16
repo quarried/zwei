@@ -14,30 +14,469 @@ M.P, M.N, M.B, M.R, M.Q, M.K = P, N, B, R, Q, K
 M.START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 local PST <const> = {
-  { 0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5,
-    0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0 },
-  { -50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30,
-    -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30,
-    -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50 },
-  { -20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10,
-    -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10,
-    -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20 },
-  { 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0 },
-  { -20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10,
-    -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10,
-    -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20 },
+  {
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    10,
+    10,
+    20,
+    30,
+    30,
+    20,
+    10,
+    10,
+    5,
+    5,
+    10,
+    25,
+    25,
+    10,
+    5,
+    5,
+    0,
+    0,
+    0,
+    20,
+    20,
+    0,
+    0,
+    0,
+    5,
+    -5,
+    -10,
+    0,
+    0,
+    -10,
+    -5,
+    5,
+    5,
+    10,
+    10,
+    -20,
+    -20,
+    10,
+    10,
+    5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  },
+  {
+    -50,
+    -40,
+    -30,
+    -30,
+    -30,
+    -30,
+    -40,
+    -50,
+    -40,
+    -20,
+    0,
+    0,
+    0,
+    0,
+    -20,
+    -40,
+    -30,
+    0,
+    10,
+    15,
+    15,
+    10,
+    0,
+    -30,
+    -30,
+    5,
+    15,
+    20,
+    20,
+    15,
+    5,
+    -30,
+    -30,
+    0,
+    15,
+    20,
+    20,
+    15,
+    0,
+    -30,
+    -30,
+    5,
+    10,
+    15,
+    15,
+    10,
+    5,
+    -30,
+    -40,
+    -20,
+    0,
+    5,
+    5,
+    0,
+    -20,
+    -40,
+    -50,
+    -40,
+    -30,
+    -30,
+    -30,
+    -30,
+    -40,
+    -50,
+  },
+  {
+    -20,
+    -10,
+    -10,
+    -10,
+    -10,
+    -10,
+    -10,
+    -20,
+    -10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -10,
+    -10,
+    0,
+    5,
+    10,
+    10,
+    5,
+    0,
+    -10,
+    -10,
+    5,
+    5,
+    10,
+    10,
+    5,
+    5,
+    -10,
+    -10,
+    0,
+    10,
+    10,
+    10,
+    10,
+    0,
+    -10,
+    -10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    -10,
+    -10,
+    5,
+    0,
+    0,
+    0,
+    0,
+    5,
+    -10,
+    -20,
+    -10,
+    -10,
+    -10,
+    -10,
+    -10,
+    -10,
+    -20,
+  },
+  {
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    5,
+    -5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5,
+    -5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5,
+    -5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5,
+    -5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5,
+    -5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -5,
+    0,
+    0,
+    0,
+    5,
+    5,
+    0,
+    0,
+    0,
+  },
+  {
+    -20,
+    -10,
+    -10,
+    -5,
+    -5,
+    -10,
+    -10,
+    -20,
+    -10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -10,
+    -10,
+    0,
+    5,
+    5,
+    5,
+    5,
+    0,
+    -10,
+    -5,
+    0,
+    5,
+    5,
+    5,
+    5,
+    0,
+    -5,
+    0,
+    0,
+    5,
+    5,
+    5,
+    5,
+    0,
+    -5,
+    -10,
+    5,
+    5,
+    5,
+    5,
+    5,
+    0,
+    -10,
+    -10,
+    0,
+    5,
+    0,
+    0,
+    0,
+    0,
+    -10,
+    -20,
+    -10,
+    -10,
+    -5,
+    -5,
+    -10,
+    -10,
+    -20,
+  },
 }
 local KMID <const> = {
-  -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30,
-  -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30,
-  -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10,
-  20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20 }
+  -30,
+  -40,
+  -40,
+  -50,
+  -50,
+  -40,
+  -40,
+  -30,
+  -30,
+  -40,
+  -40,
+  -50,
+  -50,
+  -40,
+  -40,
+  -30,
+  -30,
+  -40,
+  -40,
+  -50,
+  -50,
+  -40,
+  -40,
+  -30,
+  -30,
+  -40,
+  -40,
+  -50,
+  -50,
+  -40,
+  -40,
+  -30,
+  -20,
+  -30,
+  -30,
+  -40,
+  -40,
+  -30,
+  -30,
+  -20,
+  -10,
+  -20,
+  -20,
+  -20,
+  -20,
+  -20,
+  -20,
+  -10,
+  20,
+  20,
+  0,
+  0,
+  0,
+  0,
+  20,
+  20,
+  20,
+  30,
+  10,
+  0,
+  0,
+  10,
+  30,
+  20,
+}
 local KEND <const> = {
-  -50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30,
-  -30, -10, 20, 30, 30, 20, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30,
-  -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30,
-  -30, -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50 }
+  -50,
+  -40,
+  -30,
+  -20,
+  -20,
+  -30,
+  -40,
+  -50,
+  -30,
+  -20,
+  -10,
+  0,
+  0,
+  -10,
+  -20,
+  -30,
+  -30,
+  -10,
+  20,
+  30,
+  30,
+  20,
+  -10,
+  -30,
+  -30,
+  -10,
+  30,
+  40,
+  40,
+  30,
+  -10,
+  -30,
+  -30,
+  -10,
+  30,
+  40,
+  40,
+  30,
+  -10,
+  -30,
+  -30,
+  -10,
+  20,
+  30,
+  30,
+  20,
+  -10,
+  -30,
+  -30,
+  -30,
+  0,
+  0,
+  0,
+  0,
+  -30,
+  -30,
+  -50,
+  -30,
+  -30,
+  -30,
+  -30,
+  -30,
+  -30,
+  -50,
+}
 
 local function idx(sq, side)
   local r, c = sq >> 4, sq & 7
@@ -70,10 +509,16 @@ for r = 0, 7 do
 end
 local ZSIDE <const> = rnd()
 local ZC, ZEP = {}, {}
-for i = 0, 15 do ZC[i] = i == 0 and 0 or rnd() end
-for i = 0, 7 do ZEP[i] = rnd() end
+for i = 0, 15 do
+  ZC[i] = i == 0 and 0 or rnd()
+end
+for i = 0, 7 do
+  ZEP[i] = rnd()
+end
 local CRM = {}
-for i = 0, 127 do CRM[i] = 15 end
+for i = 0, 127 do
+  CRM[i] = 15
+end
 CRM[116], CRM[112], CRM[119], CRM[4], CRM[0], CRM[7] = 12, 13, 14, 3, 7, 11
 
 function M.sq(i) return ((i - 1) // 8) * 16 + (i - 1) % 8 end
@@ -211,13 +656,26 @@ local function gen(pos, out, caps)
   if not caps and pos.castle ~= 0 then
     local kf, cr = me == 1 and 116 or 4, pos.castle >> (me == 1 and 0 or 2)
     if b[kf] == K * me and not attacked(b, kf, -me) then
-      if cr & 1 ~= 0 and b[kf + 1] == 0 and b[kf + 2] == 0 and b[kf + 3] == R * me
-        and not attacked(b, kf + 1, -me) and not attacked(b, kf + 2, -me) then
+      if
+        cr & 1 ~= 0
+        and b[kf + 1] == 0
+        and b[kf + 2] == 0
+        and b[kf + 3] == R * me
+        and not attacked(b, kf + 1, -me)
+        and not attacked(b, kf + 2, -me)
+      then
         n = n + 1
         out[n] = kf | (kf + 2) << 7 | 2 << 17
       end
-      if cr & 2 ~= 0 and b[kf - 1] == 0 and b[kf - 2] == 0 and b[kf - 3] == 0 and b[kf - 4] == R * me
-        and not attacked(b, kf - 1, -me) and not attacked(b, kf - 2, -me) then
+      if
+        cr & 2 ~= 0
+        and b[kf - 1] == 0
+        and b[kf - 2] == 0
+        and b[kf - 3] == 0
+        and b[kf - 4] == R * me
+        and not attacked(b, kf - 1, -me)
+        and not attacked(b, kf - 2, -me)
+      then
         n = n + 1
         out[n] = kf | (kf - 2) << 7 | 2 << 17
       end
@@ -232,11 +690,32 @@ Pos.__index = Pos
 function M.load(fen)
   local place, side, castle, ep, half, full = fen:match("^(%S+)%s*(%S*)%s*(%S*)%s*(%S*)%s*(%S*)%s*(%S*)")
   local b = {}
-  for i = 0, 127 do b[i] = 0 end
-  local pos = setmetatable({ b = b, side = side == "b" and -1 or 1, castle = 0, ep = -1, half = tonumber(half) or 0,
-                             full = tonumber(full) or 1, king = { [1] = -1, [-1] = -1 }, sc = 0, ph = 0, sp = 0,
-                             hn = 0, hist = {}, sm = {}, scap = {}, scas = {}, sep = {}, shalf = {}, sfull = {},
-                             shash = {}, ssc = {}, sph = {} }, Pos)
+  for i = 0, 127 do
+    b[i] = 0
+  end
+  local pos = setmetatable({
+    b = b,
+    side = side == "b" and -1 or 1,
+    castle = 0,
+    ep = -1,
+    half = tonumber(half) or 0,
+    full = tonumber(full) or 1,
+    king = { [1] = -1, [-1] = -1 },
+    sc = 0,
+    ph = 0,
+    sp = 0,
+    hn = 0,
+    hist = {},
+    sm = {},
+    scap = {},
+    scas = {},
+    sep = {},
+    shalf = {},
+    sfull = {},
+    shash = {},
+    ssc = {},
+    sph = {},
+  }, Pos)
   local r, c = 0, 0
   for ch in (place or ""):gmatch(".") do
     if ch == "/" then
@@ -290,8 +769,15 @@ function Pos:fen()
   for i, ch in ipairs { "K", "Q", "k", "q" } do
     if self.castle & (1 << (i - 1)) ~= 0 then cs = cs .. ch end
   end
-  return string.format("%s %s %s %s %d %d", table.concat(rows, "/"), self.side == 1 and "w" or "b",
-                       cs == "" and "-" or cs, self.ep >= 0 and name(self.ep) or "-", self.half, self.full)
+  return string.format(
+    "%s %s %s %s %d %d",
+    table.concat(rows, "/"),
+    self.side == 1 and "w" or "b",
+    cs == "" and "-" or cs,
+    self.ep >= 0 and name(self.ep) or "-",
+    self.half,
+    self.full
+  )
 end
 
 function Pos:make(m)
@@ -301,7 +787,8 @@ function Pos:make(m)
   local sp = self.sp + 1
   self.sp = sp
   self.sm[sp], self.scap[sp], self.scas[sp], self.sep[sp] = m, cap, self.castle, self.ep
-  self.shalf[sp], self.sfull[sp], self.shash[sp], self.ssc[sp], self.sph[sp] = self.half, self.full, self.hash, self.sc, self.ph
+  self.shalf[sp], self.sfull[sp], self.shash[sp], self.ssc[sp], self.sph[sp] =
+    self.half, self.full, self.hash, self.sc, self.ph
   local hn = self.hn + 1
   self.hn, self.hist[hn] = hn, self.hash
   local h, sc, ph = self.hash ~ Z[(p + 6) * 128 + f], self.sc - PV[(p + 6) * 128 + f], self.ph
@@ -326,7 +813,9 @@ function Pos:make(m)
     sc = sc - PV[(cp + 6) * 128 + cs]
   elseif fl == 2 then
     local rf, rt = f - 4, f - 1
-    if t > f then rf, rt = f + 3, f + 1 end
+    if t > f then
+      rf, rt = f + 3, f + 1
+    end
     local rk = b[rf]
     b[rf], b[rt] = 0, rk
     h = h ~ Z[(rk + 6) * 128 + rf] ~ Z[(rk + 6) * 128 + rt]
@@ -363,7 +852,11 @@ function Pos:unmake()
   if fl == 1 then
     b[t + 16 * me] = -P * me
   elseif fl == 2 then
-    if t > f then b[f + 3], b[f + 1] = b[f + 1], 0 else b[f - 4], b[f - 1] = b[f - 1], 0 end
+    if t > f then
+      b[f + 3], b[f + 1] = b[f + 1], 0
+    else
+      b[f - 4], b[f - 1] = b[f - 1], 0
+    end
   end
   if p * me == K then self.king[me] = f end
   self.castle, self.ep, self.half, self.full = self.scas[sp], self.sep[sp], self.shalf[sp], self.sfull[sp]
@@ -531,7 +1024,9 @@ function Pos:think(o)
   local function pick(ms, ss, i, n)
     local bi, bs = i, ss[i]
     for j = i + 1, n do
-      if ss[j] > bs then bi, bs = j, ss[j] end
+      if ss[j] > bs then
+        bi, bs = j, ss[j]
+      end
     end
     ms[i], ms[bi] = ms[bi], ms[i]
     ss[i], ss[bi] = ss[bi], ss[i]
@@ -580,7 +1075,11 @@ function Pos:think(o)
       best = tm[slot]
       if ply > 0 and td[slot] >= depth then
         local s, fl = ts[slot], tf[slot]
-        if s > MATE - 500 then s = s - ply elseif s < -MATE + 500 then s = s + ply end
+        if s > MATE - 500 then
+          s = s - ply
+        elseif s < -MATE + 500 then
+          s = s + ply
+        end
         if fl == 0 or (fl == 1 and s >= beta) or (fl == 2 and s <= alpha) then return s end
       end
     end
@@ -622,7 +1121,9 @@ function Pos:think(o)
             alpha = s
             if alpha >= beta then
               if b[(m >> 7) & 127] == 0 and m >> 17 ~= 1 and (m >> 14) & 7 == 0 then
-                if k1[ply] ~= m then k1[ply], k2[ply] = m, k1[ply] end
+                if k1[ply] ~= m then
+                  k1[ply], k2[ply] = m, k1[ply]
+                end
                 local hk = (b[m & 127] + 6) * 128 + ((m >> 7) & 127)
                 hist[hk] = math.min(((hist[hk] or 0) + depth * depth), (1 << 21))
               end
@@ -634,7 +1135,11 @@ function Pos:think(o)
     end
     if legal == 0 then return check and -(MATE - ply) or 0 end
     local st = top
-    if st > MATE - 500 then st = st + ply elseif st < -MATE + 500 then st = st - ply end
+    if st > MATE - 500 then
+      st = st + ply
+    elseif st < -MATE + 500 then
+      st = st - ply
+    end
     tk[slot], td[slot], ts[slot], tm[slot] = self.hash, depth, st, best
     tf[slot] = top >= beta and 1 or top <= a0 and 2 or 0
     return top
@@ -647,7 +1152,9 @@ function Pos:think(o)
       self:make(m)
       local s = -search(d - 1, -INF, INF, 1) + math.random() * noise
       self:unmake()
-      if s > pick_s then pick_m, pick_s = m, s end
+      if s > pick_s then
+        pick_m, pick_s = m, s
+      end
     end
     return pick_m, { depth = d, nodes = nodes }
   end
@@ -668,7 +1175,9 @@ function Pos:think(o)
       end
       self:unmake()
       if stop then break end
-      if s > top then top, found = s, m end
+      if s > top then
+        top, found = s, m
+      end
       if s > alpha then alpha = s end
     end
     if found then

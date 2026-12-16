@@ -12,9 +12,7 @@ local function message(err)
   return ok and s or "Could not format a Lua error"
 end
 
-function M.traceback(err, level)
-  return debug.traceback(message(err), level or 2)
-end
+function M.traceback(err, level) return debug.traceback(message(err), level or 2) end
 
 local function reset_owner(owner, ...)
   N.owner(owner)
@@ -31,7 +29,9 @@ local function cancel_children(t)
   if t.children then
     local children = t.children
     t.children = nil
-    for child in pairs(children) do child:cancel() end
+    for child in pairs(children) do
+      child:cancel()
+    end
   end
 end
 
@@ -53,9 +53,13 @@ local function settle(t, ok, ...)
       with_owner(t, coroutine.close, t.co)
       t.owner = owner
       if trace then
-        if not t.act then N.report(t.owner, trace)
-        elseif t.starting then t.trace = trace
-        else M.fail(t.owner, t.err, trace) end
+        if not t.act then
+          N.report(t.owner, trace)
+        elseif t.starting then
+          t.trace = trace
+        else
+          M.fail(t.owner, t.err, trace)
+        end
       end
     end
   end
@@ -67,16 +71,16 @@ local function settle(t, ok, ...)
   M.notify(waiters)
 end
 
-local function step(t, ...)
-  settle(t, with_owner(t, coroutine.resume, t.co, ...))
-end
+local function step(t, ...) settle(t, with_owner(t, coroutine.resume, t.co, ...)) end
 
 local function launch(parent, act, fn, ...)
   if stopping or (parent and parent.cancelled) then
     return setmetatable({ finished = true, cancelled = true, err = "cancelled" }, Task)
   end
-  local t = setmetatable({ co = coroutine.create(fn), waiters = {}, owner = N.owner(), parent = parent,
-                           act = act, starting = act }, Task)
+  local t = setmetatable(
+    { co = coroutine.create(fn), waiters = {}, owner = N.owner(), parent = parent, act = act, starting = act },
+    Task
+  )
   if parent then
     parent.children = parent.children or {}
     parent.children[t] = true
@@ -108,7 +112,10 @@ end
 
 function M.act(fn, ...)
   local t = launch(nil, true, fn, ...)
-  if t.trace then M.fail(t.owner, t.err, t.trace) t.trace = nil end
+  if t.trace then
+    M.fail(t.owner, t.err, t.trace)
+    t.trace = nil
+  end
   return t
 end
 
@@ -117,10 +124,12 @@ function M.current()
   if not main then return tasks[co] end
 end
 
-local scope <const> = { __close = function(s)
-  if s.task then s.task.owner = s.previous end
-  N.owner(s.previous)
-end }
+local scope <const> = {
+  __close = function(s)
+    if s.task then s.task.owner = s.previous end
+    N.owner(s.previous)
+  end,
+}
 
 function M.bind(fn, owner)
   if type(fn) ~= "function" then return fn end
@@ -140,9 +149,7 @@ end
 function M.suspend(start)
   local co, main = coroutine.running()
   local t = not main and tasks[co]
-  if not t then
-    error("can't wait here: wrap the call in zwei.go(function() ... end)", 3)
-  end
+  if not t then error("can't wait here: wrap the call in zwei.go(function() ... end)", 3) end
   if t.cancelled then error("cancelled", 0) end
   local early, waiting, completed
   local abort = start(function(...)
@@ -180,7 +187,10 @@ function M.call(start, cb)
     callbacks[op], fn, abort = nil, nil, nil
     if resume then return resume(...) end
   end)
-  if not ok then op.cancel() error(stop, 0) end
+  if not ok then
+    op.cancel()
+    error(stop, 0)
+  end
   if fn and type(stop) == "function" then abort = stop end
   return op
 end
@@ -215,8 +225,12 @@ end
 
 function M.cancel_all()
   stopping = true
-  for op in pairs(callbacks) do pcall(op.cancel) end
-  for _, t in pairs(tasks) do t:cancel() end
+  for op in pairs(callbacks) do
+    pcall(op.cancel)
+  end
+  for _, t in pairs(tasks) do
+    t:cancel()
+  end
 end
 
 function M.subscribe(list, done)
@@ -224,7 +238,10 @@ function M.subscribe(list, done)
   return function()
     if list.closed then return end
     for i, w in ipairs(list) do
-      if w == done then table.remove(list, i) return end
+      if w == done then
+        table.remove(list, i)
+        return
+      end
     end
   end
 end
@@ -239,21 +256,19 @@ end
 
 function Task:join()
   assert(self ~= M.current(), "a task cannot join itself")
-  if not self.finished then
-    M.suspend(function(done) return M.subscribe(self.waiters, done) end)
-  end
+  if not self.finished then M.suspend(function(done) return M.subscribe(self.waiters, done) end) end
   if self.err then return nil, self.err end
   return table.unpack(self.result, 1, self.result.n)
 end
 
-local function as_task(v)
-  return getmetatable(v) == Task and v or M.child(v)
-end
+local function as_task(v) return getmetatable(v) == Task and v or M.child(v) end
 
 function M.all(list)
   local out, errs = {}, {}
   local ts = {}
-  for i, v in ipairs(list) do ts[i] = as_task(v) end
+  for i, v in ipairs(list) do
+    ts[i] = as_task(v)
+  end
   for i, t in ipairs(ts) do
     local v = t:join()
     out[i] = v
@@ -271,14 +286,27 @@ function M.race(list)
   end
   local winner = M.suspend(function(done)
     local drops = {}
-    local function detach() for _, drop in ipairs(drops) do drop() end end
+    local function detach()
+      for _, drop in ipairs(drops) do
+        drop()
+      end
+    end
     for i, t in ipairs(ts) do
-      if t.finished then detach() done(i) return end
-      drops[i] = M.subscribe(t.waiters, function() detach() done(i) end)
+      if t.finished then
+        detach()
+        done(i)
+        return
+      end
+      drops[i] = M.subscribe(t.waiters, function()
+        detach()
+        done(i)
+      end)
     end
     return detach
   end)
-  for _, t in ipairs(ts) do if t ~= ts[winner] then t:cancel() end end
+  for _, t in ipairs(ts) do
+    if t ~= ts[winner] then t:cancel() end
+  end
   return ts[winner]:join(), winner
 end
 
@@ -345,7 +373,9 @@ function M.query(fn, text, ctx)
   end)
   if not t.finished then
     running[key] = t
-    t.on_done = function() if running[key] == t then running[key] = nil end end
+    t.on_done = function()
+      if running[key] == t then running[key] = nil end
+    end
   end
 end
 

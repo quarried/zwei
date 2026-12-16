@@ -9,9 +9,7 @@ function M.publish(source, target)
   end
 end
 
-function M.new(dir)
-  return assert(zwei.fs._stage(dir))
-end
+function M.new(dir) return assert(zwei.fs._stage(dir)) end
 
 function M.create(target, write)
   local stage <close> = M.new(zwei.path.dir(target))

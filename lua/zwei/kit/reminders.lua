@@ -2,7 +2,8 @@ local u = require("zwei.kit").util
 
 local ID <const> = "com.apple.reminders"
 
-local ADD <const> = u.DATE .. [[
+local ADD <const> = u.DATE
+  .. [[
 on run argv
   tell application id "com.apple.reminders"
     if (item 2 of argv) is "" then
@@ -71,14 +72,23 @@ end
 local function reminder(r)
   local overdue = r.due and r.due < os.time()
   return {
-    id = r.id, title = r.title, subtitle = r.list .. (r.due and (" · " .. due(r)) or ""),
+    id = r.id,
+    title = r.title,
+    subtitle = r.list .. (r.due and (" · " .. due(r)) or ""),
     badge = overdue and "Overdue" or nil,
     icon = overdue and "symbol:exclamationmark.circle" or (r.flagged and "symbol:flag" or "symbol:circle"),
-    run = function() u.osa(SHOW, r.id) end, action = "Show",
+    run = function() u.osa(SHOW, r.id) end,
+    action = "Show",
     actions = {
-      { "Complete", key = "cmd+enter", icon = "symbol:checkmark.circle", run = function()
-        u.osa(COMPLETE, r.id) zwei.refresh()
-      end },
+      {
+        "Complete",
+        key = "cmd+enter",
+        icon = "symbol:checkmark.circle",
+        run = function()
+          u.osa(COMPLETE, r.id)
+          zwei.refresh()
+        end,
+      },
     },
   }
 end
@@ -96,13 +106,23 @@ local function list(name, date)
 end
 
 return {
-  name = "reminders", title = "Reminders", app = ID, summary = "Add, list and complete reminders",
+  name = "reminders",
+  title = "Reminders",
+  app = ID,
+  summary = "Add, list and complete reminders",
   actions = {
-    { "add", "New Reminder", returns = "reminder id",
-      params = { { "title", "string" }, { "list", "string", opt = true }, { "due", "date", opt = true, hint = "tomorrow 9am" },
-                 { "notes", "string", opt = true },
-                 { "priority", "enum", choices = { "none", "low", "medium", "high" }, default = "none" },
-                 { "allday", "bool", "Date Only", default = false } },
+    {
+      "add",
+      "New Reminder",
+      returns = "reminder id",
+      params = {
+        { "title", "string" },
+        { "list", "string", opt = true },
+        { "due", "date", opt = true, hint = "tomorrow 9am" },
+        { "notes", "string", opt = true },
+        { "priority", "enum", choices = { "none", "low", "medium", "high" }, default = "none" },
+        { "allday", "bool", "Date Only", default = false },
+      },
       run = function(p)
         if p.recurrence then
           if zwei.headless then error("Use the Zwei app for repeating reminders", 0) end
@@ -111,18 +131,55 @@ return {
           if not r or r.error then error(r and r.error or "Could not reach Reminders", 0) end
           return r.id
         end
-        return u.osa(ADD, p.title, p.list or "", u.asdate(p.due), p.notes or "", PRIORITY[p.priority], tostring(p.allday))
-      end },
-    { "complete", "Complete Reminder", params = { { "id", "string", "Reminder ID" } },
-      run = function(p) u.osa(COMPLETE, p.id) end },
-    { "show", "Show Reminder", params = { { "id", "string", "Reminder ID" } }, run = function(p) u.osa(SHOW, p.id) end },
+        return u.osa(
+          ADD,
+          p.title,
+          p.list or "",
+          u.asdate(p.due),
+          p.notes or "",
+          PRIORITY[p.priority],
+          tostring(p.allday)
+        )
+      end,
+    },
+    {
+      "complete",
+      "Complete Reminder",
+      params = { { "id", "string", "Reminder ID" } },
+      run = function(p) u.osa(COMPLETE, p.id) end,
+    },
+    {
+      "show",
+      "Show Reminder",
+      params = { { "id", "string", "Reminder ID" } },
+      run = function(p) u.osa(SHOW, p.id) end,
+    },
   },
   sources = {
-    { "reminders", "Incomplete", params = { { "list", "string", opt = true }, { "date", "date", opt = true } },
-      returns = "{title, id, list, due, flagged}", ttl = 20, run = function(p) return list(p.list, p.date) end, item = reminder },
-    { "today", "Due Today", returns = "{title, id, list, due, flagged}", ttl = 20,
-      run = function() return list(nil, os.time()) end, item = reminder },
-    { "lists", "Lists", returns = "{name, id}", ttl = 120, run = function() return u.jxa(LISTS) or {} end,
-      item = function(l) return { title = l.name, icon = "symbol:list.bullet" } end },
+    {
+      "reminders",
+      "Incomplete",
+      params = { { "list", "string", opt = true }, { "date", "date", opt = true } },
+      returns = "{title, id, list, due, flagged}",
+      ttl = 20,
+      run = function(p) return list(p.list, p.date) end,
+      item = reminder,
+    },
+    {
+      "today",
+      "Due Today",
+      returns = "{title, id, list, due, flagged}",
+      ttl = 20,
+      run = function() return list(nil, os.time()) end,
+      item = reminder,
+    },
+    {
+      "lists",
+      "Lists",
+      returns = "{name, id}",
+      ttl = 120,
+      run = function() return u.jxa(LISTS) or {} end,
+      item = function(l) return { title = l.name, icon = "symbol:list.bullet" } end,
+    },
   },
 }

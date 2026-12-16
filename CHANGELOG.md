@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 · Operation Health
+
+- Search keeps the best match for each result in one pass. The window switcher skips repeated app name checks.
+- Split workflow blocks and the macOS interface into smaller modules. Added formatting checks for Rust, Swift and Lua.
+
 ## 0.3.2
 
 - Review optional permissions on first launch or anytime from the launcher, menu bar or Settings.

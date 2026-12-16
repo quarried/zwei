@@ -66,9 +66,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     override init() {
         let theme = Theme.launcher
         let startupFrame = NSRect(x: 0, y: 0, width: theme.width, height: theme.headerHeight)
-        panel = LauncherPanel(contentRect: startupFrame,
-                              styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
-                              backing: .buffered, defer: true)
+        panel = LauncherPanel(
+            contentRect: startupFrame,
+            styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
+            backing: .buffered, defer: true)
         backdrop = Backdrop(frame: startupFrame, theme: Theme.launcher)
         super.init()
         Theme.launcherWindow = panel
@@ -142,7 +143,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             return true
         }
         answer.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(pickAnswer)))
-        for v in [header, divider, scroll, strip, answer, seam, preview, stage, footer, empty] as [NSView] { backdrop.content.addSubview(v) }
+        for v in [header, divider, scroll, strip, answer, seam, preview, stage, footer, empty] as [NSView] {
+            backdrop.content.addSubview(v)
+        }
         backdrop.registerForDraggedTypes([.fileURL, .string, .URL])
         backdrop.onDrop = { Drag.accept($0) }
         previewDrag = Drag.Handle(preview) { [weak self] point in
@@ -158,13 +161,18 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         table.addSubview(pill, positioned: .below, relativeTo: nil)
         frameTransition.onStep = { [weak self] in self?.place() }
         let ws = NSWorkspace.shared.notificationCenter
-        ws.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { _ in
+        ws.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main)
+        { _ in
             AppDelegate.shared?.configChanged("appearance")
         }
-        NotificationCenter.default.addObserver(forName: NSColor.systemColorsDidChangeNotification, object: nil, queue: .main) { _ in
+        NotificationCenter.default.addObserver(
+            forName: NSColor.systemColorsDidChangeNotification, object: nil, queue: .main
+        ) { _ in
             AppDelegate.shared?.configChanged("appearance")
         }
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             guard let self, self.visible else { return }
             if let s = self.screen, !NSScreen.screens.contains(s) { self.screen = Launcher.targetScreen() }
             self.layout(animated: false)
@@ -295,7 +303,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             Motion.fade(backdrop.content.layer, Motion.feel.fade, from: 0.65)
             return
         }
-        guard Motion.moves else { Motion.present(panel, nil, anchor: .zero); return }
+        guard Motion.moves else {
+            Motion.present(panel, nil, anchor: .zero)
+            return
+        }
         let target = panel.frame
         let d = Motion.feel.show
         seeding = seed
@@ -397,11 +408,15 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     func windowDidResignKey(_ notification: Notification) {
         guard visible, hideOnBlur, panel.attachedSheet == nil, !Drag.active, NSApp.modalWindow == nil else { return }
         let remaining = 0.2 - Date().timeIntervalSince(shownAt)
-        guard remaining > 0 else { hide(); return }
+        guard remaining > 0 else {
+            hide()
+            return
+        }
         let turn = presentation
         DispatchQueue.main.asyncAfter(deadline: .now() + remaining) { [weak self] in
             guard let self, turn == self.presentation, self.visible, self.hideOnBlur, !self.panel.isKeyWindow,
-                  self.panel.attachedSheet == nil, !Drag.active, NSApp.modalWindow == nil else { return }
+                self.panel.attachedSheet == nil, !Drag.active, NSApp.modalWindow == nil
+            else { return }
             self.hide()
         }
     }
@@ -431,22 +446,29 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             guard self.visible else { return }
             if !changed, self.actionNavigation != nil { return }
             self.typing = false
-            if self.header.field.stringValue.isEmpty && self.depth == 0 && !changed { self.expanded = self.expanded && (!self.rows.isEmpty || Theme.launcher.hasFavorites) }
+            if self.header.field.stringValue.isEmpty && self.depth == 0 && !changed {
+                self.expanded = self.expanded && (!self.rows.isEmpty || Theme.launcher.hasFavorites)
+            }
             if changed { self.syncView() } else { self.requery() }
         }
     }
 
-
     func requery(animated: Bool = true, viewPrepared: Bool = false) {
         let t0 = CACurrentMediaTime()
         defer {
-            if Trace.on { Trace.log(String(format: "requery %.2f ms (%d rows)", (CACurrentMediaTime() - t0) * 1000, rows.count)) }
+            if Trace.on {
+                Trace.log(String(format: "requery %.2f ms (%d rows)", (CACurrentMediaTime() - t0) * 1000, rows.count))
+            }
         }
         let visibleRows = Theme.launcher.maxResults
         let text = header.field.stringValue
-        let reply = actionNavigation?.reply(text: text)
-            ?? Core.dict("query", ["text": text, "view": max(viewGen, 0), "limit": visibleRows, "collapsed": collapsed])
-        if actionNavigation == nil, !viewPrepared, let incoming = reply["view"] as? [String: Any], incoming.int("depth") != depth {
+        let reply =
+            actionNavigation?.reply(text: text)
+            ?? Core.dict(
+                "query", ["text": text, "view": max(viewGen, 0), "limit": visibleRows, "collapsed": collapsed])
+        if actionNavigation == nil, !viewPrepared, let incoming = reply["view"] as? [String: Any],
+            incoming.int("depth") != depth
+        {
             prepareView(incoming)
             requery(animated: animated, viewPrepared: true)
             return
@@ -461,7 +483,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         }
         let nav: CGFloat = animated && visible && depth != oldDepth ? (depth > oldDepth ? 1 : -1) : 0
         let selectedID = selectedItem.map { items[$0].str("id") }
-        if oldViewGen != viewGen || lastText != text { explicitSelection = false; lostSelection = false }
+        if oldViewGen != viewGen || lastText != text {
+            explicitSelection = false
+            lostSelection = false
+        }
         let stickyID = explicitSelection ? selectedID : nil
         if header.field.stringValue != restoringParent?.text { restoringParent = nil }
         let restored = restoringParent
@@ -479,7 +504,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         if let restored {
             let selection = restored.selection(in: items)
             target = selection.index.map { selectableRows[$0] }
-            if selection.found { restoringParent = nil; explicitSelection = restored.index != nil }
+            if selection.found {
+                restoringParent = nil
+                explicitSelection = restored.index != nil
+            }
         } else if let stickyID, !stickyID.isEmpty {
             if let index = items.firstIndex(where: { $0.str("id") == stickyID }) {
                 target = selectableRows[index]
@@ -488,7 +516,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
                 lostSelection = true
             }
         } else if text.isEmpty, view.dict("data")["appearance"] != nil,
-                  let index = items.firstIndex(where: { $0.str("badge") == "✓" }) {
+            let index = items.firstIndex(where: { $0.str("badge") == "✓" })
+        {
             target = selectableRows[index]
         }
         let tr = CACurrentMediaTime()
@@ -501,7 +530,12 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         }
         lastText = text
         let td = CACurrentMediaTime()
-        if Trace.on { Trace.log(String(format: "  core %.2f  reload %.2f  detail %.2f  engine %@us", (tq - t0) * 1000, (tr - tq) * 1000, (td - tr) * 1000, "\(reply.int("took_us"))")) }
+        if Trace.on {
+            Trace.log(
+                String(
+                    format: "  core %.2f  reload %.2f  detail %.2f  engine %@us", (tq - t0) * 1000, (tr - tq) * 1000,
+                    (td - tr) * 1000, "\(reply.int("took_us"))"))
+        }
         if inApp { stage.show(view: view) } else { stage.clear() }
         layout(animated: animated && visible)
         if !metrics.bar, let restored, let target { restoreScroll(to: target, offset: restored.rowOffset) }
@@ -534,8 +568,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     private func parentView() -> ParentView {
         let index = selectedItem
         let offset = index.map { table.rect(ofRow: selectableRows[$0]).minY - table.visibleRect.minY } ?? 0
-        return ParentView(text: header.field.stringValue, expanded: expanded, id: index.map { items[$0].str("id") } ?? "",
-                          index: index, rowOffset: offset, caret: header.field.currentEditor()?.selectedRange)
+        return ParentView(
+            text: header.field.stringValue, expanded: expanded, id: index.map { items[$0].str("id") } ?? "",
+            index: index, rowOffset: offset, caret: header.field.currentEditor()?.selectedRange)
     }
 
     private func restore(_ parent: ParentView) {
@@ -545,7 +580,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         expanded = parent.expanded
     }
 
-    private func prepareView(_ info: [String: Any], text: String? = nil, fallback: String? = nil, parent: ParentView? = nil) {
+    private func prepareView(
+        _ info: [String: Any], text: String? = nil, fallback: String? = nil, parent: ParentView? = nil
+    ) {
         guard info.int("gen") != viewGen else {
             if let text { header.field.stringValue = text }
             return
@@ -583,18 +620,26 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     var selectedItem: Int? {
-        guard table.selectedRow >= 0, table.selectedRow < rows.count, case let .item(i) = rows[table.selectedRow] else { return nil }
+        guard table.selectedRow >= 0, table.selectedRow < rows.count, case let .item(i) = rows[table.selectedRow] else {
+            return nil
+        }
         return i
     }
 
     private func select(_ row: Int?, scroll: Bool = true, explicit: Bool = true) {
-        if explicit { explicitSelection = true; lostSelection = false }
+        if explicit {
+            explicitSelection = true
+            lostSelection = false
+        }
         let prev = table.selectedRow
         let origin = table.visibleRect.origin
         if let row {
             table.selectRowIndexes([row], byExtendingSelection: false)
-            if metrics.bar { table.scrollRowToVisible(row) }
-            else if scroll { table.scrollRowToVisible(row == 1 ? 0 : row) }
+            if metrics.bar {
+                table.scrollRowToVisible(row)
+            } else if scroll {
+                table.scrollRowToVisible(row == 1 ? 0 : row)
+            }
         } else {
             table.deselectAll(nil)
         }
@@ -618,7 +663,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             return
         }
         let width = scroll.frame.width - LauncherLayout.pillInset * 2
-        guard r >= 0, r < rows.count, width > 0 else { pill.move(to: nil, animated: false); return }
+        guard r >= 0, r < rows.count, width > 0 else {
+            pill.move(to: nil, animated: false)
+            return
+        }
         let f = table.rect(ofRow: r)
         pill.move(to: LauncherLayout.selectionFrame(in: f, width: scroll.frame.width), animated: animated)
     }
@@ -659,8 +707,16 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         actionKeys.removeAll(keepingCapacity: true)
         if actionNavigation != nil {
             let group = !(action?.list("children") ?? []).isEmpty
-            detail = ["actions": action == nil ? [] : [["name": group ? "Open Group" : "Run",
-                                                        "key": group ? "right" : "enter", "drill": group]]]
+            detail = [
+                "actions": action == nil
+                    ? []
+                    : [
+                        [
+                            "name": group ? "Open Group" : "Run",
+                            "key": group ? "right" : "enter", "drill": group,
+                        ]
+                    ]
+            ]
             footer.update(detail: detail, item: action, view: view)
             return
         }
@@ -682,7 +738,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let generation = gen
         let w = DispatchWorkItem { [weak self] in
             guard let self, self.visible, self.detailKey == key, !self.typing, self.selectedItem == index,
-                  self.gen == generation, self.actionNavigation == nil else { return }
+                self.gen == generation, self.actionNavigation == nil
+            else { return }
             self.previewWork = nil
             let tt = CACurrentMediaTime()
             defer { Trace.log(String(format: "preview %.2f ms", (CACurrentMediaTime() - tt) * 1000)) }
@@ -717,7 +774,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     private var hasEmptyAction: Bool {
-        !empty.isHidden && items.isEmpty && header.field.stringValue.isEmpty && !view.dict("data").dict("empty").str("action").isEmpty
+        !empty.isHidden && items.isEmpty && header.field.stringValue.isEmpty
+            && !view.dict("data").dict("empty").str("action").isEmpty
     }
 
     func activate(key: String = "", path: [Int] = []) {
@@ -798,7 +856,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     private var historyOffset = 0
 
     private func recall(_ delta: Int) -> Bool {
-        guard depth == 0, historyOffset > 0 || (delta > 0 && header.field.stringValue.isEmpty && !explicitSelection) else { return false }
+        guard depth == 0, historyOffset > 0 || (delta > 0 && header.field.stringValue.isEmpty && !explicitSelection)
+        else { return false }
         let offset = historyOffset + delta
         let text = offset == 0 ? "" : Core.dict("search.recall", ["offset": offset]).str("text")
         guard offset == 0 || !text.isEmpty else { return historyOffset > 0 }
@@ -840,24 +899,41 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             requery()
         }
         if inApp {
-            if chord == "escape" && !stage.wantsEscape { pop(); return true }
-            if chord == "left", !(panel.firstResponder is SegmentedNode), parents[depth - 1] != nil, atQueryEdge(e, end: false) {
+            if chord == "escape" && !stage.wantsEscape {
+                pop()
+                return true
+            }
+            if chord == "left", !(panel.firstResponder is SegmentedNode), parents[depth - 1] != nil,
+                atQueryEdge(e, end: false)
+            {
                 return stageBack(chord, e)
             }
-            if chord == "cmd+w" { hide(); return true }
-            if chord == "cmd+," { Settings.shared.show(page: nil); return true }
-            if header.field.currentEditor() != nil && view.dict("data").bool("input") && !chord.hasPrefix("cmd+") && !stage.isShortcut(chord, e) {
+            if chord == "cmd+w" {
+                hide()
+                return true
+            }
+            if chord == "cmd+," {
+                Settings.shared.show(page: nil)
+                return true
+            }
+            if header.field.currentEditor() != nil && view.dict("data").bool("input") && !chord.hasPrefix("cmd+")
+                && !stage.isShortcut(chord, e)
+            {
                 if ["up", "down", "enter", "tab"].contains(chord) { return stage.key(chord, e) }
                 return false
             }
             return stage.key(chord, e)
         }
-        let edits: [String: Selector] = ["cmd+a": #selector(NSText.selectAll(_:)), "cmd+c": #selector(NSText.copy(_:)),
-                                         "cmd+x": #selector(NSText.cut(_:)), "cmd+v": #selector(NSText.paste(_:)),
-                                         "cmd+z": #selector(EditActions.undo(_:)), "shift+cmd+z": #selector(EditActions.redo(_:))]
+        let edits: [String: Selector] = [
+            "cmd+a": #selector(NSText.selectAll(_:)), "cmd+c": #selector(NSText.copy(_:)),
+            "cmd+x": #selector(NSText.cut(_:)), "cmd+v": #selector(NSText.paste(_:)),
+            "cmd+z": #selector(EditActions.undo(_:)), "shift+cmd+z": #selector(EditActions.redo(_:)),
+        ]
         if let sel = edits[chord], panel.firstResponder is NSTextView {
-            if chord == "cmd+c", let editor = header.field.currentEditor(), editor.selectedRange.length == 0, selectedItem != nil,
-               hasAction(chord) {
+            if chord == "cmd+c", let editor = header.field.currentEditor(), editor.selectedRange.length == 0,
+                selectedItem != nil,
+                hasAction(chord)
+            {
                 activate(key: chord)
                 return true
             }
@@ -890,7 +966,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             guard depth > 0 || actionNavigation != nil else { return false }
             pop()
         case "tab":
-            if hasEmptyAction { empty.focusButton(); return true }
+            if hasEmptyAction {
+                empty.focusButton()
+                return true
+            }
             if hasAction("tab") { activate(key: "tab") } else { move(1) }
         case "shift+tab": move(-1)
         case "pagedown": move(pageSize, wraps: false)
@@ -904,16 +983,26 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             move(-1, wraps: false)
         case "right":
             guard atQueryEdge(e, end: true), selectedItem != nil else { return false }
-            if actionNavigation != nil { activate(key: "right") }
-            else if hasDrill() { activate(key: "drill") }
-            else { showActions() }
+            if actionNavigation != nil {
+                activate(key: "right")
+            } else if hasDrill() {
+                activate(key: "drill")
+            } else {
+                showActions()
+            }
         case "left":
             guard depth > 0, atQueryEdge(e, end: false) else { return false }
-            if actionNavigation != nil || parents[depth - 1] != nil { pop() }
-            else if hasAction(chord) { activate(key: chord) }
-            else { pop() }
+            if actionNavigation != nil || parents[depth - 1] != nil {
+                pop()
+            } else if hasAction(chord) {
+                activate(key: chord)
+            } else {
+                pop()
+            }
         case "escape":
-            if depth > 0 { pop() } else if !header.field.stringValue.isEmpty {
+            if depth > 0 {
+                pop()
+            } else if !header.field.stringValue.isEmpty {
                 header.field.stringValue = ""
                 historyOffset = 0
                 expanded = Theme.launcher.hasFavorites
@@ -921,7 +1010,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             } else if expanded {
                 expanded = false
                 requery()
-            } else { hide() }
+            } else {
+                hide()
+            }
         case "cmd+escape": restoreSearch("")
         case "ctrl+r" where depth == 0 && !hasAction(chord):
             Core.call("search.history")
@@ -935,7 +1026,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             guard header.field.stringValue.isEmpty, depth > 0 else { return false }
             pop()
         case "cmd+k":
-            guard actionNavigation != nil else { showActions(); return true }
+            guard actionNavigation != nil else {
+                showActions()
+                return true
+            }
             _ = closeActions()
             detailKey = ""
             requery(viewPrepared: true)
@@ -945,11 +1039,14 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
                 activate(key: chord)
             } else if let file = selectedItem.map({ items[$0] })?.str("icon"), file.hasPrefix("file:") {
                 Host.quicklook(String(file.dropFirst(5)))
-            } else { return false }
+            } else {
+                return false
+            }
         case "cmd+,": Settings.shared.show(page: nil)
         case "cmd+w": hide()
         default:
-            if Theme.launcher.keyNumbers, chord.hasPrefix("cmd+"), let n = Int(chord.dropFirst(4)), (1...9).contains(n) {
+            if Theme.launcher.keyNumbers, chord.hasPrefix("cmd+"), let n = Int(chord.dropFirst(4)), (1...9).contains(n)
+            {
                 guard n <= selectableRows.count else { return false }
                 select(selectableRows[n - 1])
                 activate()
@@ -967,8 +1064,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         if responder is NSTextView, responder !== queryEditor { return false }
         if responder is NSControl, !(responder is ButtonNode) { return false }
         if stage.key(chord, event) { return true }
-        guard responder == nil || responder === panel || responder === stage || responder === queryEditor
-                || responder is ButtonNode else { return false }
+        guard
+            responder == nil || responder === panel || responder === stage || responder === queryEditor
+                || responder is ButtonNode
+        else { return false }
         pop()
         return true
     }
@@ -983,9 +1082,12 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     private func atQueryEdge(_ event: NSEvent, end: Bool) -> Bool {
-        guard !event.isARepeat, event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else { return false }
+        guard !event.isARepeat, event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else {
+            return false
+        }
         guard let editor = header.field.currentEditor() as? NSTextView else { return true }
-        return editor.selectedRange.length == 0 && editor.selectedRange.location == (end ? editor.string.utf16.count : 0)
+        return editor.selectedRange.length == 0
+            && editor.selectedRange.location == (end ? editor.string.utf16.count : 0)
     }
 
     private func hasDrill() -> Bool {
@@ -1014,8 +1116,12 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         historyOffset = 0
         if depth == 0, header.field.stringValue.isEmpty { expanded = Theme.launcher.hasFavorites }
         if inApp {
-            Core.call("ui.event", ["app": view.dict("data").int("app"), "node": 0, "type": "query",
-                                   "text": header.field.stringValue])
+            Core.call(
+                "ui.event",
+                [
+                    "app": view.dict("data").int("app"), "node": 0, "type": "query",
+                    "text": header.field.stringValue,
+                ])
             stage.render()
             layout(animated: true)
             return
@@ -1038,9 +1144,12 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let snapshot = Core.dict("view.actions", ["index": index, "gen": gen])
         let id = snapshot.int("id")
         let result = result(at: index)
-        return Menus.build(snapshot.list("actions"), close: {
-            Core.call("view.actions.close", ["id": id])
-        }) { [weak self] path in
+        return Menus.build(
+            snapshot.list("actions"),
+            close: {
+                Core.call("view.actions.close", ["id": id])
+            }
+        ) { [weak self] path in
             guard let self, self.selectedItem == index, self.pointerResult(at: row) == result else {
                 Toast.show("Results changed. Reopen Actions.", kind: "warn")
                 return
@@ -1053,12 +1162,20 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
 
     func showActions() {
         guard let i = selectedItem else { return }
-        if actionNavigation != nil { activate(key: "right"); return }
+        if actionNavigation != nil {
+            activate(key: "right")
+            return
+        }
         let snapshot = Core.dict("view.actions", ["index": i, "gen": gen])
-        guard !snapshot.list("actions").isEmpty else { Toast.show("No actions available", kind: "warn"); return }
+        guard !snapshot.list("actions").isEmpty else {
+            Toast.show("No actions available", kind: "warn")
+            return
+        }
         let id = snapshot.int("id")
-        let page = ActionPage(title: items[i].str("title"), items: snapshot.list("actions"), path: [], parent: parentView())
-        actionNavigation = ActionNavigation(id: id, view: view, generation: Core.dict("view.info").int("gen"), pages: [page])
+        let page = ActionPage(
+            title: items[i].str("title"), items: snapshot.list("actions"), path: [], parent: parentView())
+        actionNavigation = ActionNavigation(
+            id: id, view: view, generation: Core.dict("view.info").int("gen"), pages: [page])
         openActionPage()
     }
 
@@ -1092,9 +1209,13 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let children = item.list("children")
         if groupsOnly, children.isEmpty { return }
         let disabled = item.str("disabled")
-        if !disabled.isEmpty { Toast.show(disabled, kind: "warn"); return }
+        if !disabled.isEmpty {
+            Toast.show(disabled, kind: "warn")
+            return
+        }
         if !children.isEmpty {
-            navigation.pages.append(ActionPage(title: item.str("title"), items: children, path: path, parent: parentView()))
+            navigation.pages.append(
+                ActionPage(title: item.str("title"), items: children, path: path, parent: parentView()))
             actionNavigation = navigation
             openActionPage()
             return
@@ -1140,8 +1261,11 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             v.identifier = id
             v.breadcrumb = breadcrumbs[i]
             v.item = items[i]
-            if rows.indices.contains(row + 1), case .item = rows[row + 1] { v.hasNextResult = true }
-            else { v.hasNextResult = false }
+            if rows.indices.contains(row + 1), case .item = rows[row + 1] {
+                v.hasNextResult = true
+            } else {
+                v.hasNextResult = false
+            }
             v.onPress = accessiblePick(for: i)
             v.numberHint = showNumberHints && i < 9 ? i + 1 : nil
             return v
@@ -1152,8 +1276,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let target = result(at: index)
         return { [weak self] in
             guard let self, self.selectableRows.indices.contains(index),
-                  self.pointerResult(at: self.selectableRows[index]) == target,
-                  self.items[index].str("disabled").isEmpty || self.items[index].bool("fixable") else { return false }
+                self.pointerResult(at: self.selectableRows[index]) == target,
+                self.items[index].str("disabled").isEmpty || self.items[index].bool("fixable")
+            else { return false }
             self.select(self.selectableRows[index])
             self.activate()
             return true
@@ -1161,7 +1286,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
-        if let e = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp, .rightMouseDown].contains(e.type) { scheduleDetail() }
+        if let e = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp, .rightMouseDown].contains(e.type) {
+            scheduleDetail()
+        }
     }
 
     private func setChoice(_ next: AppearanceChoice?) {
@@ -1250,14 +1377,17 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         var width = LauncherLayout.panelWidth(t, split: false)
         var bodyH: CGFloat = 0
         let showEmpty = !app && !bar && !line && rows.isEmpty && (!header.field.stringValue.isEmpty || depth > 0)
-        let showPreview = !bar && !line && !app && !rows.isEmpty && effectivePreview != "never" && !preview.isHidden
+        let showPreview =
+            !bar && !line && !app && !rows.isEmpty && effectivePreview != "never" && !preview.isHidden
             && (!wings || wing * 2 >= 600)
         let stageSize = app ? stage.preferredSize(view: view) : .zero
         if app {
             width = max(stageSize.width + 24, 360)
             bodyH = stageSize.height + 24
         } else if !bar, !line, let lastRow = selectableRows.prefix(t.maxRows).last {
-            bodyH = rows.prefix(lastRow + 1).reduce(t.listInset * 2) { $0 + (isSection($1) ? t.sectionHeight : t.rowHeight) }
+            bodyH = rows.prefix(lastRow + 1).reduce(t.listInset * 2) {
+                $0 + (isSection($1) ? t.sectionHeight : t.rowHeight)
+            }
         } else if showEmpty {
             fillEmpty()
             bodyH = empty.preferredHeight
@@ -1266,7 +1396,9 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             width = LauncherLayout.panelWidth(t, split: true)
             bodyH = max(bodyH, LauncherLayout.minimumPreviewHeight)
         }
-        let footerH = !bar && !line && !app && t.footer && (!rows.isEmpty || (showEmpty && t.problems && footer.problems > 0)) ? t.footerHeight : 0
+        let footerH =
+            !bar && !line && !app && t.footer && (!rows.isEmpty || (showEmpty && t.problems && footer.problems > 0))
+            ? t.footerHeight : 0
         let lead = mode == "island" || wings ? band : 0
         let height = lead + headerH + bodyH + footerH + (bodyH > 0 && !wings ? 1 : 0)
         let inset = bar ? 0 : t.listInset
@@ -1278,17 +1410,24 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let hasScroller = !bar && t.scrollbar != "hidden"
         if scroll.hasVerticalScroller != hasScroller { scroll.hasVerticalScroller = hasScroller }
 
-        var m = Metrics(header: headerH, footer: footerH, split: showPreview, app: app, body: bodyH > 0, depth: depth,
-                        stage: stageSize.width, bar: bar)
+        var m = Metrics(
+            header: headerH, footer: footerH, split: showPreview, app: app, body: bodyH > 0, depth: depth,
+            stage: stageSize.width, bar: bar)
         let frame: NSRect
         if let e = edge {
             let s = mode == "menubar" ? 0 : e.shoulder
             let gap = e.notch?.width ?? 0
-            let inner = mode == "menubar" ? e.frame.width : wings ? 2 * wing + gap
-                : min(max(width, gap + 2 * e.housing + 120), e.frame.width - 2 * s - 24)
+            let inner =
+                mode == "menubar"
+                ? e.frame.width
+                : wings
+                    ? 2 * wing + gap
+                    : min(max(width, gap + 2 * e.housing + 120), e.frame.width - 2 * s - 24)
             let w = e.px(inner + 2 * s)
             let h = mode == "menubar" ? band : e.px(min(height, e.frame.height * 0.85))
-            let x = mode == "menubar" ? e.frame.minX
+            let x =
+                mode == "menubar"
+                ? e.frame.minX
                 : e.notch.map { wings ? $0.minX - wing - s : e.px($0.midX - w / 2) } ?? e.px(e.frame.midX - w / 2)
             frame = NSRect(x: x, y: e.frame.maxY - h, width: w, height: h)
             m.mode = mode
@@ -1308,7 +1447,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             var midX = area.midX
             var topY = area.maxY - area.height * t.top
             if t.position == "center" {
-                let full = bar || app ? height : headerH + 1 + t.listInset * 2 + CGFloat(t.maxRows) * t.rowHeight + (t.footer ? t.footerHeight : 0)
+                let full =
+                    bar || app
+                    ? height
+                    : headerH + 1 + t.listInset * 2 + CGFloat(t.maxRows) * t.rowHeight + (t.footer ? t.footerHeight : 0)
                 topY = area.midY + max(height, full) / 2
             }
             if t.position == "mouse", let p = anchor {
@@ -1316,7 +1458,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
                 topY = max(area.minY + headerH + 20, min(area.maxY - 20, p.y + headerH / 2))
             }
             let margin: CGFloat = docked ? 0 : 20
-            let minHeight = min(height, app ? height : headerH + t.listInset * 2 + t.sectionHeight + t.rowHeight * 3 + footerH)
+            let minHeight = min(
+                height, app ? height : headerH + t.listInset * 2 + t.sectionHeight + t.rowHeight * 3 + footerH)
             let top = min(area.maxY, max(topY, area.minY + margin + minHeight)).rounded()
             let h = min(height, max(headerH, top - area.minY - (docked ? 0 : 20))).rounded()
             frame = NSRect(x: (midX - width / 2).rounded(), y: top - h, width: width.rounded(), height: h)
@@ -1345,15 +1488,21 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let q = header.field.stringValue
         let e = view.dict("data").dict("empty")
         if !q.isEmpty {
-            empty.set(icon: "magnifyingglass", title: "No Results",
-                      subtitle: depth > 0 ? "Try a shorter search or press Esc to go back." : "Try a shorter search or press Esc to clear it.", compact: true)
+            empty.set(
+                icon: "magnifyingglass", title: "No Results",
+                subtitle: depth > 0
+                    ? "Try a shorter search or press Esc to go back."
+                    : "Try a shorter search or press Esc to clear it.", compact: true)
         } else {
-            empty.set(icon: e.str("icon"), title: e.str("title").isEmpty ? "No Items" : e.str("title"), subtitle: e.str("subtitle"), action: e.str("action"))
+            empty.set(
+                icon: e.str("icon"), title: e.str("title").isEmpty ? "No Items" : e.str("title"),
+                subtitle: e.str("subtitle"), action: e.str("action"))
         }
     }
 
     struct Metrics {
-        var header: CGFloat = 58, footer: CGFloat = 0, split = false, app = false, body = false, depth = 0, stage: CGFloat = 0, bar = false
+        var header: CGFloat = 58, footer: CGFloat = 0, split = false, app = false, body = false, depth = 0,
+            stage: CGFloat = 0, bar = false
         var mode = "", band: CGFloat = 0, shoulder: CGFloat = 0, housing: CGFloat = 0, radius: CGFloat = 0
         var wing: CGFloat = 0, gap: CGFloat = 0, gapX: CGFloat = 0, width: CGFloat = 0, scale: CGFloat = 1
     }
@@ -1370,9 +1519,11 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             let hasResults = !items.isEmpty
             let left = m.gap > 0 ? m.gapX - 8 : b.width
             let text = header.field.stringValue as NSString
-            let need = ceil(text.size(withAttributes: [.font: header.field.font ?? t.font(t.querySize)]).width)
+            let need =
+                ceil(text.size(withAttributes: [.font: header.field.font ?? t.font(t.querySize)]).width)
                 + t.padding * 2 + (t.icons ? t.iconSize + UI.Space.m : 0) + UI.Space.s
-            let queryWidth = hasResults ? min(max(LauncherLayout.barQueryWidth(left), need), (left * 0.6).rounded(), left) : left
+            let queryWidth =
+                hasResults ? min(max(LauncherLayout.barQueryWidth(left), need), (left * 0.6).rounded(), left) : left
             header.problems = t.problems ? footer.problems : 0
             header.frame = NSRect(x: 0, y: 0, width: queryWidth, height: b.height)
             divider.frame = NSRect(x: queryWidth, y: 0, width: 1, height: b.height)
@@ -1381,7 +1532,8 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
             empty.isHidden = true
             scroll.frame = .zero
             scroll.isHidden = true
-            strip.frame = hasResults ? NSRect(x: queryWidth, y: 0, width: b.width - queryWidth, height: b.height) : .zero
+            strip.frame =
+                hasResults ? NSRect(x: queryWidth, y: 0, width: b.width - queryWidth, height: b.height) : .zero
             strip.notch = m.gap > 0 ? (m.gapX - queryWidth - 4)...(m.gapX + m.gap - queryWidth + 4) : nil
             pin(animated: false)
             return
@@ -1411,12 +1563,20 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let body = NSRect(x: a.minX, y: a.minY + m.footer, width: a.width, height: max(0, available - m.footer))
         let list = LauncherLayout.listFrame(in: body, theme: t, split: m.split)
         scroll.frame = list
-        preview.frame = NSRect(x: t.previewLeft ? body.minX : list.maxX, y: body.minY,
-                               width: body.width - list.width, height: body.height)
+        preview.frame = NSRect(
+            x: t.previewLeft ? body.minX : list.maxX, y: body.minY,
+            width: body.width - list.width, height: body.height)
         let sw = max(0, min(body.width - 24, m.stage))
-        stage.frame = m.app ? NSRect(x: body.minX + ((body.width - sw) / 2).rounded(), y: body.minY + 12, width: sw, height: max(0, body.height - 24)) : body
+        stage.frame =
+            m.app
+            ? NSRect(
+                x: body.minX + ((body.width - sw) / 2).rounded(), y: body.minY + 12, width: sw,
+                height: max(0, body.height - 24)) : body
         empty.frame = NSRect(x: scroll.frame.minX, y: body.minY, width: scroll.frame.width, height: body.height)
-        if table.selectedRow >= 0, pill.alphaValue == 0 || pill.frame.width != list.width - LauncherLayout.pillInset * 2 { pin(animated: false) }
+        if table.selectedRow >= 0, pill.alphaValue == 0 || pill.frame.width != list.width - LauncherLayout.pillInset * 2
+        {
+            pin(animated: false)
+        }
         if Trace.on, !tracedSelection, pill.alphaValue > 0 {
             tracedSelection = true
             traceGeometry("first selection")
@@ -1424,15 +1584,20 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     private func outline(_ b: NSRect, _ m: Metrics) {
-        guard !m.mode.isEmpty else { backdrop.outline(nil); return }
+        guard !m.mode.isEmpty else {
+            backdrop.outline(nil)
+            return
+        }
         var p: CGFloat = 1
         if let s = seeding, m.width > s.width { p = max(0, min(1, (b.width - s.width) / (m.width - s.width))) }
         let px = { (v: CGFloat) in (v * m.scale).rounded() / m.scale }
         let r = px(m.housing + (m.radius - m.housing) * p), s = px(m.shoulder * p)
         if m.mode == "island" {
             let x0 = edge?.notch.map { $0.minX - panel.frame.minX } ?? 0
-            backdrop.outline(TopShape.island(b.size, column: x0, m.gap, band: m.band, fillet: px(m.housing * p),
-                                             shoulder: s, radius: r), band: m.band)
+            backdrop.outline(
+                TopShape.island(
+                    b.size, column: x0, m.gap, band: m.band, fillet: px(m.housing * p),
+                    shoulder: s, radius: r), band: m.band)
         } else {
             backdrop.outline(TopShape.path(b.size, shoulder: s, radius: r), band: m.band)
         }
@@ -1474,9 +1639,13 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
         let outer = backdrop.layer
         let glass = backdrop.subviews.lazy.compactMap { $0 as? NSGlassEffectView }.first
         let row = pill.alphaValue > 0 ? pill.layer?.cornerRadius : nil
-        let overlay = glass?.contentView?.layer?.backgroundColor?.alpha ?? backdrop.content.layer?.backgroundColor?.alpha ?? 0
-        let appearance = "\(backdrop.effectiveAppearance.name.rawValue)/\(backdrop.content.effectiveAppearance.name.rawValue)"
-        Trace.log("launcher geometry \(phase) height=\(backdrop.bounds.height) outer=\(outer?.cornerRadius ?? -1) glass=\(glass?.cornerRadius ?? -1) clip=\(outer?.masksToBounds ?? false) row=\(row ?? -1) requested=\(Theme.launcher.radius)/\(Theme.launcher.selectionRadius) alpha=\(panel.alphaValue) overlay=\(overlay) appearance=\(appearance)")
+        let overlay =
+            glass?.contentView?.layer?.backgroundColor?.alpha ?? backdrop.content.layer?.backgroundColor?.alpha ?? 0
+        let appearance =
+            "\(backdrop.effectiveAppearance.name.rawValue)/\(backdrop.content.effectiveAppearance.name.rawValue)"
+        Trace.log(
+            "launcher geometry \(phase) height=\(backdrop.bounds.height) outer=\(outer?.cornerRadius ?? -1) glass=\(glass?.cornerRadius ?? -1) clip=\(outer?.masksToBounds ?? false) row=\(row ?? -1) requested=\(Theme.launcher.radius)/\(Theme.launcher.selectionRadius) alpha=\(panel.alphaValue) overlay=\(overlay) appearance=\(appearance)"
+        )
     }
 
     struct PointerResult: Equatable {
@@ -1495,8 +1664,10 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     }
 
     private func result(at index: Int) -> PointerResult {
-        PointerResult(id: items[index].str("id"), presentation: presentation, index: index, view: viewGen, query: header.field.stringValue,
-                             actions: actionNavigation?.id, path: actionNavigation?.pages.last?.path)
+        PointerResult(
+            id: items[index].str("id"), presentation: presentation, index: index, view: viewGen,
+            query: header.field.stringValue,
+            actions: actionNavigation?.id, path: actionNavigation?.pages.last?.path)
     }
 
     func pressResult(at row: Int) -> PointerResult? {
@@ -1515,20 +1686,24 @@ final class Launcher: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTa
     func dragWriters(for result: PointerResult) -> [NSPasteboardWriting] {
         let index = result.index
         guard actionNavigation == nil, selectableRows.indices.contains(index),
-              pointerResult(at: selectableRows[index]) == result,
-              items[index].bool("drag"), items[index].str("disabled").isEmpty else { return [] }
+            pointerResult(at: selectableRows[index]) == result,
+            items[index].bool("drag"), items[index].str("disabled").isEmpty
+        else { return [] }
         let payload = Core.dict("detail", ["index": index, "gen": gen, "preview": false]).dict("drag")
         return Drag.writers(payload)
     }
 
     func hover(_ row: Int) {
-        guard Theme.launcher.hoverSelect, row >= 0, row < rows.count, row != table.selectedRow, case .item = rows[row] else { return }
+        guard Theme.launcher.hoverSelect, row >= 0, row < rows.count, row != table.selectedRow, case .item = rows[row]
+        else { return }
         restoringParent = nil
         glide = Theme.launcher.glide && Motion.on
         select(row, scroll: false)
     }
 
-    private var showsSections: Bool { Theme.launcher.sections && (!Theme.launcher.singleLine || actionNavigation != nil) }
+    private var showsSections: Bool {
+        Theme.launcher.sections && (!Theme.launcher.singleLine || actionNavigation != nil)
+    }
     private var renderedSections = true
     private var renderedPaths = "automatic"
 

@@ -17,27 +17,42 @@ local function folder()
   return first and first.path
 end
 
-local function reveal(path)
-  u.need(zwei.open(path), "Could not open this OneDrive folder")
-end
+local function reveal(path) u.need(zwei.open(path), "Could not open this OneDrive folder") end
 
 return {
-  name = "onedrive", title = "OneDrive", app = ID, url = "https://www.microsoft.com/microsoft-365/onedrive/download",
+  name = "onedrive",
+  title = "OneDrive",
+  app = ID,
+  url = "https://www.microsoft.com/microsoft-365/onedrive/download",
   summary = "Find and reveal the OneDrive folder",
   actions = {
     { "open", "Open OneDrive", run = function() u.open(ID) end },
     { "folder", "Folder Path", returns = "path of the OneDrive folder or nil", run = folder },
-    { "reveal", "Show Folder", run = function()
-      local all = folders()
-      if not all[1] then error("No OneDrive folder in ~/Library/CloudStorage", 0) end
-      if all[2] and not zwei.headless then
-        local selected = zwei.pick(all, { title = "Show OneDrive Folder" })
-        if selected then reveal(selected.path) end
-      else reveal(all[1].path) end
-    end },
+    {
+      "reveal",
+      "Show Folder",
+      run = function()
+        local all = folders()
+        if not all[1] then error("No OneDrive folder in ~/Library/CloudStorage", 0) end
+        if all[2] and not zwei.headless then
+          local selected = zwei.pick(all, { title = "Show OneDrive Folder" })
+          if selected then reveal(selected.path) end
+        else
+          reveal(all[1].path)
+        end
+      end,
+    },
   },
   sources = {
-    { "folders", "Synced Folders", returns = "{title, path}", ttl = 300, run = folders,
-      item = function(f) return { title = f.title, file = f.path, icon = "symbol:cloud", run = function() reveal(f.path) end } end },
+    {
+      "folders",
+      "Synced Folders",
+      returns = "{title, path}",
+      ttl = 300,
+      run = folders,
+      item = function(f)
+        return { title = f.title, file = f.path, icon = "symbol:cloud", run = function() reveal(f.path) end }
+      end,
+    },
   },
 }

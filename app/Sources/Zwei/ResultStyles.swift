@@ -9,9 +9,13 @@ struct AppearanceChoice: Equatable {
         key = picker.str("key")
         guard key.hasPrefix("appearance.") || key == "launcher.preview", let item else { return nil }
         let name = item.str("title")
-        if let v = picker.dict("values")[name] as? AnyHashable { value = v }
-        else if picker.bool("color"), name.hasPrefix("#") { value = name }
-        else { return nil }
+        if let v = picker.dict("values")[name] as? AnyHashable {
+            value = v
+        } else if picker.bool("color"), name.hasPrefix("#") {
+            value = name
+        } else {
+            return nil
+        }
     }
 }
 
@@ -24,14 +28,17 @@ enum FileBreadcrumbs {
         for (i, item) in items.enumerated() {
             let icon = item.str("icon")
             guard icon.hasPrefix("file:/") || icon.hasPrefix("folder:/"),
-                  let slash = icon.lastIndex(of: "/"), icon[icon.index(after: slash)...] == item.str("title") else { continue }
+                let slash = icon.lastIndex(of: "/"), icon[icon.index(after: slash)...] == item.str("title")
+            else { continue }
             let parent = icon[..<slash].dropFirst(icon.hasPrefix("file:") ? 5 : 7)
             groups[item.str("title").lowercased(), default: []].append((i, parent))
         }
         var result: [Int: String] = [:]
         for matching in groups.values where mode == "always" || matching.count > 1 {
             let paths = Dictionary(grouping: matching, by: { $0.1 }).map { parent, rows -> ([Int], [Substring]) in
-                let short = parent == home ? "~" : parent.hasPrefix(home + "/") ? "~" + parent.dropFirst(home.count) : String(parent)
+                let short =
+                    parent == home
+                    ? "~" : parent.hasPrefix(home + "/") ? "~" + parent.dropFirst(home.count) : String(parent)
                 let parts = short.split(separator: "/").reversed()
                 return (rows.map { $0.0 }, parts.isEmpty ? ["/"] : Array(parts))
             }.sorted { $0.1.lexicographicallyPrecedes($1.1) }

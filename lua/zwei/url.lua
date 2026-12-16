@@ -5,14 +5,18 @@ function M.encode(s)
   return (tostring(s):gsub("[^%w%-_.~]", function(c) return string.format("%%%02X", c:byte()) end))
 end
 
-local function pct(s) return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
+local function pct(s)
+  return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
 
 function M.decode(s) return pct((s:gsub("%+", " "))) end
 M.unescape = pct
 
 function M.build(base, query)
   local parts = {}
-  for k, v in pairs(query or {}) do parts[#parts + 1] = M.encode(k) .. "=" .. M.encode(v) end
+  for k, v in pairs(query or {}) do
+    parts[#parts + 1] = M.encode(k) .. "=" .. M.encode(v)
+  end
   table.sort(parts)
   if #parts == 0 then return base end
   local body, fragment = base:match("^([^#]*)(.*)$")
@@ -22,9 +26,7 @@ function M.build(base, query)
   return body .. sep .. table.concat(parts, "&") .. fragment
 end
 
-function M.file(path)
-  return "file://" .. zwei.path.expand(path):gsub("[^/]+", M.encode)
-end
+function M.file(path) return "file://" .. zwei.path.expand(path):gsub("[^/]+", M.encode) end
 
 function M.parse(s)
   local scheme, rest = s:match("^([%a][%w+.-]*):/?/?(.*)$")
@@ -34,15 +36,28 @@ function M.parse(s)
   local host, path = body:match("^([^/]*)(.*)$")
   host, path = pct(host), pct(path)
   local query = {}
-  for k, v in q:gmatch("([^&=]+)=?([^&]*)") do query[M.decode(k)] = M.decode(v) end
-  return { scheme = scheme, host = host, path = path, query = query,
-           fragment = fragment ~= "" and pct(fragment:sub(2)) or nil }
+  for k, v in q:gmatch("([^&=]+)=?([^&]*)") do
+    query[M.decode(k)] = M.decode(v)
+  end
+  return {
+    scheme = scheme,
+    host = host,
+    path = path,
+    query = query,
+    fragment = fragment ~= "" and pct(fragment:sub(2)) or nil,
+  }
 end
 
 local FILES <const> = {}
-for e in ("py rs md sh js ts jsx tsx lua json txt pdf png jpg jpeg gif svg zip gz tar swift go c h cc cpp hpp rb pl php "
+for e in
+  (
+    "py rs md sh js ts jsx tsx lua json txt pdf png jpg jpeg gif svg zip gz tar swift go c h cc cpp hpp rb pl php "
     .. "java kt toml yml yaml csv tsv html htm css scss log xml plist ini cfg conf env lock bak tmp mov mp3 mp4 wav doc "
-    .. "docx xls xlsx ppt pptx key pages numbers dmg pkg app sql db"):gmatch("%S+") do FILES[e] = true end
+    .. "docx xls xlsx ppt pptx key pages numbers dmg pkg app sql db"
+  ):gmatch("%S+")
+do
+  FILES[e] = true
+end
 
 local function domain(s)
   if s:find("%s") then return nil end
@@ -84,10 +99,40 @@ function M.handle(route, fn)
   end
 end
 
-local INVISIBLE <const> = { "\u{200B}", "\u{200C}", "\u{200D}", "\u{200E}", "\u{200F}", "\u{202A}", "\u{202B}", "\u{202C}",
-  "\u{202D}", "\u{202E}", "\u{2066}", "\u{2067}", "\u{2068}", "\u{2069}", "\u{061C}", "\u{FEFF}", "\u{2028}", "\u{2029}",
-  "\u{00AD}", "\u{034F}", "\u{115F}", "\u{1160}", "\u{180E}", "\u{2060}", "\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}",
-  "\u{3164}", "\u{FFA0}", "\239\184[\128-\143]", "\243\160[\128\129][\128-\191]" }
+local INVISIBLE <const> = {
+  "\u{200B}",
+  "\u{200C}",
+  "\u{200D}",
+  "\u{200E}",
+  "\u{200F}",
+  "\u{202A}",
+  "\u{202B}",
+  "\u{202C}",
+  "\u{202D}",
+  "\u{202E}",
+  "\u{2066}",
+  "\u{2067}",
+  "\u{2068}",
+  "\u{2069}",
+  "\u{061C}",
+  "\u{FEFF}",
+  "\u{2028}",
+  "\u{2029}",
+  "\u{00AD}",
+  "\u{034F}",
+  "\u{115F}",
+  "\u{1160}",
+  "\u{180E}",
+  "\u{2060}",
+  "\u{2061}",
+  "\u{2062}",
+  "\u{2063}",
+  "\u{2064}",
+  "\u{3164}",
+  "\u{FFA0}",
+  "\239\184[\128-\143]",
+  "\243\160[\128\129][\128-\191]",
+}
 local BUDGET <const> = 240
 
 local function clean(s, max)
@@ -95,7 +140,9 @@ local function clean(s, max)
   local n = utf8.len(s) or #s
   if not utf8.len(s) then s = s:gsub("[\128-\255]", "?") end
   s = s:gsub("\194[\128-\159]", " "):gsub("%c", " ")
-  for _, c in ipairs(INVISIBLE) do s = s:gsub(c, "") end
+  for _, c in ipairs(INVISIBLE) do
+    s = s:gsub(c, "")
+  end
   s = s:gsub("%s+", " "):match("^%s*(.-)%s*$")
   if utf8.len(s) <= max then return s end
   return s:sub(1, utf8.offset(s, max + 1) - 1) .. ("… (%d characters)"):format(n)
@@ -110,9 +157,13 @@ local function payload(extra, query)
   local parts = {}
   if extra ~= "" then parts[1] = quote(extra) end
   local keys = {}
-  for k in pairs(query) do keys[#keys + 1] = k end
+  for k in pairs(query) do
+    keys[#keys + 1] = k
+  end
   table.sort(keys)
-  for _, k in ipairs(keys) do parts[#parts + 1] = quote(k) .. "=" .. quote(query[k]) end
+  for _, k in ipairs(keys) do
+    parts[#parts + 1] = quote(k) .. "=" .. quote(query[k])
+  end
   local at, hidden = 0, 0
   for _, p in ipairs(parts) do
     if at >= BUDGET then hidden = hidden + 1 end
@@ -128,7 +179,9 @@ local STALE <const> = 120
 
 local function allowed(from, what, ok, data)
   if pending and os.time() - since < STALE then
-    if not warned then zwei.toast("Blocked a zwei:// link from " .. from .. " while another one waits", { kind = "warn" }) end
+    if not warned then
+      zwei.toast("Blocked a zwei:// link from " .. from .. " while another one waits", { kind = "warn" })
+    end
     warned = true
     return false
   end
@@ -153,7 +206,11 @@ zwei._rpc.url = function(a)
     local page, anchor = u.path:match("^/([%w-]+)#([%w-]+)$")
     page = page or u.path:match("^/([%w-]+)/?$") or u.query.page
     anchor = anchor or u.fragment or u.query.anchor
-    if page and anchor then help.open(page, anchor) else help.open(page or u.query.topic or "") end
+    if page and anchor then
+      help.open(page, anchor)
+    else
+      help.open(page or u.query.topic or "")
+    end
     return true
   end
   if host == "run" then

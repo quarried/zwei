@@ -25,10 +25,23 @@ local function recent()
   return out
 end
 
-return E.simple({ name = "textmate", title = "TextMate", id = ID, cli = "mate", url = "https://macromates.com",
-                  summary = "Open with mate, files at a line, recent projects" },
-  function(path) open(path) end, function(path, line) open(path, line) end, recent, {
-    { "new", "New Document", params = { { "text", "string", opt = true } },
+return E.simple(
+  {
+    name = "textmate",
+    title = "TextMate",
+    id = ID,
+    cli = "mate",
+    url = "https://macromates.com",
+    summary = "Open with mate, files at a line, recent projects",
+  },
+  function(path) open(path) end,
+  function(path, line) open(path, line) end,
+  recent,
+  {
+    {
+      "new",
+      "New Document",
+      params = { { "text", "string", opt = true } },
       run = function(p)
         local m = mate()
         if not m then
@@ -36,5 +49,7 @@ return E.simple({ name = "textmate", title = "TextMate", id = ID, cli = "mate", 
           return u.open(ID)
         end
         u.sh({ m, "-" }, { stdin = p.text or "" })
-      end },
-  })
+      end,
+    },
+  }
+)

@@ -38,16 +38,26 @@ do
   GROUPS[#GROUPS + 1] = "Command Line"
 end
 
-local TYPES <const> = { string = true, number = true, bool = true, enum = true, file = true, url = true, date = true,
-                        duration = true }
+local TYPES <const> = {
+  string = true,
+  number = true,
+  bool = true,
+  enum = true,
+  file = true,
+  url = true,
+  date = true,
+  duration = true,
+}
 local KEYWORDS <const> = {}
-for k in ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while"):gmatch("%S+") do
+for k in
+  ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while"):gmatch(
+    "%S+"
+  )
+do
   KEYWORDS[k] = true
 end
 
-local function identifier(k)
-  return type(k) == "string" and k:match("^[%a_][%w_]*$") and not KEYWORDS[k]
-end
+local function identifier(k) return type(k) == "string" and k:match("^[%a_][%w_]*$") and not KEYWORDS[k] end
 
 local function title(s) return (s:gsub("^%l", string.upper)) end
 
@@ -62,8 +72,15 @@ local function param(p, owner)
   assert(identifier(name), owner .. ": bad parameter name " .. tostring(name))
   assert(TYPES[kind], owner .. ": unknown param type " .. tostring(kind))
   return {
-    name = name, type = kind, title = p[3] or p.title or title(name), default = p.default, choices = p.choices,
-    optional = p.opt or p.optional or p.default ~= nil, hint = p.hint, dir = p.dir, secret = p.secret,
+    name = name,
+    type = kind,
+    title = p[3] or p.title or title(name),
+    default = p.default,
+    choices = p.choices,
+    optional = p.opt or p.optional or p.default ~= nil,
+    hint = p.hint,
+    dir = p.dir,
+    secret = p.secret,
   }
 end
 
@@ -78,9 +95,22 @@ local function entry(s, e, kind)
     params[i], seen[d.name] = d, true
   end
   return {
-    name = name, title = e[2] or e.title or title(name), kind = kind, params = params, returns = e.returns,
-    summary = e.summary, run = assert(e.run, owner .. ": missing run"), item = e.item, needs = e.needs, icon = e.icon,
-    ttl = e.ttl, show = e.show, keywords = e.keywords, secret = e.secret, confirm = e.confirm, row_type = e.row_type,
+    name = name,
+    title = e[2] or e.title or title(name),
+    kind = kind,
+    params = params,
+    returns = e.returns,
+    summary = e.summary,
+    run = assert(e.run, owner .. ": missing run"),
+    item = e.item,
+    needs = e.needs,
+    icon = e.icon,
+    ttl = e.ttl,
+    show = e.show,
+    keywords = e.keywords,
+    secret = e.secret,
+    confirm = e.confirm,
+    row_type = e.row_type,
   }
 end
 
@@ -103,8 +133,12 @@ local function artwork(s) return s.icon or (s.ids[1] and "bundle:" .. s.ids[1]) 
 
 local function normalize(s)
   local entries, index = {}, {}
-  for _, e in ipairs(s.actions or {}) do entries[#entries + 1] = entry(s, e, "action") end
-  for _, e in ipairs(s.sources or {}) do entries[#entries + 1] = entry(s, e, "source") end
+  for _, e in ipairs(s.actions or {}) do
+    entries[#entries + 1] = entry(s, e, "action")
+  end
+  for _, e in ipairs(s.sources or {}) do
+    entries[#entries + 1] = entry(s, e, "source")
+  end
   for _, e in ipairs(entries) do
     if BUILTIN[s.name] and not s.icon and s.ids[1] and not e.icon then
       e.icon = e.kind == "source" and "symbol:list.bullet" or "symbol:bolt"
@@ -137,18 +171,21 @@ local function probe(s)
   if #s.ids > 0 or s.cli then
     local found = false
     for _, id in ipairs(s.ids) do
-      if zwei.has("app:" .. id) then found = true break end
+      if zwei.has("app:" .. id) then
+        found = true
+        break
+      end
     end
     if not found and s.cli then
       local ok, r, f = zwei.has("cli:" .. s.cli)
       found = ok
-      if not ok and #s.ids == 0 then reason, fix = r, f end
+      if not ok and #s.ids == 0 then
+        reason, fix = r, f
+      end
     end
     if not found then
       reason = reason or (s.title .. " isn't installed")
-      if not fix and s.url then
-        fix = { "Get " .. s.title, function() zwei.open(s.url) end }
-      end
+      if not fix and s.url then fix = { "Get " .. s.title, function() zwei.open(s.url) end } end
       return false, reason, fix
     end
   end
@@ -164,7 +201,9 @@ end)
 
 local function check(s, e, level)
   local ok, reason = zwei.has("kit:" .. s.name)
-  if ok and e and e.needs then ok, reason = zwei.has(e.needs) end
+  if ok and e and e.needs then
+    ok, reason = zwei.has(e.needs)
+  end
   if not ok then
     reason = reason or "unavailable"
     error(reason:find(s.title, 1, true) == 1 and reason or (s.title .. ": " .. reason), level + 1)
@@ -194,8 +233,13 @@ local function coerce(p, v, owner)
   elseif k == "url" then
     local s = zwei.str.trim(tostring(v))
     local url = zwei.url.full(s, true)
-    if not url or url:find("[%s%c]") or url:find("^%-") or url:find("^[%a][%w+.-]*:/*$")
-        or url:lower():match("^https?:") and not url:lower():match("^https?://[^/#?]+") then
+    if
+      not url
+      or url:find("[%s%c]")
+      or url:find("^%-")
+      or url:find("^[%a][%w+.-]*:/*$")
+      or url:lower():match("^https?:") and not url:lower():match("^https?://[^/#?]+")
+    then
       error(owner .. ": " .. p.name .. " must be a URL", 0)
     end
     return url
@@ -215,15 +259,23 @@ local function bind(s, e, ...)
   local n, first = select("#", ...), ...
   local p = {}
   if n == 1 and type(first) == "table" and getmetatable(first) == nil then
-    for k, v in pairs(first) do p[k] = v end
+    for k, v in pairs(first) do
+      p[k] = v
+    end
   else
-    for i, d in ipairs(e.params) do p[d.name] = (select(i, ...)) end
+    for i, d in ipairs(e.params) do
+      p[d.name] = (select(i, ...))
+    end
   end
   for _, d in ipairs(e.params) do
     local v = p[d.name]
     if type(v) == "string" and not v:find("%S") then v = nil end
     if v == nil then v = d.default end
-    if v ~= nil then p[d.name] = coerce(d, v, owner) else p[d.name] = nil end
+    if v ~= nil then
+      p[d.name] = coerce(d, v, owner)
+    else
+      p[d.name] = nil
+    end
     if p[d.name] == nil and not d.optional then error(owner .. ": missing " .. d.name, 0) end
   end
   return p
@@ -234,7 +286,11 @@ local function invoke(s, e, p)
   local sync, res = true, nil
   local t = task.go(function()
     local r = table.pack(pcall(e.run, p))
-    if sync then res = r elseif not r[1] then error(r[2], 0) end
+    if sync then
+      res = r
+    elseif not r[1] then
+      error(r[2], 0)
+    end
   end)
   sync = false
   if not res then return t end
@@ -244,9 +300,7 @@ end
 
 local Kit = {}
 local actions <const> = setmetatable({}, { __mode = "k" })
-Kit.__index = function(k, key)
-  error("kit " .. getmetatable(k).__name .. " has no action " .. tostring(key), 2)
-end
+Kit.__index = function(k, key) error("kit " .. getmetatable(k).__name .. " has no action " .. tostring(key), 2) end
 
 local function build(s)
   local k = {}
@@ -287,8 +341,16 @@ end
 
 local function info(s)
   local ok, reason = zwei.has("kit:" .. s.name)
-  return { name = s.name, title = s.title, icon = s.icon, group = s.group, summary = s.summary, available = ok,
-           reason = reason, actions = #s.entries }
+  return {
+    name = s.name,
+    title = s.title,
+    icon = s.icon,
+    group = s.group,
+    summary = s.summary,
+    available = ok,
+    reason = reason,
+    actions = #s.entries,
+  }
 end
 
 local function each(fn, filter)
@@ -320,20 +382,39 @@ local function plain(v)
   if type(v) == "function" then return nil end
   if type(v) ~= "table" then return v end
   local out = {}
-  for k, x in pairs(v) do out[k] = plain(x) end
+  for k, x in pairs(v) do
+    out[k] = plain(x)
+  end
   return out
 end
 
 local function meta(s)
   local ok, reason = zwei.has("kit:" .. s.name)
   local out = {
-    name = s.name, title = s.title, icon = s.icon, group = s.group, summary = s.summary, apps = plain(s.ids),
-    cli = s.cli, url = s.url, needs = plain(s.needs), available = ok, reason = reason, actions = {},
+    name = s.name,
+    title = s.title,
+    icon = s.icon,
+    group = s.group,
+    summary = s.summary,
+    apps = plain(s.ids),
+    cli = s.cli,
+    url = s.url,
+    needs = plain(s.needs),
+    available = ok,
+    reason = reason,
+    actions = {},
   }
   for i, e in ipairs(s.entries) do
     out.actions[i] = {
-      name = e.name, title = e.title, kind = e.kind, summary = e.summary, returns = e.returns,
-      needs = plain(e.needs), params = plain(e.params), list = e.kind == "source", secret = e.secret,
+      name = e.name,
+      title = e.title,
+      kind = e.kind,
+      summary = e.summary,
+      returns = e.returns,
+      needs = plain(e.needs),
+      params = plain(e.params),
+      list = e.kind == "source",
+      secret = e.secret,
     }
   end
   return out
@@ -361,8 +442,12 @@ function M._provider(name)
   local s = summary(name)
   if not s then return nil end
   local can = {}
-  for _, e in ipairs(s.actions or {}) do can[e[1] or e.name] = true end
-  for _, e in ipairs(s.sources or {}) do can[e[1] or e.name] = true end
+  for _, e in ipairs(s.actions or {}) do
+    can[e[1] or e.name] = true
+  end
+  for _, e in ipairs(s.sources or {}) do
+    can[e[1] or e.name] = true
+  end
   can.private = can.private or can.window
   return { name = s.name, title = s.title, icon = artwork(s), apps = plain(s.ids), can = can }
 end
@@ -401,8 +486,13 @@ end
 local function fallback(row)
   if type(row) ~= "table" then return { title = tostring(row), text = tostring(row) } end
   local t = row.title or row.name or row.id or "?"
-  return { title = tostring(t), subtitle = row.subtitle or row.url or row.path, url = row.url, file = row.path,
-           text = row.url or row.path or tostring(t) }
+  return {
+    title = tostring(t),
+    subtitle = row.subtitle or row.url or row.path,
+    url = row.url,
+    file = row.path,
+    text = row.url or row.path or tostring(t),
+  }
 end
 
 local function item(s, e, row)
@@ -428,7 +518,11 @@ function M.items(name, src, params)
   local out, problem = {}, nil
   for _, row in ipairs(type(rows) == "table" and rows or {}) do
     local good, it = pcall(item, s, e, row)
-    if good then out[#out + 1] = it else problem = problem or it end
+    if good then
+      out[#out + 1] = it
+    else
+      problem = problem or it
+    end
   end
   if problem then out[#out + 1] = task.error_row(problem, s.name) end
   return out
@@ -438,9 +532,15 @@ function M.source(name, src, o)
   o = o or {}
   local s, e = source_entry(name, src)
   local out = {
-    name = o.name or ("kit." .. name .. "." .. src), title = o.title or (s.title .. " " .. e.title),
-    icon = o.icon or e.icon or s.icon, prefix = o.prefix, root = o.root, weight = o.weight, actions = o.actions,
-    needs = needs(s, e), preview = o.preview,
+    name = o.name or ("kit." .. name .. "." .. src),
+    title = o.title or (s.title .. " " .. e.title),
+    icon = o.icon or e.icon or s.icon,
+    prefix = o.prefix,
+    root = o.root,
+    weight = o.weight,
+    actions = o.actions,
+    needs = needs(s, e),
+    preview = o.preview,
   }
   if o.query then
     out.min_query, out.debounce = o.min_query or 1, o.debounce or 0.25
@@ -465,27 +565,39 @@ end
 
 local function ask(s, e, p, o)
   local want = {}
-  for _, n in ipairs(o.ask or {}) do want[n] = true end
+  for _, n in ipairs(o.ask or {}) do
+    want[n] = true
+  end
   for _, d in ipairs(e.params) do
     local secret = d.secret or d.name == "token"
-    if p[d.name] == nil and not (o.skip and o.skip[d.name])
-       and (not d.optional or want[d.name] or (o.form and secret)) then
+    if
+      p[d.name] == nil
+      and not (o.skip and o.skip[d.name])
+      and (not d.optional or want[d.name] or (o.form and secret))
+    then
       local v
       local label = d.title .. (d.hint and (" · " .. d.hint) or "")
       if d.type == "enum" then
         local choices = {}
         if d.optional and d.default == nil then choices[#choices + 1] = { title = "Skip", value = "" } end
-        for _, c in ipairs(d.choices or {}) do choices[#choices + 1] = { title = c, value = c } end
+        for _, c in ipairs(d.choices or {}) do
+          choices[#choices + 1] = { title = c, value = c }
+        end
         local it = zwei.pick(choices, { title = e.title, placeholder = d.title, icon = s.icon })
         v = it and it.value
       elseif d.type == "bool" then
-        local it = zwei.pick({ { title = "Yes", value = true }, { title = "No", value = false } }, { title = d.title, icon = s.icon })
+        local it = zwei.pick(
+          { { title = "Yes", value = true }, { title = "No", value = false } },
+          { title = d.title, icon = s.icon }
+        )
         if it then v = it.value end
       else
         local def = default(d, o)
         if def ~= nil then def = tostring(def) end
-        v = zwei.ask(label, { title = s.title .. " · " .. e.title, default = def, icon = s.icon,
-                             secret = secret, verbatim = true })
+        v = zwei.ask(
+          label,
+          { title = s.title .. " · " .. e.title, default = def, icon = s.icon, secret = secret, verbatim = true }
+        )
         if v == "" and d.optional then v = false end
       end
       if v == nil then return nil end
@@ -502,15 +614,25 @@ local function form(s, e, p, o)
       local choices = d.choices
       if d.type == "enum" and d.optional and d.default == nil then
         choices = { "" }
-        for _, c in ipairs(d.choices) do choices[#choices + 1] = c end
+        for _, c in ipairs(d.choices) do
+          choices[#choices + 1] = c
+        end
       end
-      fields[#fields + 1] = { d.title, default = default(d, o), key = d.name, choices = choices,
-                              type = d.type == "bool" and "bool" or "text", hint = d.hint }
+      fields[#fields + 1] = {
+        d.title,
+        default = default(d, o),
+        key = d.name,
+        choices = choices,
+        type = d.type == "bool" and "bool" or "text",
+        hint = d.hint,
+      }
     end
   end
   if #fields == 0 then return p end
-  local values = zwei.form(fields, { title = s.title .. " · " .. e.title, icon = s.icon,
-                                     ok = e.kind == "source" and "Open" or "Run" })
+  local values = zwei.form(
+    fields,
+    { title = s.title .. " · " .. e.title, icon = s.icon, ok = e.kind == "source" and "Open" or "Run" }
+  )
   if not values then return nil end
   for _, d in ipairs(e.params) do
     local value = values[d.name]
@@ -523,12 +645,21 @@ local function lines_view(s, title, text)
   local items = {}
   for line in text:gmatch("[^\n]+") do
     if #items == 500 then
-      table.insert(items, 1, { title = "Copy Full Output", subtitle = "Showing the first 500 lines",
-                              icon = "symbol:doc.on.doc", run = function() zwei.clip.copy(text) end })
+      table.insert(items, 1, {
+        title = "Copy Full Output",
+        subtitle = "Showing the first 500 lines",
+        icon = "symbol:doc.on.doc",
+        run = function() zwei.clip.copy(text) end,
+      })
       break
     end
-    items[#items + 1] = { title = zwei.str.oneline(line, 200), icon = "symbol:text.alignleft", text = line,
-                          action = "Copy", run = function() zwei.clip.copy(line) end }
+    items[#items + 1] = {
+      title = zwei.str.oneline(line, 200),
+      icon = "symbol:text.alignleft",
+      text = line,
+      action = "Copy",
+      run = function() zwei.clip.copy(line) end,
+    }
   end
   zwei.push { title = title, icon = s.icon, items = items }
 end
@@ -538,8 +669,16 @@ function M.show(s, e, r, o)
   if e.secret then
     if type(r) ~= "string" or r == "" then return zwei.toast("No secret found", { icon = s.icon }) end
     if zwei.headless then error("Use the Zwei app to copy a secret", 0) end
-    if not zwei.clip.copy(r, { concealed = true, clear = tonumber(zwei.option.get("passwords.clear_after", 30)),
-                             toast = "secret", icon = s.icon }) then error("Could not copy the secret", 0) end
+    if
+      not zwei.clip.copy(r, {
+        concealed = true,
+        clear = tonumber(zwei.option.get("passwords.clear_after", 30)),
+        toast = "secret",
+        icon = s.icon,
+      })
+    then
+      error("Could not copy the secret", 0)
+    end
     return
   end
   if type(r) == "boolean" and e.returns then
@@ -562,14 +701,21 @@ function M.show(s, e, r, o)
   end
   local items = {}
   if #r > 0 or next(r) == nil then
-    for _, row in ipairs(r) do items[#items + 1] = item(s, e, row) end
+    for _, row in ipairs(r) do
+      items[#items + 1] = item(s, e, row)
+    end
   else
     local keys = zwei.tbl.keys(r)
     table.sort(keys)
     for _, k in ipairs(keys) do
       local v = type(r[k]) == "table" and zwei.inspect(r[k], 1) or tostring(r[k])
-      items[#items + 1] = { title = v, subtitle = k, text = v, icon = "symbol:info.circle",
-                            run = function() zwei.clip.set(v) end }
+      items[#items + 1] = {
+        title = v,
+        subtitle = k,
+        text = v,
+        icon = "symbol:info.circle",
+        run = function() zwei.clip.set(v) end,
+      }
     end
   end
   if #items == 0 then return zwei.toast("Nothing found", { icon = s.icon }) end
@@ -587,8 +733,11 @@ function M.browse(name, src, params, o)
   local s, e = source_entry(name, src)
   local p = zwei.tbl.copy(params or {})
   local q = searchable(e)
-  local view = { title = o.title or (s.title .. " · " .. e.title), icon = o.icon or s.icon,
-                 placeholder = o.placeholder or ("Search " .. e.title:lower()) }
+  local view = {
+    title = o.title or (s.title .. " · " .. e.title),
+    icon = o.icon or s.icon,
+    placeholder = o.placeholder or ("Search " .. e.title:lower()),
+  }
   if q and p.query == nil then
     view.query = function(text)
       if text == "" and not q.optional then return {} end
@@ -629,11 +778,20 @@ function M.command(name, action, o)
   o = o or {}
   local s, e = lookup(name, action)
   local kw = { s.title, s.name, e.name }
-  for _, k in ipairs(e.keywords or {}) do kw[#kw + 1] = k end
-  for _, k in ipairs(o.keywords or {}) do kw[#kw + 1] = k end
+  for _, k in ipairs(e.keywords or {}) do
+    kw[#kw + 1] = k
+  end
+  for _, k in ipairs(o.keywords or {}) do
+    kw[#kw + 1] = k
+  end
   return {
-    o.title or (s.title .. ": " .. e.title), icon = o.icon or e.icon or s.icon, subtitle = o.subtitle or e.summary,
-    keywords = kw, alias = o.alias, needs = needs(s, e), keep_open = o.keep_open,
+    o.title or (s.title .. ": " .. e.title),
+    icon = o.icon or e.icon or s.icon,
+    subtitle = o.subtitle or e.summary,
+    keywords = kw,
+    alias = o.alias,
+    needs = needs(s, e),
+    keep_open = o.keep_open,
     run = function(_, args)
       local given = zwei.tbl.merge(zwei.tbl.copy(o.params or {}), args or {})
       local ok, err = pcall(perform, s, e, given, o)
@@ -648,18 +806,26 @@ end
 
 local function actions_view(s, filter)
   return {
-    title = s.title, icon = s.icon, placeholder = "Search " .. s.title .. " actions",
+    title = s.title,
+    icon = s.icon,
+    placeholder = "Search " .. s.title .. " actions",
     items = function()
       if filter and not filter(s.name, s.group, BUILTIN[s.name]) then return {} end
       local out = {}
       for _, e in ipairs(s.entries) do
         local args = {}
-        for _, d in ipairs(e.params) do args[#args + 1] = d.optional and ("[" .. d.name .. "]") or d.name end
+        for _, d in ipairs(e.params) do
+          args[#args + 1] = d.optional and ("[" .. d.name .. "]") or d.name
+        end
         local ok, reason, fix = zwei.has(needs(s, e))
         local row = {
-          title = e.title, subtitle = e.summary or (#args > 0 and table.concat(args, " ") or nil),
-          icon = e.icon or s.icon, badge = e.kind == "source" and "list" or nil, disabled = not ok and reason or nil,
-          keywords = { e.name }, text = "zwei.kit." .. s.name .. "." .. e.name .. "()",
+          title = e.title,
+          subtitle = e.summary or (#args > 0 and table.concat(args, " ") or nil),
+          icon = e.icon or s.icon,
+          badge = e.kind == "source" and "list" or nil,
+          disabled = not ok and reason or nil,
+          keywords = { e.name },
+          text = "zwei.kit." .. s.name .. "." .. e.name .. "()",
           run = function()
             if filter and not filter(s.name, s.group, BUILTIN[s.name]) then return false end
             local ok2, err = pcall(perform, s, e, {}, { form = true })
@@ -675,14 +841,21 @@ end
 
 function M._view(o)
   return {
-    title = o.title or "App Actions", icon = o.icon or "symbol:square.stack.3d.up",
+    title = o.title or "App Actions",
+    icon = o.icon or "symbol:square.stack.3d.up",
     placeholder = o.placeholder or "Search apps and tools",
     items = function()
       return each(function(s)
         local ok, reason, fix = zwei.has("kit:" .. s.name)
         local row = {
-          title = s.title, subtitle = s.summary, icon = s.icon, badge = #s.entries .. "", section = s.group,
-          keywords = { s.name }, disabled = not ok and reason or nil, keep_open = true,
+          title = s.title,
+          subtitle = s.summary,
+          icon = s.icon,
+          badge = #s.entries .. "",
+          section = s.group,
+          keywords = { s.name },
+          disabled = not ok and reason or nil,
+          keep_open = true,
           run = function()
             if o.filter and not o.filter(s.name, s.group, BUILTIN[s.name]) then return false end
             zwei.push(actions_view(s, o.filter))
@@ -699,13 +872,22 @@ function M.view(name)
   return M._view {}
 end
 
-local LUATYPE <const> = { string = "string", number = "number", bool = "boolean", file = "string", url = "string",
-                          date = "string|integer", duration = "string|number" }
+local LUATYPE <const> = {
+  string = "string",
+  number = "number",
+  bool = "boolean",
+  file = "string",
+  url = "string",
+  date = "string|integer",
+  duration = "string|number",
+}
 
 local function luatype(d)
   if d.type == "enum" then
     local parts = {}
-    for i, c in ipairs(d.choices or {}) do parts[i] = string.format("%q", c) end
+    for i, c in ipairs(d.choices or {}) do
+      parts[i] = string.format("%q", c)
+    end
     return table.concat(parts, "|")
   end
   return LUATYPE[d.type]
@@ -732,7 +914,10 @@ function M.types()
       end
       if #shape > 0 then out[#out + 1] = "---@overload fun(p: {" .. table.concat(shape, ", ") .. "}): any" end
       if e.kind == "source" then
-        out[#out + 1] = "---@return " .. (e.row_type == "string" and "string" or "table") .. "[] # " .. (e.returns or "rows")
+        out[#out + 1] = "---@return "
+          .. (e.row_type == "string" and "string" or "table")
+          .. "[] # "
+          .. (e.returns or "rows")
       elseif e.returns then
         out[#out + 1] = "---@return any # " .. e.returns
       end
@@ -785,34 +970,53 @@ function util.player(id, extra, o)
   o = o or {}
   local T <const> = { check = true }
   local fields = { { "title", "name of t" } }
-  for _, f in ipairs(extra or {}) do fields[#fields + 1] = f end
+  for _, f in ipairs(extra or {}) do
+    fields[#fields + 1] = f
+  end
   for _, f in ipairs { { "len", "duration of t" }, { "pos", "player position" }, { "playing", "player state as string" } } do
     fields[#fields + 1] = f
   end
   local names, exprs = {}, {}
-  for i, f in ipairs(fields) do names[i], exprs[i] = f[1], "(" .. f[2] .. ")" end
+  for i, f in ipairs(fields) do
+    names[i], exprs[i] = f[1], "(" .. f[2] .. ")"
+  end
   local now <const> = 'if player state is stopped then return ""\nset US to character id 31\nset t to current track\nreturn '
     .. table.concat(exprs, " & US & ")
-  local function tell(s) return function() zwei.auto.tell(id, s, T) end end
-  local a = { { "play", "Play", run = tell "play" }, { "pause", "Pause", run = tell "pause" },
-              { "toggle", "Play/Pause", run = tell "playpause" } }
+  local function tell(s)
+    return function() zwei.auto.tell(id, s, T) end
+  end
+  local a = {
+    { "play", "Play", run = tell "play" },
+    { "pause", "Pause", run = tell "pause" },
+    { "toggle", "Play/Pause", run = tell "playpause" },
+  }
   if o.tracks ~= false then
     a[#a + 1] = { "next", "Next Track", run = tell "next track" }
     a[#a + 1] = { "prev", "Previous Track", run = tell "previous track" }
   end
-  a[#a + 1] = { "now", "Now Playing", returns = "{" .. table.concat(names, ", ") .. "} or nil", run = function()
-    if not util.running(id) then return nil end
-    local out = zwei.auto.tell(id, now, T)
-    if out == "" then return nil end
-    local f, r = zwei.str.split(out, "\31", true), {}
-    for i, n in ipairs(names) do r[n] = f[i] end
-    r.len, r.pos, r.playing = num(r.len), num(r.pos), r.playing == "playing"
-    if o.ms and r.len then r.len = r.len / 1000 end
-    return r
-  end }
-  a[#a + 1] = { "volume", "Set Volume", params = { { "level", "number", hint = "0–100" } }, run = function(p)
-    zwei.auto.tell(id, "set sound volume to " .. math.floor(math.max(0, math.min(100, p.level))), T)
-  end }
+  a[#a + 1] = {
+    "now",
+    "Now Playing",
+    returns = "{" .. table.concat(names, ", ") .. "} or nil",
+    run = function()
+      if not util.running(id) then return nil end
+      local out = zwei.auto.tell(id, now, T)
+      if out == "" then return nil end
+      local f, r = zwei.str.split(out, "\31", true), {}
+      for i, n in ipairs(names) do
+        r[n] = f[i]
+      end
+      r.len, r.pos, r.playing = num(r.len), num(r.pos), r.playing == "playing"
+      if o.ms and r.len then r.len = r.len / 1000 end
+      return r
+    end,
+  }
+  a[#a + 1] = {
+    "volume",
+    "Set Volume",
+    params = { { "level", "number", hint = "0–100" } },
+    run = function(p) zwei.auto.tell(id, "set sound volume to " .. math.floor(math.max(0, math.min(100, p.level))), T) end,
+  }
   return a
 end
 
@@ -826,19 +1030,32 @@ end
 
 zwei.has.define("secret", function(key)
   local v = util.secret(key)
-  return v ~= nil and v ~= "", "Needs your " .. key .. " API token", { "Set Token", function()
-    zwei.go(function()
-      local t = zwei.ask(title(key) .. " API token", { secret = true, placeholder = "Paste the token" })
-      if t and t ~= "" then util.secret(key, t) end
-    end)
-  end }
+  return v ~= nil and v ~= "",
+    "Needs your " .. key .. " API token",
+    {
+      "Set Token",
+      function()
+        zwei.go(function()
+          local t = zwei.ask(title(key) .. " API token", { secret = true, placeholder = "Paste the token" })
+          if t and t ~= "" then util.secret(key, t) end
+        end)
+      end,
+    }
 end)
 
 local ROLES <const> = {
-  editor = { key = "launcher.editor", legacy = { "finder.editor" }, group = "Editors",
-             auto = { "zed", "cursor", "vscode", "sublime", "nova", "textmate", "emacs" } },
-  terminal = { key = "launcher.terminal", legacy = { "agents.terminal", "finder.terminal", "system.terminal", "files.terminal" },
-               group = "Terminals", auto = { "iterm", "ghostty", "warp", "terminal" } },
+  editor = {
+    key = "launcher.editor",
+    legacy = { "finder.editor" },
+    group = "Editors",
+    auto = { "zed", "cursor", "vscode", "sublime", "nova", "textmate", "emacs" },
+  },
+  terminal = {
+    key = "launcher.terminal",
+    legacy = { "agents.terminal", "finder.terminal", "system.terminal", "files.terminal" },
+    group = "Terminals",
+    auto = { "iterm", "ghostty", "warp", "terminal" },
+  },
 }
 
 local function role_kit(role, v)
@@ -847,7 +1064,11 @@ local function role_kit(role, v)
   local a = zwei.app.find(v)
   for _, name in ipairs(order) do
     local s = (BUILTIN[name] == nil or BUILTIN[name] == role.group) and spec(name)
-    if s and s.group == role.group and (name == low or s.title:lower() == low or (a and zwei.tbl.index(s.ids, a.id))) then
+    if
+      s
+      and s.group == role.group
+      and (name == low or s.title:lower() == low or (a and zwei.tbl.index(s.ids, a.id)))
+    then
       return name
     end
   end
@@ -858,7 +1079,10 @@ function M.choose(kind, want, action)
   local v = want or zwei.option.get(role.key)
   if v == "" or v == "auto" then
     for _, k in ipairs(role.legacy) do
-      if zwei.option.origin(k) ~= "default" then v = zwei.option.get(k) break end
+      if zwei.option.origin(k) ~= "default" then
+        v = zwei.option.get(k)
+        break
+      end
     end
   end
   local name = role_kit(role, v)
@@ -878,7 +1102,9 @@ function M.term(cmd, o)
   o = o or {}
   if type(cmd) == "table" then
     local q = {}
-    for i, a in ipairs(cmd) do q[i] = zwei.str.shell(tostring(a)) end
+    for i, a in ipairs(cmd) do
+      q[i] = zwei.str.shell(tostring(a))
+    end
     cmd = table.concat(q, " ")
   end
   cmd = cmd or ""
@@ -890,7 +1116,9 @@ function M.term(cmd, o)
   end
   local s = spec(name)
   if cmd ~= "" or not s.index.open then
-    if not s.index.run then error(s.title .. " can't run commands from Zwei. Choose another terminal in Settings.", 0) end
+    if not s.index.run then
+      error(s.title .. " can't run commands from Zwei. Choose another terminal in Settings.", 0)
+    end
     return M.get(name).run { cmd = cmd, dir = o.dir }
   end
   return M.get(name).open { dir = o.dir or "~" }

@@ -1,7 +1,9 @@
 import AppKit
 
 enum Spans {
-    static let kinds = ["number", "operator", "unit", "function", "variable", "keyword", "date", "entity", "prefix", "comment"]
+    static let kinds = [
+        "number", "operator", "unit", "function", "variable", "keyword", "date", "entity", "prefix", "comment",
+    ]
     static let chips: Set<String> = ["prefix", "entity", "date", "unit", "variable"]
 
     static func parse(_ flat: [Any]) -> [(NSRange, String)] {
@@ -9,7 +11,8 @@ enum Spans {
         var i = 0
         while i + 2 < flat.count {
             if let loc = (flat[i] as? NSNumber)?.intValue, let len = (flat[i + 1] as? NSNumber)?.intValue,
-               let kind = flat[i + 2] as? String, loc >= 0, len > 0 {
+                let kind = flat[i + 2] as? String, loc >= 0, len > 0
+            {
                 out.append((NSRange(location: loc, length: len), kind))
             }
             i += 3
@@ -26,18 +29,22 @@ extension Theme {
         case "comment": return faint
         default: break
         }
-        let shift: [String: CGFloat] = ["unit": 0.08, "function": -0.10, "variable": 0.16, "date": 0.42, "entity": 0.58]
+        let shift: [String: CGFloat] = [
+            "unit": 0.08, "function": -0.10, "variable": 0.16, "date": 0.42, "entity": 0.58,
+        ]
         let d = shift[kind] ?? 0, accent = accent, ink = text, back = background
         return NSColor(name: nil) { appearance in
             var out = ink
             appearance.performAsCurrentDrawingAppearance {
                 guard let a = accent.usingColorSpace(.sRGB), let t = ink.usingColorSpace(.sRGB),
-                      let b = (back ?? .windowBackgroundColor).usingColorSpace(.sRGB) else { return }
+                    let b = (back ?? .windowBackgroundColor).usingColorSpace(.sRGB)
+                else { return }
                 var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0, al: CGFloat = 0
                 a.getHue(&h, saturation: &s, brightness: &v, alpha: &al)
                 var hue = (h + d).truncatingRemainder(dividingBy: 1)
                 if hue < 0 { hue += 1 }
-                let base = NSColor(colorSpace: .sRGB, hue: hue, saturation: max(s, 0.45), brightness: max(v, 0.55), alpha: 1)
+                let base = NSColor(
+                    colorSpace: .sRGB, hue: hue, saturation: max(s, 0.45), brightness: max(v, 0.55), alpha: 1)
                 func contrast(_ c: NSColor) -> CGFloat { Theme.contrast(c, b) }
                 var c = base
                 for f in stride(from: CGFloat(0), through: 0.8, by: 0.1) {
@@ -57,9 +64,11 @@ class SpanTextView: NSTextView {
     private var colors: [String: NSColor] = [:]
     var theme = Theme.current {
         didSet {
-            guard theme.tokenStyle != oldValue.tokenStyle || theme.tokens != oldValue.tokens ||
-                theme.accent != oldValue.accent || theme.text != oldValue.text || theme.dim != oldValue.dim ||
-                theme.faint != oldValue.faint || theme.background != oldValue.background else { return }
+            guard
+                theme.tokenStyle != oldValue.tokenStyle || theme.tokens != oldValue.tokens
+                    || theme.accent != oldValue.accent || theme.text != oldValue.text || theme.dim != oldValue.dim
+                    || theme.faint != oldValue.faint || theme.background != oldValue.background
+            else { return }
             colors.removeAll(keepingCapacity: true)
             restyle()
         }
@@ -72,7 +81,8 @@ class SpanTextView: NSTextView {
             guard r.location >= 0, r.location < n, r.length > 0 else { return nil }
             return (NSRange(location: r.location, length: min(r.length, n - r.location)), k)
         }
-        let same = spannedText == string && clamped.count == spans.count
+        let same =
+            spannedText == string && clamped.count == spans.count
             && zip(clamped, spans).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
         if same { return }
         spans = clamped
@@ -92,12 +102,17 @@ class SpanTextView: NSTextView {
         if style != "off", live {
             let marked = hasMarkedText() ? markedRange() : NSRange(location: NSNotFound, length: 0)
             for (r, k) in spans where NSMaxRange(r) <= all.length {
-                if marked.location != NSNotFound, NSIntersectionRange(r, marked).length > 0 || r.location == marked.location { continue }
+                if marked.location != NSNotFound,
+                    NSIntersectionRange(r, marked).length > 0 || r.location == marked.location
+                {
+                    continue
+                }
                 let c = colors[k] ?? theme.spanColor(k)
                 if colors[k] == nil, colors.count < 32 { colors[k] = c }
                 lm.addTemporaryAttribute(.foregroundColor, value: c, forCharacterRange: r)
                 if style == "underline", Spans.chips.contains(k) {
-                    lm.addTemporaryAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, forCharacterRange: r)
+                    lm.addTemporaryAttribute(
+                        .underlineStyle, value: NSUnderlineStyle.single.rawValue, forCharacterRange: r)
                     lm.addTemporaryAttribute(.underlineColor, value: c, forCharacterRange: r)
                 }
             }
@@ -107,17 +122,23 @@ class SpanTextView: NSTextView {
 
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
-        guard theme.tokenStyle == "chip", live, !hasMarkedText(), let lm = layoutManager, let tc = textContainer else { return }
+        guard theme.tokenStyle == "chip", live, !hasMarkedText(), let lm = layoutManager, let tc = textContainer else {
+            return
+        }
         let n = (string as NSString).length
         let origin = textContainerOrigin
         let dirty = rect.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: -UI.Space.xxs, dy: 0)
-        let visible = lm.characterRange(forGlyphRange: lm.glyphRange(forBoundingRect: dirty, in: tc), actualGlyphRange: nil)
-        for (r, k) in spans where NSMaxRange(r) <= n && NSIntersectionRange(r, visible).length > 0 && Spans.chips.contains(k) {
+        let visible = lm.characterRange(
+            forGlyphRange: lm.glyphRange(forBoundingRect: dirty, in: tc), actualGlyphRange: nil)
+        for (r, k) in spans
+        where NSMaxRange(r) <= n && NSIntersectionRange(r, visible).length > 0 && Spans.chips.contains(k) {
             let glyphs = lm.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
             guard glyphs.length > 0 else { continue }
             let fill = (colors[k] ?? theme.spanColor(k)).withAlphaComponent(0.18)
-            lm.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-                                       in: tc) { box, _ in
+            lm.enumerateEnclosingRects(
+                forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                in: tc
+            ) { box, _ in
                 let line = lm.lineFragmentUsedRect(forGlyphAt: glyphs.location, effectiveRange: nil)
                 var b = box.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: -UI.Space.xxs, dy: 0)
                 b.size.height = min(b.height, line.height)
@@ -161,7 +182,10 @@ final class QueryField: NSTextField {
         override func fieldEditor(for controlView: NSView) -> NSTextView? { Self.editor }
     }
 
-    override class var cellClass: AnyClass? { get { Cell.self } set {} }
+    override class var cellClass: AnyClass? {
+        get { Cell.self }
+        set {}
+    }
 
     private var styled = false
     var theme = Theme.current {
@@ -187,8 +211,12 @@ final class QueryField: NSTextField {
         }
         guard !spans.isEmpty || styled else { return }
         styled = !spans.isEmpty && theme.tokenStyle != "off"
-        guard styled, let font else { stringValue = text; return }
-        let a = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: textColor ?? theme.text])
+        guard styled, let font else {
+            stringValue = text
+            return
+        }
+        let a = NSMutableAttributedString(
+            string: text, attributes: [.font: font, .foregroundColor: textColor ?? theme.text])
         let n = a.length
         for (r, k) in spans where NSMaxRange(r) <= n {
             a.addAttribute(.foregroundColor, value: theme.spanColor(k), range: r)

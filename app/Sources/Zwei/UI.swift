@@ -6,11 +6,13 @@ enum UI {
     }
 
     enum Radius {
-        static let chip: CGFloat = 5, control: CGFloat = 8, tile: CGFloat = 10, card: CGFloat = 12, block: CGFloat = 14, hud: CGFloat = 23
+        static let chip: CGFloat = 5, control: CGFloat = 8, tile: CGFloat = 10, card: CGFloat = 12, block: CGFloat = 14,
+            hud: CGFloat = 23
     }
 
     enum Size {
-        static let caption: CGFloat = 11, footnote: CGFloat = 12, body: CGFloat = 13, callout: CGFloat = 14, title: CGFloat = 17
+        static let caption: CGFloat = 11, footnote: CGFloat = 12, body: CGFloat = 13, callout: CGFloat = 14,
+            title: CGFloat = 17
     }
 
     static func scale(_ v: NSView?) -> CGFloat {
@@ -20,10 +22,14 @@ enum UI {
     static func snap(_ x: CGFloat, _ scale: CGFloat) -> CGFloat { (x * scale).rounded() / scale }
 
     static func digits(_ f: NSFont) -> NSFont {
-        let d = f.fontDescriptor.addingAttributes([.featureSettings: [[
-            NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
-            NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector,
-        ]]])
+        let d = f.fontDescriptor.addingAttributes([
+            .featureSettings: [
+                [
+                    NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
+                    NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector,
+                ]
+            ]
+        ])
         return NSFont(descriptor: d, size: f.pointSize) ?? f
     }
 
@@ -35,7 +41,9 @@ enum UI {
             return theme.mono ? theme.font(size, weight) : .monospacedSystemFont(ofSize: size, weight: weight)
         case "rounded", "serif":
             let base = NSFont.systemFont(ofSize: size, weight: weight)
-            guard let desc = base.fontDescriptor.withDesign(design == "rounded" ? .rounded : .serif) else { return base }
+            guard let desc = base.fontDescriptor.withDesign(design == "rounded" ? .rounded : .serif) else {
+                return base
+            }
             return NSFont(descriptor: desc, size: size) ?? base
         default:
             var custom = theme
@@ -44,10 +52,16 @@ enum UI {
         }
     }
 
-    static func textStyle(_ style: String, size: CGFloat = 0, weight: String = "", design: String = "",
-                          theme t: Theme = .current) -> (font: NSFont, color: NSColor) {
-        let weights: [String: NSFont.Weight] = ["light": .light, "medium": .medium, "semibold": .semibold, "bold": .bold, "heavy": .heavy]
-        let w = weights[weight] ?? (weight.isEmpty && ["title", "headline", "label"].contains(style) ? .semibold : .regular)
+    static func textStyle(
+        _ style: String, size: CGFloat = 0, weight: String = "", design: String = "",
+        theme t: Theme = .current
+    ) -> (font: NSFont, color: NSColor) {
+        let weights: [String: NSFont.Weight] = [
+            "light": .light, "medium": .medium, "semibold": .semibold, "bold": .bold, "heavy": .heavy,
+        ]
+        let w =
+            weights[weight]
+            ?? (weight.isEmpty && ["title", "headline", "label"].contains(style) ? .semibold : .regular)
         let base: CGFloat
         switch style {
         case "title": base = 20
@@ -68,8 +82,10 @@ enum UI {
 
     static func lineHeight(_ font: NSFont) -> CGFloat { ceil(font.ascender - font.descender + font.leading) }
 
-    static func text(_ s: String, in r: NSRect, font: NSFont, color: NSColor, align: NSTextAlignment = .left,
-                     truncate: NSLineBreakMode = .byTruncatingTail) {
+    static func text(
+        _ s: String, in r: NSRect, font: NSFont, color: NSColor, align: NSTextAlignment = .left,
+        truncate: NSLineBreakMode = .byTruncatingTail
+    ) {
         let p = NSMutableParagraphStyle()
         p.alignment = align
         p.lineBreakMode = truncate
@@ -77,16 +93,20 @@ enum UI {
             .draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
-    static func text(_ s: String, centeredIn r: NSRect, font: NSFont, color: NSColor, align: NSTextAlignment = .left,
-                     truncate: NSLineBreakMode = .byTruncatingTail) {
+    static func text(
+        _ s: String, centeredIn r: NSRect, font: NSFont, color: NSColor, align: NSTextAlignment = .left,
+        truncate: NSLineBreakMode = .byTruncatingTail
+    ) {
         let h = lineHeight(font)
-        text(s, in: NSRect(x: r.minX, y: (r.midY - h / 2).rounded(), width: r.width, height: h),
-             font: font, color: color, align: align, truncate: truncate)
+        text(
+            s, in: NSRect(x: r.minX, y: (r.midY - h / 2).rounded(), width: r.width, height: h),
+            font: font, color: color, align: align, truncate: truncate)
     }
 
     static func hairline(_ r: NSRect, in v: NSView, theme t: Theme = .current) {
         let s = scale(v)
-        let rule = r.width >= r.height
+        let rule =
+            r.width >= r.height
             ? NSRect(x: snap(r.minX, s), y: snap(r.minY, s), width: snap(r.width, s), height: 1 / s)
             : NSRect(x: snap(r.minX, s), y: snap(r.minY, s), width: 1 / s, height: snap(r.height, s))
         t.hair.setFill()
@@ -106,8 +126,10 @@ enum UI {
     }
 
     @discardableResult
-    static func chip(_ s: String, at p: NSPoint, height h: CGFloat, font: NSFont, fill: NSColor, ink: NSColor,
-                     stroke: NSColor? = nil, anchor: NSTextAlignment = .left, minWidth: CGFloat = 0) -> NSRect {
+    static func chip(
+        _ s: String, at p: NSPoint, height h: CGFloat, font: NSFont, fill: NSColor, ink: NSColor,
+        stroke: NSColor? = nil, anchor: NSTextAlignment = .left, minWidth: CGFloat = 0
+    ) -> NSRect {
         let w = max(minWidth, h, ceil((s as NSString).size(withAttributes: [.font: font]).width) + h * 0.6)
         let x = anchor == .right ? p.x - w : anchor == .center ? p.x - w / 2 : p.x
         let r = NSRect(x: x.rounded(), y: p.y.rounded(), width: w.rounded(), height: h)
@@ -123,13 +145,17 @@ enum UI {
         return r
     }
 
-    static func symbol(_ name: String, _ label: String?, size: CGFloat = Size.body, weight: NSFont.Weight = .regular,
-                       scale: NSImage.SymbolScale = .medium) -> NSImage? {
+    static func symbol(
+        _ name: String, _ label: String?, size: CGFloat = Size.body, weight: NSFont.Weight = .regular,
+        scale: NSImage.SymbolScale = .medium
+    ) -> NSImage? {
         NSImage(systemSymbolName: name, accessibilityDescription: label)?
             .withSymbolConfiguration(.init(pointSize: size, weight: weight, scale: scale))
     }
 
-    static func iconButton(_ name: String, _ label: String, size: CGFloat = Size.callout, target: AnyObject?, action: Selector?) -> NSButton {
+    static func iconButton(
+        _ name: String, _ label: String, size: CGFloat = Size.callout, target: AnyObject?, action: Selector?
+    ) -> NSButton {
         let b = NSButton(image: symbol(name, label, size: size) ?? NSImage(), target: target, action: action)
         b.isBordered = false
         b.imagePosition = .imageOnly

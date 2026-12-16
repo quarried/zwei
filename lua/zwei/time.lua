@@ -1,9 +1,30 @@
 local N <const> = _zwei_native
 
 local M = {}
-local UNITS <const> = { s = 1, sec = 1, secs = 1, second = 1, seconds = 1, m = 60, min = 60, mins = 60, minute = 60,
-                        minutes = 60, h = 3600, hr = 3600, hrs = 3600, hour = 3600, hours = 3600, d = 86400, day = 86400,
-                        days = 86400, w = 604800, wk = 604800, week = 604800, weeks = 604800 }
+local UNITS <const> = {
+  s = 1,
+  sec = 1,
+  secs = 1,
+  second = 1,
+  seconds = 1,
+  m = 60,
+  min = 60,
+  mins = 60,
+  minute = 60,
+  minutes = 60,
+  h = 3600,
+  hr = 3600,
+  hrs = 3600,
+  hour = 3600,
+  hours = 3600,
+  d = 86400,
+  day = 86400,
+  days = 86400,
+  w = 604800,
+  wk = 604800,
+  week = 604800,
+  weeks = 604800,
+}
 
 M.now = N.now
 function M.unix() return os.time() end
@@ -67,12 +88,26 @@ end
 
 local function names(words)
   local t = {}
-  for i, w in ipairs(words) do t[w], t[w:sub(1, 3)] = i, i end
+  for i, w in ipairs(words) do
+    t[w], t[w:sub(1, 3)] = i, i
+  end
   return t
 end
 local WEEK <const> = names { "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday" }
-local MONTH <const> = names { "january", "february", "march", "april", "may", "june", "july", "august",
-                              "september", "october", "november", "december" }
+local MONTH <const> = names {
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+}
 WEEK.tues, WEEK.thur, WEEK.thurs, MONTH.sept = 3, 5, 5, 9
 
 local function clock(s)
@@ -82,9 +117,15 @@ local function clock(s)
   local ap = s:match("([ap])%.?m%.?$") or s:match("([ap])$") or ""
   if ap ~= "" then s = s:gsub("%s*[ap]%.?m?%.?$", "") end
   local h, m, sec = s:match("^(%d%d?):(%d%d):(%d%d)$")
-  if not h then h, m = s:match("^(%d%d?):(%d%d)$") end
-  if not h then h, m, sec = s:match("^(%d%d)(%d%d)(%d%d)$") end
-  if not h then h, m = s:match("^(%d%d?)(%d%d)$") end
+  if not h then
+    h, m = s:match("^(%d%d?):(%d%d)$")
+  end
+  if not h then
+    h, m, sec = s:match("^(%d%d)(%d%d)(%d%d)$")
+  end
+  if not h then
+    h, m = s:match("^(%d%d?)(%d%d)$")
+  end
   if not h then h = s:match("^(%d%d?)$") end
   if not h then return nil end
   h, m, sec = tonumber(h), tonumber(m) or 0, tonumber(sec) or 0
@@ -103,9 +144,7 @@ local function days(y, m, d)
   return era * 146097 + yoe * 365 + yoe // 4 - yoe // 100 + doy - 719468
 end
 
-local function valid(y, m, d)
-  return m >= 1 and m <= 12 and d >= 1 and d <= days(y, m + 1, 1) - days(y, m, 1)
-end
+local function valid(y, m, d) return m >= 1 and m <= 12 and d >= 1 and d <= days(y, m + 1, 1) - days(y, m, 1) end
 
 function M.date(v, hour)
   if v == nil or v == "" then return nil end
@@ -173,7 +212,9 @@ function M.date(v, hour)
     return days(y, mo, d) * 86400 + (h or 0) * 3600 + (m or 0) * 60 + (sec or 0) - delta
   end
   local mname, day, suffix, tail = s:match("^(%a+)%.?%s+(%d%d?)(%a*),?(.*)$")
-  if not mname then day, suffix, mname, tail = s:match("^(%d%d?)(%a*)%s+(%a+)%.?,?(.*)$") end
+  if not mname then
+    day, suffix, mname, tail = s:match("^(%d%d?)(%a*)%s+(%a+)%.?,?(.*)$")
+  end
   if mname and MONTH[mname] then
     if tail ~= "" and not tail:match("^%s") then return nil end
     if suffix ~= "" and suffix ~= "st" and suffix ~= "nd" and suffix ~= "rd" and suffix ~= "th" then return nil end
@@ -184,25 +225,34 @@ function M.date(v, hour)
     if tail ~= "" and not h then return nil end
     local y, mth, d = tonumber(year) or today.year, MONTH[mname], tonumber(day)
     if not year and mth == 2 and d == 29 then
-      while not valid(y, mth, d) or (y == today.year and today.month > 2) do y = y + 1 end
+      while not valid(y, mth, d) or (y == today.year and today.month > 2) do
+        y = y + 1
+      end
     end
     if not valid(y, mth, d) then return nil end
     return at({ year = y, month = mth, day = d }, h, m, sec)
   end
   local word, tail2 = s:match("^(%a+)%s*(.*)$")
-  if word == "next" then word, tail2 = tail2:match("^(%a+)%s*(.*)$") end
+  if word == "next" then
+    word, tail2 = tail2:match("^(%a+)%s*(.*)$")
+  end
   local h, m, sec = clock(tail2 or s)
   if word then
     local day2
-    if word == "today" or word == "tonight" then day2 = today
-    elseif word == "tomorrow" then day2 = shift(1)
-    elseif word == "yesterday" then day2 = shift(-1)
+    if word == "today" or word == "tonight" then
+      day2 = today
+    elseif word == "tomorrow" then
+      day2 = shift(1)
+    elseif word == "yesterday" then
+      day2 = shift(-1)
     elseif WEEK[word] then
       local ahead = (WEEK[word] - today.wday) % 7
       day2 = shift(ahead == 0 and 7 or ahead)
     end
     if day2 and (tail2 == "" or h) then
-      if not h then h, m = word == "tonight" and 20 or hour or 0, 0 end
+      if not h then
+        h, m = word == "tonight" and 20 or hour or 0, 0
+      end
       return at(day2, h, m, sec)
     end
     if s == "noon" or s == "midnight" then return at(today, clock(s)) end
@@ -212,11 +262,13 @@ function M.date(v, hour)
   return nil
 end
 
-M.zone = setmetatable({}, { __index = function(t, k)
-  local Z = require "zwei.time.zone"
-  setmetatable(t, { __index = Z })
-  return Z[k]
-end })
+M.zone = setmetatable({}, {
+  __index = function(t, k)
+    local Z = require "zwei.time.zone"
+    setmetatable(t, { __index = Z })
+    return Z[k]
+  end,
+})
 
 local Countdown = {}
 Countdown.__index = Countdown
@@ -273,7 +325,11 @@ function Countdown:_finish()
   if self.done or not self.ends then return end
   local total = self.total
   self.done = true
-  if self.keep then save(self) else self:stop() end
+  if self.keep then
+    save(self)
+  else
+    self:stop()
+  end
   if self.on_done then self.on_done(total) end
 end
 
@@ -291,7 +347,11 @@ function M.countdown(o)
     local ends = tonumber(s.ends)
     if ends and ends > 0 and ends < 253402300799 then
       c.ends = ends
-      if o.paused then c:pause() else alarm(c) end
+      if o.paused then
+        c:pause()
+      else
+        alarm(c)
+      end
       return c
     end
     c.rest = M.parse(tonumber(s.rest), { min = -3e9, max = 3e9 })
@@ -300,14 +360,23 @@ function M.countdown(o)
   else
     return nil
   end
-  if o.paused then save(c) return c end
+  if o.paused then
+    save(c)
+    return c
+  end
   c:resume()
   return c
 end
 
-local STAMPS <const> = { iso = "!%Y-%m-%dT%H:%M:%SZ", date = "%Y-%m-%d", datetime = "%Y-%m-%d %H:%M",
-                         long = "%A, %B %d, %Y", short = "%b %d", rfc = "!%a, %d %b %Y %H:%M:%S GMT",
-                         stamp = "%Y%m%d-%H%M%S" }
+local STAMPS <const> = {
+  iso = "!%Y-%m-%dT%H:%M:%SZ",
+  date = "%Y-%m-%d",
+  datetime = "%Y-%m-%d %H:%M",
+  long = "%A, %B %d, %Y",
+  short = "%b %d",
+  rfc = "!%a, %d %b %Y %H:%M:%S GMT",
+  stamp = "%Y%m%d-%H%M%S",
+}
 
 local h12
 function M.ampm()

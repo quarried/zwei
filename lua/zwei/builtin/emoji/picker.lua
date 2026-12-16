@@ -73,8 +73,16 @@ local common <const> = {
 }
 
 local short <const> = {
-  ["❤️"] = "heart", ["😊"] = "smile", ["😂"] = "joy", ["👍"] = "thumbsup", ["👎"] = "thumbsdown",
-  ["👋"] = "wave", ["🙏"] = "pray", ["🎉"] = "tada", ["✅"] = "check", ["😭"] = "sob",
+  ["❤️"] = "heart",
+  ["😊"] = "smile",
+  ["😂"] = "joy",
+  ["👍"] = "thumbsup",
+  ["👎"] = "thumbsdown",
+  ["👋"] = "wave",
+  ["🙏"] = "pray",
+  ["🎉"] = "tada",
+  ["✅"] = "check",
+  ["😭"] = "sob",
 }
 
 local function catalog()
@@ -84,13 +92,24 @@ local function catalog()
     seen[base] = true
     out[#out + 1] = { base = base, title = name, words = words, tone = tone }
   end
-  for _, row in ipairs(common) do add(table.unpack(row)) end
+  for _, row in ipairs(common) do
+    add(table.unpack(row))
+  end
   for _, role in ipairs {
-    { "💻", "Technologist", "coder developer programmer" }, { "⚕️", "Health Worker", "doctor nurse" },
-    { "🔬", "Scientist", "research" }, { "🍳", "Cook", "chef" }, { "🚀", "Astronaut", "space" },
-    { "🎨", "Artist", "painter" }, { "🎓", "Student", "school graduate" }, { "🏫", "Teacher", "school" },
-    { "🔧", "Mechanic", "repair" }, { "💼", "Office Worker", "business" }, { "🎤", "Singer", "music" },
-    { "🚒", "Firefighter", "rescue" }, { "✈️", "Pilot", "plane" }, { "🌾", "Farmer", "garden" },
+    { "💻", "Technologist", "coder developer programmer" },
+    { "⚕️", "Health Worker", "doctor nurse" },
+    { "🔬", "Scientist", "research" },
+    { "🍳", "Cook", "chef" },
+    { "🚀", "Astronaut", "space" },
+    { "🎨", "Artist", "painter" },
+    { "🎓", "Student", "school graduate" },
+    { "🏫", "Teacher", "school" },
+    { "🔧", "Mechanic", "repair" },
+    { "💼", "Office Worker", "business" },
+    { "🎤", "Singer", "music" },
+    { "🚒", "Firefighter", "rescue" },
+    { "✈️", "Pilot", "plane" },
+    { "🌾", "Farmer", "garden" },
   } do
     for _, face in ipairs { { "🧑", "" }, { "👩", "Woman " }, { "👨", "Man " } } do
       add(face[1] .. "‍" .. role[1], face[2] .. role[2], role[3], true)
@@ -131,9 +150,14 @@ function M.tone(tones)
   for i, name in ipairs(tones) do
     local icon = "emoji:" .. glyph("👋", i)
     local sample = glyph("👍", i) .. "  " .. glyph("🧑‍💻", i) .. "  " .. glyph("🙌", i)
-    rows[i] = { title = name, icon = icon, subtitle = sample, action = "Set Skin Tone",
-                preview = { title = name, image = icon, subtitle = sample },
-                badge = name == zwei.opt.emoji.tone and "Current" or nil }
+    rows[i] = {
+      title = name,
+      icon = icon,
+      subtitle = sample,
+      action = "Set Skin Tone",
+      preview = { title = name, image = icon, subtitle = sample },
+      badge = name == zwei.opt.emoji.tone and "Current" or nil,
+    }
   end
   local row = zwei.pick(rows, { title = "Skin Tone", placeholder = "Choose a default skin tone" })
   if row then zwei.option.set("emoji.tone", row.title) end
@@ -142,7 +166,11 @@ end
 local function favorite(item)
   local list = store().favorites
   local i = zwei.tbl.index(list, item.base)
-  if i then table.remove(list, i) else table.insert(list, 1, item.base) end
+  if i then
+    table.remove(list, i)
+  else
+    table.insert(list, 1, item.base)
+  end
   store().favorites = list
   zwei.toast(i and "Removed from favorite emoji" or "Added to favorite emoji")
   refresh()
@@ -168,7 +196,9 @@ end
 
 function M.preview(item)
   local codes = {}
-  for _, code in utf8.codes(item.text) do codes[#codes + 1] = ("U+%04X"):format(code) end
+  for _, code in utf8.codes(item.text) do
+    codes[#codes + 1] = ("U+%04X"):format(code)
+  end
   return { title = item.title, subtitle = table.concat(codes, " "), image = item.icon }
 end
 
@@ -176,8 +206,13 @@ local function actions(tones, star, modified)
   local out = {
     { "Copy Emoji", icon = "symbol:doc.on.doc", key = "cmd+c", run = function(it) M.use(it, false) end },
     { "Paste Emoji", icon = "symbol:doc.on.clipboard", key = "cmd+enter", run = function(it) M.use(it, true) end },
-    { star and "Remove from Favorite Emoji" or "Add to Favorite Emoji", icon = "symbol:star", key = "cmd+f",
-      keep_open = true, run = favorite },
+    {
+      star and "Remove from Favorite Emoji" or "Add to Favorite Emoji",
+      icon = "symbol:star",
+      key = "cmd+f",
+      keep_open = true,
+      run = favorite,
+    },
   }
   if modified then
     local choices = {}
@@ -199,9 +234,17 @@ function M.items(tones)
   for _, v in ipairs(all) do
     local value = glyph(v.base, v.tone and tone)
     local code = short[v.base]
-    by[v.base] = { title = v.title, alias = code and { code, code .. ":" } or nil, id = "emoji:" .. v.base, base = v.base, text = value, icon = "emoji:" .. value,
+    by[v.base] = {
+      title = v.title,
+      alias = code and { code, code .. ":" } or nil,
+      id = "emoji:" .. v.base,
+      base = v.base,
+      text = value,
+      icon = "emoji:" .. value,
       keywords = { v.words, v.base, ":" .. zwei.str.slug(v.title):gsub("-", "_") .. ":" },
-      action = action, actions = menus[v.tone and 2 or 1] }
+      action = action,
+      actions = menus[v.tone and 2 or 1],
+    }
   end
   local function append(base, section)
     local row = by[base]
@@ -211,9 +254,15 @@ function M.items(tones)
     by[base] = nil
     out[#out + 1] = row
   end
-  for _, base in ipairs(st.favorites) do append(base, "Favorites") end
-  for i = 1, math.min(#st.recent, zwei.opt.emoji.recent) do append(st.recent[i], "Recent") end
-  for _, v in ipairs(all) do append(v.base, "Emoji") end
+  for _, base in ipairs(st.favorites) do
+    append(base, "Favorites")
+  end
+  for i = 1, math.min(#st.recent, zwei.opt.emoji.recent) do
+    append(st.recent[i], "Recent")
+  end
+  for _, v in ipairs(all) do
+    append(v.base, "Emoji")
+  end
   return out
 end
 

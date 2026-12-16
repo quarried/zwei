@@ -87,21 +87,33 @@ function M.choose(o)
     return paths[1]
   end
   if not zwei.headless then
-    return finish(task.call(function(done)
-      N.host_async("files.choose", { dir = o.folder or false, prompt = o.prompt, message = o.message,
-                                     start = o.at and N.expand(o.at), multi = o.multiple, types = o.types }, done)
-    end))
+    return finish(task.call(
+      function(done)
+        N.host_async("files.choose", {
+          dir = o.folder or false,
+          prompt = o.prompt,
+          message = o.message,
+          start = o.at and N.expand(o.at),
+          multi = o.multiple,
+          types = o.types,
+        }, done)
+      end
+    ))
   end
   local s = { "choose", o.folder and "folder" or "file" }
   if o.prompt then s[#s + 1] = "with prompt " .. zwei.str.applescript(o.prompt) end
   if not o.folder and o.types and #o.types > 0 then
     local t = {}
-    for i, x in ipairs(o.types) do t[i] = zwei.str.applescript(x) end
+    for i, x in ipairs(o.types) do
+      t[i] = zwei.str.applescript(x)
+    end
     s[#s + 1] = "of type {" .. table.concat(t, ", ") .. "}"
   end
   if o.at then s[#s + 1] = "default location POSIX file " .. zwei.str.applescript(N.expand(o.at)) end
   if o.multiple then s[#s + 1] = "with multiple selections allowed" end
-  local script = "set r to " .. table.concat(s, " ") .. [[
+  local script = "set r to "
+    .. table.concat(s, " ")
+    .. [[
 
 set out to ""
 if class of r is list then
@@ -114,7 +126,9 @@ end if
 return out]]
   local out = zwei.auto.osa(script, { timeout = 600 })
   local paths = {}
-  for p in (out or ""):gmatch("[^\n]+") do paths[#paths + 1] = p:gsub("(.)/$", "%1") end
+  for p in (out or ""):gmatch("[^\n]+") do
+    paths[#paths + 1] = p:gsub("(.)/$", "%1")
+  end
   return finish(paths)
 end
 
@@ -122,8 +136,15 @@ function M.kind(path) return N.host("fs.kind", { path = N.expand(path) }) end
 
 function M.watch(path, fn, o)
   o = o or {}
-  local id = N.host("fs.watch", { path = N.expand(path), recursive = o.recursive or false, names = o.names,
-                                  files = o.files, hidden = o.hidden, skip = o.skip, index = o._index })
+  local id = N.host("fs.watch", {
+    path = N.expand(path),
+    recursive = o.recursive or false,
+    names = o.names,
+    files = o.files,
+    hidden = o.hidden,
+    skip = o.skip,
+    index = o._index,
+  })
   if not id or id == 0 then
     if not o._index and not zwei.headless then N.report(N.owner() or "files", "Could not watch " .. path) end
     return { _failed = true, stop = function() end }
@@ -131,12 +152,14 @@ function M.watch(path, fn, o)
   local off = zwei.on("fs.change", function(e)
     if e.id == id then fn(e.paths) end
   end)
-  return { stop = function()
-    if not id then return end
-    off()
-    N.host("fs.unwatch", { id = id })
-    id = nil
-  end }
+  return {
+    stop = function()
+      if not id then return end
+      off()
+      N.host("fs.unwatch", { id = id })
+      id = nil
+    end,
+  }
 end
 
 function M.search(spec, cb)
@@ -151,16 +174,26 @@ function M.search(spec, cb)
   if spec.kind then q = string.format('(%s) && kMDItemContentTypeTree == "%s"', q, spec.kind) end
   argv[#argv + 1] = q
   return task.call(function(done)
-    if limit == 0 then done({}); return end
-    local id = N.proc_run(argv, { timeout = spec.timeout or 5, max_nul_records = limit <= 4096 and limit or nil }, function(r)
-      if not r.ok then done({}, r.stderr ~= "" and r.stderr or "Spotlight search failed"); return end
-      local out = {}
-      for line in r.stdout:gmatch("[^%z]+") do
-        if #out >= limit then break end
-        out[#out + 1] = line
+    if limit == 0 then
+      done({})
+      return
+    end
+    local id = N.proc_run(
+      argv,
+      { timeout = spec.timeout or 5, max_nul_records = limit <= 4096 and limit or nil },
+      function(r)
+        if not r.ok then
+          done({}, r.stderr ~= "" and r.stderr or "Spotlight search failed")
+          return
+        end
+        local out = {}
+        for line in r.stdout:gmatch("[^%z]+") do
+          if #out >= limit then break end
+          out[#out + 1] = line
+        end
+        done(out)
       end
-      done(out)
-    end)
+    )
     return function() N.proc_kill(id) end
   end, cb)
 end

@@ -21,7 +21,9 @@ function M.zwei(args, o)
   local b = M.cli()
   if not b then return nil, "Needs the zwei command" end
   local argv = { b }
-  for _, a in ipairs(args) do argv[#argv + 1] = a end
+  for _, a in ipairs(args) do
+    argv[#argv + 1] = a
+  end
   local r = zwei.proc.run(argv, zwei.tbl.merge({ timeout = 60 }, o or {}))
   if r.ok then return r.stdout end
   local err = zwei.str.trim(r.stderr)
@@ -36,8 +38,11 @@ function M.dark(on)
     if r.stderr:find("does not exist", 1, true) then return false end
     return nil, "Could not read appearance"
   end
-  local text, err = osa('tell application "System Events" to tell appearance preferences\nset dark mode to '
-    .. (on and "true" or "false") .. '\nreturn dark mode\nend tell')
+  local text, err = osa(
+    'tell application "System Events" to tell appearance preferences\nset dark mode to '
+      .. (on and "true" or "false")
+      .. "\nreturn dark mode\nend tell"
+  )
   if text ~= "true" and text ~= "false" then return nil, err or "Appearance unavailable" end
   if (text == "true") ~= on then return nil, "Could not change appearance" end
   return on
@@ -54,7 +59,9 @@ function M.battery()
   if not pct then return nil end
   local h, m = out:match("(%d+):(%d+) remaining")
   return {
-    percent = tonumber(pct), charging = out:find("; charging") ~= nil, plugged = out:find("AC Power") ~= nil,
+    percent = tonumber(pct),
+    charging = out:find("; charging") ~= nil,
+    plugged = out:find("AC Power") ~= nil,
     minutes = h and (tonumber(h) * 60 + tonumber(m)) or nil,
   }
 end
@@ -74,9 +81,7 @@ end
 
 function M.thermal() return N.host("sys.thermal", {}) or "nominal" end
 
-local function read(...)
-  return zwei.proc.sh({ ... }, { timeout = 5 })
-end
+local function read(...) return zwei.proc.sh({ ... }, { timeout = 5 }) end
 
 function M.wifi(on)
   local cmd <const> = "/usr/sbin/networksetup"
@@ -116,15 +121,17 @@ function M.brightness(v)
   elseif v == "up" or v == "down" then
     N.host("media.key", { key = v == "up" and "brightup" or "brightdown" })
   elseif type(v) == "number" then
-    for _ = 1, 16 do N.host("media.key", { key = "brightdown" }) end
-    for _ = 1, math.floor(math.max(0, math.min(1, v)) * 16 + 0.5) do N.host("media.key", { key = "brightup" }) end
+    for _ = 1, 16 do
+      N.host("media.key", { key = "brightdown" })
+    end
+    for _ = 1, math.floor(math.max(0, math.min(1, v)) * 16 + 0.5) do
+      N.host("media.key", { key = "brightup" })
+    end
   end
   if cli then return tonumber(sh({ cli, "-l" }).stdout:match("brightness (%d[%d.]*)")) end
 end
 
-function M.focus(on, shortcut)
-  return zwei.auto.shortcut(shortcut or "Set Focus", on and "on" or "off")
-end
+function M.focus(on, shortcut) return zwei.auto.shortcut(shortcut or "Set Focus", on and "on" or "off") end
 
 function M.location()
   local cli = N.which("CoreLocationCLI")
@@ -138,9 +145,12 @@ end
 function M.info()
   local function v(argv) return (sh(argv).stdout:gsub("%s+$", "")) end
   return {
-    os = v { "sw_vers", "-productVersion" }, build = v { "sw_vers", "-buildVersion" },
-    model = v { "sysctl", "-n", "hw.model" }, chip = v { "sysctl", "-n", "machdep.cpu.brand_string" },
-    memory = tonumber(v { "sysctl", "-n", "hw.memsize" }), host = v { "scutil", "--get", "ComputerName" },
+    os = v { "sw_vers", "-productVersion" },
+    build = v { "sw_vers", "-buildVersion" },
+    model = v { "sysctl", "-n", "hw.model" },
+    chip = v { "sysctl", "-n", "machdep.cpu.brand_string" },
+    memory = tonumber(v { "sysctl", "-n", "hw.memsize" }),
+    host = v { "scutil", "--get", "ComputerName" },
     user = os.getenv("USER"),
   }
 end

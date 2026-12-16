@@ -20,7 +20,9 @@ for group, names in pairs {
   ["App Integrations"] = { "kits", "browsers", "passwords", "finder", "preview", "discord" },
   ["Develop & Automate"] = { "develop", "agents", "flows", "iterm", "textmate" },
 } do
-  for _, n in ipairs(names) do FAMILY[n] = group end
+  for _, n in ipairs(names) do
+    FAMILY[n] = group
+  end
 end
 local builtin = {}
 local function feature(name)
@@ -50,7 +52,22 @@ local function slug(s)
   return (s:gsub("%s+", "_"):gsub(".", function(c) return ("%02x"):format(c:byte()) end))
 end
 
-local OPTION_FIELDS <const> = { "type", "title", "choices", "provider", "min", "max", "step", "unit", "group", "order", "page", "tab", "subgroup", "hidden" }
+local OPTION_FIELDS <const> = {
+  "type",
+  "title",
+  "choices",
+  "provider",
+  "min",
+  "max",
+  "step",
+  "unit",
+  "group",
+  "order",
+  "page",
+  "tab",
+  "subgroup",
+  "hidden",
+}
 
 local function titled(choices)
   if type(choices) ~= "table" then return choices end
@@ -65,7 +82,9 @@ end
 local function define(prefix, o)
   local def = { key = o.key or (prefix .. "." .. o[1]), default = o[2] }
   if o.default ~= nil then def.default = o.default end
-  for _, f in ipairs(OPTION_FIELDS) do def[f] = o[f] end
+  for _, f in ipairs(OPTION_FIELDS) do
+    def[f] = o[f]
+  end
   def.choices = titled(def.choices)
   N.opt_define(def)
   return def.key
@@ -117,15 +136,26 @@ local function command(pkg, c)
   local title = c[1] or c.title
   assert(type(title) == "string" and title:find("%S"), "a command needs a title")
   local item = {
-    id = namespace .. "." .. slug(c.id or title), title = title, icon = c.icon or pkg.spec.icon or "symbol:command",
-    subtitle = c.subtitle, keywords = c.keywords, actions = c.actions, keep_open = c.keep_open,
+    id = namespace .. "." .. slug(c.id or title),
+    title = title,
+    icon = c.icon or pkg.spec.icon or "symbol:command",
+    subtitle = c.subtitle,
+    keywords = c.keywords,
+    actions = c.actions,
+    keep_open = c.keep_open,
     _plugin_symbol = pkg.spec.plugin or pkg.name == "user",
-    preview = c.preview, action = c.action, score = c.score, drill = c.drill, drill_title = c.drill_title,
+    preview = c.preview,
+    action = c.action,
+    score = c.score,
+    drill = c.drill,
+    drill_title = c.drill_title,
   }
   if c.alias then
     local kw = {}
     for _, list in ipairs { c.alias, c.keywords } do
-      for _, k in ipairs(type(list) == "table" and list or { list }) do kw[#kw + 1] = k end
+      for _, k in ipairs(type(list) == "table" and list or { list }) do
+        kw[#kw + 1] = k
+      end
     end
     item.keywords = kw
   end
@@ -137,8 +167,15 @@ local function command(pkg, c)
   item.run, item.drill = task.bind(item.run, pkg.name), task.bind(item.drill, pkg.name)
   local ok, reason, fix = gate(pkg, c.needs)
   if not ok then block(item, reason, fix) end
-  local entry = { item = item, spec = c, pkg = pkg, namespace = namespace, source = source_name,
-                  ltitle = title:lower(), lid = item.id:lower() }
+  local entry = {
+    item = item,
+    spec = c,
+    pkg = pkg,
+    namespace = namespace,
+    source = source_name,
+    ltitle = title:lower(),
+    lid = item.id:lower(),
+  }
   if c.alias then
     entry.aliases = {}
     for _, alias in ipairs(type(c.alias) == "table" and c.alias or { c.alias }) do
@@ -151,8 +188,11 @@ local function command(pkg, c)
   commands[item.id] = entry
   command_lists[namespace] = command_lists[namespace] or {}
   local list = command_lists[namespace]
-  if previous and previous.slot then list[previous.slot], entry.slot = entry, previous.slot
-  else list[#list + 1], entry.slot = entry, #list + 1 end
+  if previous and previous.slot then
+    list[previous.slot], entry.slot = entry, previous.slot
+  else
+    list[#list + 1], entry.slot = entry, #list + 1
+  end
   local at = pkg.slots[item.id]
   if at then
     pkg.commands[at] = entry
@@ -167,8 +207,10 @@ end
 function zwei._alias_sources(key, target)
   local found = {}
   for id, entry in pairs(commands) do
-    if entry.pkg.enabled and ((entry.aliases and entry.aliases[key]) or
-       (target and (target == entry.lid or target == entry.ltitle))) then
+    if
+      entry.pkg.enabled
+      and ((entry.aliases and entry.aliases[key]) or (target and (target == entry.lid or target == entry.ltitle)))
+    then
       found[entry.source] = true
     end
   end
@@ -190,7 +232,9 @@ local function aliases()
     by[k] = by[k] or {}
     table.insert(by[k], alias)
   end
-  for _, names in pairs(by) do table.sort(names) end
+  for _, names in pairs(by) do
+    table.sort(names)
+  end
   alias_cache = by
   return by
 end
@@ -209,8 +253,11 @@ local function combined(a, b, extra)
   local out = {}
   if a then table.move(a, 1, #a, 1, out) end
   if b then table.move(b, 1, #b, #out + 1, out) end
-  if type(extra) == "table" then table.move(extra, 1, #extra, #out + 1, out)
-  elseif extra then out[#out + 1] = extra end
+  if type(extra) == "table" then
+    table.move(extra, 1, #extra, #out + 1, out)
+  elseif extra then
+    out[#out + 1] = extra
+  end
   return out
 end
 M._aliases = combined
@@ -219,7 +266,8 @@ local function publish(pkg, namespace)
   local legacy = feature(namespace)
   local owner = packages[namespace] or pkg
   N.source {
-    name = namespace .. ":commands", title = legacy and legacy.title or owner.spec.title or owner.name,
+    name = namespace .. ":commands",
+    title = legacy and legacy.title or owner.spec.title or owner.name,
     weight = legacy and 1 or owner.spec.weight,
     ttl = (pkg.live or owner.live) and 1 or nil,
     items = function()
@@ -268,7 +316,11 @@ local function source(pkg, s)
   end
   if ok then return N.source(s) end
   N.source {
-    name = s.name, title = s.title, prefix = s.prefix, root = s.root, icon = s.icon,
+    name = s.name,
+    title = s.title,
+    prefix = s.prefix,
+    root = s.root,
+    icon = s.icon,
     items = { block({ title = s.title or s.name, icon = s.icon }, reason, fix) },
   }
 end
@@ -287,8 +339,15 @@ end
 
 local function remember(spec)
   local name = assert(spec.name, "a package needs a name")
-  local pkg = { name = name, spec = spec, commands = {}, slots = {}, command_sources = {}, source_allowed = {},
-                enabled = not (disabled[name] or disabled[spec.install_name]) }
+  local pkg = {
+    name = name,
+    spec = spec,
+    commands = {},
+    slots = {},
+    command_sources = {},
+    source_allowed = {},
+    enabled = not (disabled[name] or disabled[spec.install_name]),
+  }
   if not packages[name] then order[#order + 1] = name end
   packages[name] = pkg
   return pkg
@@ -299,17 +358,32 @@ local function add(spec)
   local name = pkg.name
   pkg.group = spec.group or (builtin[name] and FAMILY[name]) or nil
   N.opt_page { id = name, title = spec.title, icon = spec.icon, group = pkg.group, order = spec.order }
-  for _, o in ipairs(spec.options or {}) do define(name, o) end
+  for _, o in ipairs(spec.options or {}) do
+    define(name, o)
+  end
   for _, h in ipairs(spec.hotkeys or {}) do
-    N.opt_define { key = h.key or (name .. ".hotkey." .. h[1]), default = h[2] or "", type = "hotkey",
-                   title = h.title, group = h.group or "Hotkeys" }
+    N.opt_define {
+      key = h.key or (name .. ".hotkey." .. h[1]),
+      default = h[2] or "",
+      type = "hotkey",
+      title = h.title,
+      group = h.group or "Hotkeys",
+    }
   end
   if pkg.enabled then
     local ok, reason, fix = zwei.has.all(spec.needs)
-    if not ok then pkg.reason, pkg.fix = reason, fix end
-    for _, c in ipairs(spec.commands or {}) do command(pkg, c) end
-    for _, namespace in ipairs(pkg.command_sources) do publish(pkg, namespace) end
-    for _, s in ipairs(spec.sources or {}) do source(pkg, s) end
+    if not ok then
+      pkg.reason, pkg.fix = reason, fix
+    end
+    for _, c in ipairs(spec.commands or {}) do
+      command(pkg, c)
+    end
+    for _, namespace in ipairs(pkg.command_sources) do
+      publish(pkg, namespace)
+    end
+    for _, s in ipairs(spec.sources or {}) do
+      source(pkg, s)
+    end
     for _, a in ipairs(spec.actions or {}) do
       a.pkg = name
       a.run, a.when = task.bind(a.run, name), task.bind(a.when, name)
@@ -317,12 +391,18 @@ local function add(spec)
     end
     if spec.intents then
       zwei.nl.remove(name)
-      for _, i in ipairs(spec.intents) do zwei._guarded(name .. " intent", zwei.nl.define, i, name) end
+      for _, i in ipairs(spec.intents) do
+        zwei._guarded(name .. " intent", zwei.nl.define, i, name)
+      end
     end
     if spec.spans then zwei.spans.add(name, spec.spans) end
     if not pkg.reason then
-      for _, h in ipairs(spec.hotkeys or {}) do hotkey(pkg, h) end
-      for event, fn in pairs(spec.events or {}) do zwei.on(event, fn) end
+      for _, h in ipairs(spec.hotkeys or {}) do
+        hotkey(pkg, h)
+      end
+      for event, fn in pairs(spec.events or {}) do
+        zwei.on(event, fn)
+      end
       for _, m in ipairs(spec.menus or {}) do
         setups[#setups + 1] = function() zwei.menu.add(m) end
       end
@@ -333,9 +413,7 @@ local function add(spec)
           zwei.bar.add(b)
         end
       end
-      if spec.setup then
-        setups[#setups + 1] = task.bind(function() task.go(spec.setup, pkg) end, name)
-      end
+      if spec.setup then setups[#setups + 1] = task.bind(function() task.go(spec.setup, pkg) end, name) end
     end
   end
   return pkg
@@ -368,7 +446,11 @@ function M.command(spec)
   local pkg = packages[owner] or M.add { name = owner, title = owner == "user" and "Commands" or owner }
   local entry, fresh = command(pkg, spec)
   if not entry then return end
-  if fresh then publish(pkg, entry.namespace) else N.refresh(entry.source) end
+  if fresh then
+    publish(pkg, entry.namespace)
+  else
+    N.refresh(entry.source)
+  end
   return entry.item
 end
 
@@ -389,7 +471,9 @@ end
 function M.enabled(name)
   local f = feature(name)
   local p = M.get(name)
-  return p ~= nil and p.enabled and not p.reason
+  return p ~= nil
+    and p.enabled
+    and not p.reason
     and (not f or (M.feature_enabled(name) and zwei.has.all(f.needs) == true))
 end
 
@@ -398,10 +482,22 @@ function M.list()
   for _, name in ipairs(order) do
     local p = packages[name]
     out[#out + 1] = {
-      name = name, title = p.spec.title or name, icon = p.spec.icon, summary = p.spec.summary,
-      group = p.group, order = p.spec.order, enabled = p.enabled, reason = p.reason, plugin = p.spec.plugin or false,
-      version = p.spec.version, author = p.spec.author, homepage = p.spec.homepage, commands = #p.commands,
-      path = p.spec.path, install_name = p.spec.install_name, load_error = p.load_error,
+      name = name,
+      title = p.spec.title or name,
+      icon = p.spec.icon,
+      summary = p.spec.summary,
+      group = p.group,
+      order = p.spec.order,
+      enabled = p.enabled,
+      reason = p.reason,
+      plugin = p.spec.plugin or false,
+      version = p.spec.version,
+      author = p.spec.author,
+      homepage = p.spec.homepage,
+      commands = #p.commands,
+      path = p.spec.path,
+      install_name = p.spec.install_name,
+      load_error = p.load_error,
       builtin = not p.spec.plugin and name ~= "user",
     }
   end
@@ -509,7 +605,11 @@ function M.disable(name) set_disabled(name, true) end
 local function plugin_metadata(p, reserved)
   local spec = N.pkg_disabled_info(p.name) or {}
   local alias = spec.name
-  if type(alias) ~= "string" or alias == "" or (alias ~= p.name and (reserved[alias] or FEATURES[alias:lower()] or packages[alias])) then
+  if
+    type(alias) ~= "string"
+    or alias == ""
+    or (alias ~= p.name and (reserved[alias] or FEATURES[alias:lower()] or packages[alias]))
+  then
     alias = p.name
   end
   spec.name, spec.plugin, spec.path, spec.install_name = alias, true, p.path, p.name
@@ -537,9 +637,7 @@ local function load_package(name, fn, plugin, reserved)
   N.owner(owner)
   if plugin and not ok then
     local pkg = packages[registered]
-    if not pkg or pkg.spec.install_name ~= name then
-      pkg = remember(plugin_metadata(plugin, reserved))
-    end
+    if not pkg or pkg.spec.install_name ~= name then pkg = remember(plugin_metadata(plugin, reserved)) end
     local message = tostring(err)
     pkg.reason = (message:match("^(.-)\nstack traceback:") or message):gsub("\n%s*", " ")
     pkg.load_error = true
@@ -561,8 +659,12 @@ function M.boot(init, enable, owner)
     if name ~= enable and name ~= owner then disabled[name] = true end
   end
   local reserved, builtins, plugins = { user = true }, N.packages(), N.pkg_list()
-  for _, name in ipairs(builtins) do builtin[name], reserved[name] = true, true end
-  for name in pairs(FEATURES) do reserved[name] = true end
+  for _, name in ipairs(builtins) do
+    builtin[name], reserved[name] = true, true
+  end
+  for name in pairs(FEATURES) do
+    reserved[name] = true
+  end
   require "zwei.kit"
   local collecting = collectgarbage("isrunning")
   if collecting then collectgarbage("stop") end
@@ -571,8 +673,12 @@ function M.boot(init, enable, owner)
   end
   if collecting then collectgarbage("restart") end
   local names = {}
-  for name in pairs(reserved) do names[name] = true end
-  for _, p in ipairs(plugins) do names[p.name] = true end
+  for name in pairs(reserved) do
+    names[name] = true
+  end
+  for _, p in ipairs(plugins) do
+    names[p.name] = true
+  end
   local legacy = false
   for name in pairs(disabled) do
     if not names[name] then
@@ -599,15 +705,21 @@ function M.boot(init, enable, owner)
     end
     N.owner(nil)
   end
-  for _, fn in ipairs(setups) do zwei._guarded("setup", fn) end
+  for _, fn in ipairs(setups) do
+    zwei._guarded("setup", fn)
+  end
   setups = {}
   local function refresh_commands()
     alias_cache, shortcut_cache = nil, nil
     N.refresh("apps")
-    for name in pairs(M._targets) do N.refresh(name) end
+    for name in pairs(M._targets) do
+      N.refresh(name)
+    end
     for _, name in ipairs(order) do
       if packages[name].enabled then
-        for _, namespace in ipairs(packages[name].command_sources) do N.refresh(namespace .. ":commands") end
+        for _, namespace in ipairs(packages[name].command_sources) do
+          N.refresh(namespace .. ":commands")
+        end
       end
     end
   end
@@ -645,7 +757,10 @@ zwei._rpc["apps.changed"] = function()
     local pkg = packages[name]
     if pkg.enabled and needs_app(pkg.spec.needs) then
       local ok, reason, fix = zwei.has.all(pkg.spec.needs)
-      if ok == (pkg.reason ~= nil) then N.reload() return end
+      if ok == (pkg.reason ~= nil) then
+        N.reload()
+        return
+      end
       pkg.reason, pkg.fix = reason, fix
     end
   end

@@ -17,7 +17,9 @@ end
 local function refresh() zwei.refresh("caffeine") end
 
 local function release()
-  for _, h in ipairs(S.holds or {}) do h:release() end
+  for _, h in ipairs(S.holds or {}) do
+    h:release()
+  end
   S.holds = nil
   for _, k in ipairs { "timer", "poke", "watch" } do
     if S[k] then S[k]:stop() end
@@ -43,8 +45,9 @@ local function lid_off()
 end
 
 local function lid_allowed(o, b)
-  return not b or b.plugged or (o.lid.on_battery and not o.stop.on_battery
-    and (o.stop.battery == 0 or b.percent > o.stop.battery))
+  return not b
+    or b.plugged
+    or (o.lid.on_battery and not o.stop.on_battery and (o.stop.battery == 0 or b.percent > o.stop.battery))
 end
 
 local function set_lid(on)
@@ -68,7 +71,9 @@ local function set_lid(on)
             cur, err = power.nosleep(true, nil, guard)
             local cancelled = lid_guard ~= guard
             cancel_enable()
-            if cancelled then cur, err = false, nil end
+            if cancelled then
+              cur, err = false, nil
+            end
           end
         end
         if not cur then
@@ -144,7 +149,11 @@ local function start(secs, deadline)
   local holds = {}
   local function hold(kind)
     local h, err = power.hold(kind, "Zwei Caffeine")
-    if h then holds[#holds + 1] = h else zwei.log.warn("caffeine", err) end
+    if h then
+      holds[#holds + 1] = h
+    else
+      zwei.log.warn("caffeine", err)
+    end
   end
   if o.keep.display then hold("display") end
   if o.keep.system then hold("system") end
@@ -165,7 +174,9 @@ local function start(secs, deadline)
   end
   S.ends = deadline or secs > 0 and os.time() + secs or nil
   saved.ends = S.ends or 0
-  if S.ends then S.timer = zwei.timer.at(S.ends, function() if S.holds == holds then stop("done") end end) end
+  if S.ends then S.timer = zwei.timer.at(S.ends, function()
+    if S.holds == holds then stop("done") end
+  end) end
   S.watch = zwei.timer.every(60, function() watch(holds) end)
   if not S.power then S.power = zwei.on("power.change", function() watch(S.holds) end) end
   set_lid(o.lid.awake and lid_allowed(o, b) and zwei.has { "hw:lid" } == true)
@@ -174,7 +185,11 @@ local function start(secs, deadline)
 end
 
 local function toggle()
-  if active() then stop("user") else start() end
+  if active() then
+    stop("user")
+  else
+    start()
+  end
 end
 
 local function at_hour(hour, tomorrow)
@@ -187,8 +202,10 @@ local function presets()
   for _, p in ipairs(opt().presets) do
     local secs = p == "" and 0 or time.parse(p, { min = 0, max = 3e9 })
     if secs then
-      items[#items + 1] = { secs > 0 and ("For " .. time.fmt(secs, "long")) or "Until Turned Off",
-                            run = function() start(secs) end }
+      items[#items + 1] = {
+        secs > 0 and ("For " .. time.fmt(secs, "long")) or "Until Turned Off",
+        run = function() start(secs) end,
+      }
     end
   end
   return items
@@ -199,23 +216,30 @@ local function untils()
   for i = 1, 8 do
     local at = at_hour(h + i)
     if at > last then
-      out[#out + 1] = { "Until " .. time.stamp(at, "time"), detail = time.fmt(at - os.time(), "long"),
-                        run = function() start(0, at) end }
+      out[#out + 1] = {
+        "Until " .. time.stamp(at, "time"),
+        detail = time.fmt(at - os.time(), "long"),
+        run = function() start(0, at) end,
+      }
       if #out == 6 then break end
       last = at
     end
   end
   out[#out + 1] = "-"
   local morning = at_hour(9, true)
-  out[#out + 1] = { "Until Tomorrow Morning", detail = os.date("%a ", morning) .. time.stamp(morning, "time"), run = function() start(0, morning) end }
+  out[#out + 1] = {
+    "Until Tomorrow Morning",
+    detail = os.date("%a ", morning) .. time.stamp(morning, "time"),
+    run = function() start(0, morning) end,
+  }
   return out
 end
 
-local function restart() if active() then start(0, S.ends) end end
-
-local function protection(name, key)
-  return { name, toggle = "caffeine." .. key, run = restart }
+local function restart()
+  if active() then start(0, S.ends) end
 end
+
+local function protection(name, key) return { name, toggle = "caffeine." .. key, run = restart } end
 
 local function menu()
   local out = { { header = label() } }
@@ -223,24 +247,35 @@ local function menu()
     out[#out + 1] = { "Restore Lid Sleep", icon = "symbol:arrow.clockwise", run = function() set_lid(false) end }
   end
   if active() then out[#out + 1] = { "Turn Off", icon = "symbol:cup.and.saucer", run = function() stop("user") end } end
-  for _, p in ipairs(presets()) do out[#out + 1] = p end
+  for _, p in ipairs(presets()) do
+    out[#out + 1] = p
+  end
   out[#out + 1] = { "Until…", items = untils }
   out[#out + 1] = "-"
-  out[#out + 1] = { "Stay Awake With Lid Closed", icon = "symbol:laptopcomputer", toggle = "caffeine.lid.awake",
-                    needs = { "hw:lid" }, detail = S.lid and "Active" or "Asks for your password",
-                    run = restart }
-  out[#out + 1] = { "Protection", icon = "symbol:shield", items = {
-    protection("Keep Display Awake", "keep.display"),
-    protection("Keep System Awake", "keep.system"),
-    protection("Keep Disks Active", "keep.disk"),
-    protection("Prevent Sleep on Power Adapter", "keep.ac"),
-    protection("Simulate Activity", "keep.active"),
-  } }
+  out[#out + 1] = {
+    "Stay Awake With Lid Closed",
+    icon = "symbol:laptopcomputer",
+    toggle = "caffeine.lid.awake",
+    needs = { "hw:lid" },
+    detail = S.lid and "Active" or "Asks for your password",
+    run = restart,
+  }
+  out[#out + 1] = {
+    "Protection",
+    icon = "symbol:shield",
+    items = {
+      protection("Keep Display Awake", "keep.display"),
+      protection("Keep System Awake", "keep.system"),
+      protection("Keep Disks Active", "keep.disk"),
+      protection("Prevent Sleep on Power Adapter", "keep.ac"),
+      protection("Simulate Activity", "keep.active"),
+    },
+  }
   out[#out + 1] = "-"
-  out[#out + 1] = { "Caffeine Settings…", icon = "symbol:gearshape", run = function() zwei.settings.open("caffeine") end }
+  out[#out + 1] =
+    { "Caffeine Settings…", icon = "symbol:gearshape", run = function() zwei.settings.open("caffeine") end }
   return out
 end
-
 
 local FRAMES <const> = 24
 
@@ -251,8 +286,15 @@ local function cup(w, h, it)
   gfx.color("text")
   gfx.width(1.5)
   gfx.cap("round")
-  local body = gfx.path():move(x0, top):line(x1, top):line(x1, bot - 3):quad(x1, bot, x1 - 3, bot)
-    :line(x0 + 3, bot):quad(x0, bot, x0, bot - 3):close()
+  local body = gfx
+    .path()
+    :move(x0, top)
+    :line(x1, top)
+    :line(x1, bot - 3)
+    :quad(x1, bot, x1 - 3, bot)
+    :line(x0 + 3, bot)
+    :quad(x0, bot, x0, bot - 3)
+    :close()
   gfx.draw(s.on and "fill" or "line", body)
   gfx.arc("line", x1 + 0.3, top + 2.6, 2.2, -math.pi / 2, math.pi / 2)
   gfx.line(x0 - 1.5, bot + 2.2, x1 + 1.5, bot + 2.2)
@@ -275,7 +317,10 @@ local function cup(w, h, it)
 end
 
 return {
-  name = "caffeine", title = "Caffeine", icon = "symbol:cup.and.saucer", order = 40,
+  name = "caffeine",
+  title = "Caffeine",
+  icon = "symbol:cup.and.saucer",
+  order = 40,
   needs = { "host" },
   options = {
     { "duration", "1h", type = "duration", group = "Session" },
@@ -299,36 +344,69 @@ return {
     { "menu.click", "toggle", choices = { "toggle", "menu" }, title = "Click", group = "Menu Bar" },
   },
   bar = {
-    id = "caffeine", order = 95, show = "caffeine.menu.show", w = 20, draw = cup, menu = menu,
-    fps = 10, frames = FRAMES,
+    id = "caffeine",
+    order = 95,
+    show = "caffeine.menu.show",
+    w = 20,
+    draw = cup,
+    menu = menu,
+    fps = 10,
+    frames = FRAMES,
     state = function()
       local o, l = opt().menu, left()
       return {
-        on = active(), active = active() or saved.lid == true, lid = S.lid or false, tooltip = label(),
+        on = active(),
+        active = active() or saved.lid == true,
+        lid = S.lid or false,
+        tooltip = label(),
         title = (active() and l and o.title == "remaining") and time.fmt(l, "hm") or nil,
-        animate = active() and o.steam, every = (active() and l) and 1 or nil,
+        animate = active() and o.steam,
+        every = (active() and l) and 1 or nil,
       }
     end,
     click = function()
       if saved.lid and not S.wants_lid then return "menu" end
-      if opt().menu.click == "toggle" then toggle() else return "menu" end
+      if opt().menu.click == "toggle" then
+        toggle()
+      else
+        return "menu"
+      end
     end,
   },
   hotkeys = { { "toggle", "", title = "Toggle Caffeine", run = function() toggle() end } },
   commands = {
-    { "Caffeinate", icon = "symbol:cup.and.saucer.fill", keywords = { "awake", "sleep", "caffeine" },
+    {
+      "Caffeinate",
+      icon = "symbol:cup.and.saucer.fill",
+      keywords = { "awake", "sleep", "caffeine" },
       state = function() return active() and label() or nil end,
-      when = function() return not active() end, run = function() start() end },
-    { "Caffeinate for…", icon = "symbol:timer", keywords = { "awake", "caffeine" },
+      when = function() return not active() end,
+      run = function() start() end,
+    },
+    {
+      "Caffeinate for…",
+      icon = "symbol:timer",
+      keywords = { "awake", "caffeine" },
       run = function(_, args)
         if args and args.secs then return start(args.secs) end
         local item = zwei.pick(presets(), { title = "Caffeinate", placeholder = "Duration" })
         if item then item.run() end
-      end },
-    { "Decaffeinate", icon = "symbol:cup.and.saucer", keywords = { "sleep", "caffeine", "off" },
-      state = label, when = active, run = function() stop("user") end },
-    { "Restore Lid Sleep", icon = "symbol:laptopcomputer", when = function() return saved.lid and not S.wants_lid end,
-      run = function() set_lid(false) end },
+      end,
+    },
+    {
+      "Decaffeinate",
+      icon = "symbol:cup.and.saucer",
+      keywords = { "sleep", "caffeine", "off" },
+      state = label,
+      when = active,
+      run = function() stop("user") end,
+    },
+    {
+      "Restore Lid Sleep",
+      icon = "symbol:laptopcomputer",
+      when = function() return saved.lid and not S.wants_lid end,
+      run = function() set_lid(false) end,
+    },
   },
   setup = function()
     local o = opt()

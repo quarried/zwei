@@ -18,7 +18,11 @@ function M.contains(q) return q and "%" .. q:gsub("[\\%%_]", "\\%0") .. "%" end
 function M.page(row)
   local title = (row.title and row.title ~= "") and row.title or row.url
   return {
-    title = title, subtitle = row.subtitle or row.url, url = row.url, text = row.url, keywords = { row.url },
+    title = title,
+    subtitle = row.subtitle or row.url,
+    url = row.url,
+    text = row.url,
+    keywords = { row.url },
     actions = { { "Copy URL", key = "cmd+c", icon = "symbol:doc.on.doc", run = function() zwei.clip.set(row.url) end } },
   }
 end
@@ -27,7 +31,9 @@ function M.recent()
   local out, seen = {}, {}
   for _, list in ipairs { zwei.win.switcher.mru(), zwei.app.running() } do
     for _, a in ipairs(list) do
-      if a.id and not seen[a.id] then seen[a.id], out[#out + 1] = true, a.id end
+      if a.id and not seen[a.id] then
+        seen[a.id], out[#out + 1] = true, a.id
+      end
     end
   end
   return out
@@ -47,7 +53,9 @@ end
 
 local function load()
   if not loaded then
-    for _, name in ipairs(K.members("Browsers")) do K.title(name) end
+    for _, name in ipairs(K.members("Browsers")) do
+      K.title(name)
+    end
     loaded = true
   end
   return apps
@@ -57,7 +65,9 @@ function M.find(id) return load()[id] end
 
 function M.scripting()
   local out = {}
-  for id, a in pairs(load()) do out[id] = a.family end
+  for id, a in pairs(load()) do
+    out[id] = a.family
+  end
   return out
 end
 
@@ -69,8 +79,10 @@ if (!app.running() || app.windows.length === 0) return null;
 var t = safari ? app.windows[0].currentTab : app.windows[0].activeTab;
 return { title: safari ? t.name() : t.title(), url: t.url() };]]
 
-local CHROME_JS <const> = 'tell application id "APP" to return execute active tab of front window javascript (item 1 of argv)'
-local SAFARI_JS <const> = 'tell application id "APP" to return do JavaScript (item 1 of argv) in current tab of front window'
+local CHROME_JS <const> =
+  'tell application id "APP" to return execute active tab of front window javascript (item 1 of argv)'
+local SAFARI_JS <const> =
+  'tell application id "APP" to return do JavaScript (item 1 of argv) in current tab of front window'
 
 local NEW <const> = [[
 tell application id "APP"
@@ -111,8 +123,17 @@ end
 
 local function select_tab(t, close)
   local body = scripts().select(family(t.app), close)
-  local ok, result = pcall(M.tell, t.app, body, t.window, t.index, t.tab_id or "", t.url or "", t.title or "",
-                           t.snapshot and "snapshot" or "direct")
+  local ok, result = pcall(
+    M.tell,
+    t.app,
+    body,
+    t.window,
+    t.index,
+    t.tab_id or "",
+    t.url or "",
+    t.title or "",
+    t.snapshot and "snapshot" or "direct"
+  )
   if close or not ok or result ~= "ok" then M.invalidate() end
   if not ok then error(result, 0) end
   if result ~= "ok" then zwei.fail("The tab changed. Search again.") end
@@ -129,8 +150,13 @@ function M.tab(t)
   it.id = "browser-tab:" .. t.app .. ":" .. t.window .. ":" .. identity
   it.badge = t.incognito and "incognito" or (t.active and "active" or nil)
   it.run = function() M.focus(t) end
-  it.actions[#it.actions + 1] = { "Close Tab", key = "cmd+w", icon = "symbol:xmark", keep_open = true,
-                                 run = function() M.close(t) end }
+  it.actions[#it.actions + 1] = {
+    "Close Tab",
+    key = "cmd+w",
+    icon = "symbol:xmark",
+    keep_open = true,
+    run = function() M.close(t) end,
+  }
   return it
 end
 
@@ -163,8 +189,13 @@ local function visit(icon)
     local folder = r.folder and r.folder ~= "" and r.folder .. " · " or ""
     it.subtitle = (label and label .. " · " or "") .. folder .. r.url
     it.run = function() launch(r.app, r.dir, r.url) end
-    it.actions[#it.actions + 1] = { "Open with Default Browser", icon = "symbol:globe",
-      run = function() if not zwei.open(r.url) then zwei.fail("Couldn’t open the URL") end end }
+    it.actions[#it.actions + 1] = {
+      "Open with Default Browser",
+      icon = "symbol:globe",
+      run = function()
+        if not zwei.open(r.url) then zwei.fail("Couldn’t open the URL") end
+      end,
+    }
     return it
   end
 end
@@ -178,7 +209,9 @@ local function profiles(args)
 end
 
 local function from(rows, app, info)
-  for _, row in ipairs(rows) do row.app, row.dir, row.profile = app, info.dir, info.name end
+  for _, row in ipairs(rows) do
+    row.app, row.dir, row.profile = app, info.dir, info.name
+  end
   return rows
 end
 
@@ -186,20 +219,32 @@ local function open(ids)
   return { "open", "Open URL", params = { { "url", "url" } }, run = function(p) u.open(M.pick(ids), p.url) end }
 end
 
-local AT_TAB <const> = { { "window", "number" }, { "index", "number" },
-                         { "app", "string", opt = true, hint = "bundle id; the running one when empty" },
-                         { "tab_id", "string", "Tab ID", opt = true, hint = "identify the tab if its position changes" } }
+local AT_TAB <const> = {
+  { "window", "number" },
+  { "index", "number" },
+  { "app", "string", opt = true, hint = "bundle id; the running one when empty" },
+  { "tab_id", "string", "Tab ID", opt = true, hint = "identify the tab if its position changes" },
+}
 
 local function scripted(o, ids, fam)
-  for _, id in ipairs(ids) do apps[id] = { kit = o.name, family = fam } end
+  for _, id in ipairs(ids) do
+    apps[id] = { kit = o.name, family = fam }
+  end
   local function front() return M.front(M.pick(ids)) or {} end
   local function at(p)
     local app = (p.app or "") ~= "" and p.app or M.pick(ids)
     assert(zwei.tbl.index(ids, app), ("%s is not a %s bundle id"):format(tostring(app), o.title))
     local w, i = math.tointeger(p.window), math.tointeger(p.index)
     if not w or not i or i < 1 then error("Enter a window ID and a positive tab index", 0) end
-    return { window = w, index = i, app = app, snapshot = p.snapshot or p.tab_id ~= nil,
-             tab_id = p.tab_id, url = p.url or "", title = p.title or "" }
+    return {
+      window = w,
+      index = i,
+      app = app,
+      snapshot = p.snapshot or p.tab_id ~= nil,
+      tab_id = p.tab_id,
+      url = p.url or "",
+      title = p.title or "",
+    }
   end
   local actions = {
     open(ids),
@@ -210,22 +255,40 @@ local function scripted(o, ids, fam)
     { "close", "Close Tab", params = AT_TAB, run = function(p) M.close(at(p)) end },
   }
   if o.js ~= false then
-    actions[#actions + 1] = { "js", "Run JavaScript", params = { { "code", "string" } }, returns = "result of the script",
-      summary = fam == "safari" and "Needs Develop › Allow JavaScript from Apple Events" or "Needs Allow JavaScript from Apple Events",
-      run = function(p) return M.tell(M.pick(ids), fam == "safari" and SAFARI_JS or CHROME_JS, p.code) end }
+    actions[#actions + 1] = {
+      "js",
+      "Run JavaScript",
+      params = { { "code", "string" } },
+      returns = "result of the script",
+      summary = fam == "safari" and "Needs Develop › Allow JavaScript from Apple Events"
+        or "Needs Allow JavaScript from Apple Events",
+      run = function(p) return M.tell(M.pick(ids), fam == "safari" and SAFARI_JS or CHROME_JS, p.code) end,
+    }
   end
   return {
-    name = o.name, title = o.title, app = ids, url = o.url, summary = o.summary, actions = actions,
+    name = o.name,
+    title = o.title,
+    app = ids,
+    url = o.url,
+    summary = o.summary,
+    actions = actions,
     sources = {
-      { "tabs", "Tabs", returns = "{title, url, window, window_title, index, tab_id, active, incognito, app}", ttl = 3,
+      {
+        "tabs",
+        "Tabs",
+        returns = "{title, url, window, window_title, index, tab_id, active, incognito, app}",
+        ttl = 3,
         run = function()
           local out = {}
           for _, id in ipairs(running(ids)) do
-            for _, t in ipairs(M.tabs(id)) do out[#out + 1] = t end
+            for _, t in ipairs(M.tabs(id)) do
+              out[#out + 1] = t
+            end
           end
           return out
         end,
-        item = M.tab },
+        item = M.tab,
+      },
     },
   }
 end
@@ -234,55 +297,93 @@ local PROFILE <const> = { "profile", "string", opt = true, hint = "folder or nam
 
 function M.chromium(o)
   local ids, dirs = {}, {}
-  for i, a in ipairs(o.apps) do ids[i], dirs[a[1]] = a[1], home(a[2]) end
+  for i, a in ipairs(o.apps) do
+    ids[i], dirs[a[1]] = a[1], home(a[2])
+  end
   o.summary = o.summary or "Tabs, history, bookmarks and profiles"
   local k = scripted(o, ids, o.arc and "arc" or "chrome")
-  for id, dir in pairs(dirs) do apps[id].root = dir end
+  for id, dir in pairs(dirs) do
+    apps[id].root = dir
+  end
 
   local function list()
     local id = M.pick(ids)
     local out = profiles { root = dirs[id], list = true }
-    for _, row in ipairs(out) do row.app = id end
+    for _, row in ipairs(out) do
+      row.app = id
+    end
     return out
   end
 
   local a = k.actions
-  a[#a + 1] = { "profile", "Open Profile", params = { { "profile", "string", hint = "Default, Profile 1, … or its name" } },
+  a[#a + 1] = {
+    "profile",
+    "Open Profile",
+    params = { { "profile", "string", hint = "Default, Profile 1, … or its name" } },
     run = function(p)
       local id = M.pick(ids)
       launch(id, profiles({ root = dirs[id], profile = p.profile }).dir)
-    end }
+    end,
+  }
   if not o.arc then
-    a[#a + 1] = { "window", "New Window",
+    a[#a + 1] = {
+      "window",
+      "New Window",
       params = { { "url", "url", opt = true }, { "incognito", "bool", "Private", default = false } },
-      run = function(p) M.tell(M.pick(ids), NEW, tostring(p.incognito), p.url or "") end }
+      run = function(p) M.tell(M.pick(ids), NEW, tostring(p.incognito), p.url or "") end,
+    }
   end
 
   local s = k.sources
-  s[#s + 1] = { "history", "History", params = { { "query", "string", opt = true }, PROFILE },
-    returns = "{title, url, time, app, profile}", ttl = 30,
+  s[#s + 1] = {
+    "history",
+    "History",
+    params = { { "query", "string", opt = true }, PROFILE },
+    returns = "{title, url, time, app, profile}",
+    ttl = 30,
     run = function(p)
       local where = p.query and [[WHERE url LIKE ?1 ESCAPE '\' OR title LIKE ?1 ESCAPE '\']] or ""
       local id = M.pick(ids)
       local info = profiles { root = dirs[id], profile = p.profile }
-      local rows = M.sql(info.path .. "/History",
-        "SELECT title, url, last_visit_time / 1000000 - 11644473600 AS time FROM urls " .. where ..
-        " ORDER BY last_visit_time DESC LIMIT 200", { M.contains(p.query) })
+      local rows = M.sql(
+        info.path .. "/History",
+        "SELECT title, url, last_visit_time / 1000000 - 11644473600 AS time FROM urls "
+          .. where
+          .. " ORDER BY last_visit_time DESC LIMIT 200",
+        { M.contains(p.query) }
+      )
       return from(rows, id, info)
     end,
-    item = visit("symbol:clock") }
-  s[#s + 1] = { "bookmarks", "Bookmarks", params = { PROFILE }, returns = "{title, url, folder, app, profile}", ttl = 60,
+    item = visit("symbol:clock"),
+  }
+  s[#s + 1] = {
+    "bookmarks",
+    "Bookmarks",
+    params = { PROFILE },
+    returns = "{title, url, folder, app, profile}",
+    ttl = 60,
     run = function(p)
       local id = M.pick(ids)
       local info = profiles { root = dirs[id], profile = p.profile, bookmarks = true }
       return from(info.rows, id, info)
     end,
-    item = visit("symbol:bookmark") }
-  s[#s + 1] = { "profiles", "Profiles", returns = "{app, dir, name, user}", ttl = 60, run = list,
+    item = visit("symbol:bookmark"),
+  }
+  s[#s + 1] = {
+    "profiles",
+    "Profiles",
+    returns = "{app, dir, name, user}",
+    ttl = 60,
+    run = list,
     item = function(x)
-      return { title = x.name, subtitle = x.user or x.dir, icon = "symbol:person.crop.circle",
-               run = function() launch(x.app, x.dir) end }
-    end }
+      return {
+        title = x.name,
+        subtitle = x.user or x.dir,
+        icon = "symbol:person.crop.circle",
+        run = function() launch(x.app, x.dir) end,
+      }
+    end,
+  }
   return k
 end
 
@@ -293,7 +394,9 @@ end
 
 function M.gecko(o)
   local ids, dir = o.apps, home(o.dir)
-  for _, id in ipairs(ids) do apps[id] = { kit = o.name } end
+  for _, id in ipairs(ids) do
+    apps[id] = { kit = o.name }
+  end
 
   local function query(sql, params)
     local id = M.pick(ids)
@@ -303,27 +406,52 @@ function M.gecko(o)
   end
 
   return {
-    name = o.name, title = o.title, app = ids, url = o.url,
+    name = o.name,
+    title = o.title,
+    app = ids,
+    url = o.url,
     summary = o.summary or "Open URLs, private windows, history and bookmarks",
     actions = {
       open(ids),
-      { "private", "New Private Window", params = { { "url", "url", opt = true } },
-        run = function(p) u.sh { "open", "-n", "-b", M.pick(ids), "--args", "--private-window", p.url } end },
+      {
+        "private",
+        "New Private Window",
+        params = { { "url", "url", opt = true } },
+        run = function(p) u.sh { "open", "-n", "-b", M.pick(ids), "--args", "--private-window", p.url } end,
+      },
     },
     sources = {
-      { "history", "History", params = { { "query", "string", opt = true } }, returns = "{title, url, time, app, profile}", ttl = 30,
+      {
+        "history",
+        "History",
+        params = { { "query", "string", opt = true } },
+        returns = "{title, url, time, app, profile}",
+        ttl = 30,
         run = function(p)
           local where = p.query and [[AND (url LIKE ?1 ESCAPE '\' OR title LIKE ?1 ESCAPE '\')]] or ""
-          return query("SELECT title, url, last_visit_date / 1000000 AS time FROM moz_places WHERE last_visit_date " ..
-                       "IS NOT NULL " .. where .. " ORDER BY last_visit_date DESC LIMIT 200", { M.contains(p.query) })
+          return query(
+            "SELECT title, url, last_visit_date / 1000000 AS time FROM moz_places WHERE last_visit_date "
+              .. "IS NOT NULL "
+              .. where
+              .. " ORDER BY last_visit_date DESC LIMIT 200",
+            { M.contains(p.query) }
+          )
         end,
-        item = visit("symbol:clock") },
-      { "bookmarks", "Bookmarks", returns = "{title, url, app, profile}", ttl = 60,
+        item = visit("symbol:clock"),
+      },
+      {
+        "bookmarks",
+        "Bookmarks",
+        returns = "{title, url, app, profile}",
+        ttl = 60,
         run = function()
-          return query("SELECT b.title AS title, p.url AS url FROM moz_bookmarks b JOIN moz_places p ON b.fk = p.id " ..
-                       "WHERE b.type = 1 AND p.url NOT LIKE 'place:%' ORDER BY b.lastModified DESC")
+          return query(
+            "SELECT b.title AS title, p.url AS url FROM moz_bookmarks b JOIN moz_places p ON b.fk = p.id "
+              .. "WHERE b.type = 1 AND p.url NOT LIKE 'place:%' ORDER BY b.lastModified DESC"
+          )
         end,
-        item = visit("symbol:bookmark") },
+        item = visit("symbol:bookmark"),
+      },
     },
   }
 end

@@ -1,5 +1,6 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Title Case Selection", icon = "textformat", summary = "Rewrites the selected text in Title Case" }
+local f =
+  flow.new { name = "Title Case Selection", icon = "textformat", summary = "Rewrites the selected text in Title Case" }
 
 local trigger = f:command { "Title Case Selection", icon = "textformat" }
 local text = f:selection {}

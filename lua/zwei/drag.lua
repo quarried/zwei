@@ -1,13 +1,14 @@
 local M = {}
 
-local function verification(p)
-  return zwei.url._verification(p.url) or zwei.url._verification(p.text)
-end
+local function verification(p) return zwei.url._verification(p.url) or zwei.url._verification(p.text) end
 
 local function password_action(url)
   if not zwei.pkg.enabled("passwords") then return end
-  return { title = "Add Verification Code to Passwords", icon = "symbol:key",
-           run = function() zwei.kit.run("passwords", "otp", { url = url }) end }
+  return {
+    title = "Add Verification Code to Passwords",
+    icon = "symbol:key",
+    run = function() zwei.kit.run("passwords", "otp", { url = url }) end,
+  }
 end
 
 local function kinds(p)
@@ -21,9 +22,7 @@ end
 
 function M.summary(p)
   if verification(p) then return "Verification Code" end
-  if p.files and #p.files > 0 then
-    return #p.files == 1 and zwei.path.base(p.files[1]) or (#p.files .. " files")
-  end
+  if p.files and #p.files > 0 then return #p.files == 1 and zwei.path.base(p.files[1]) or (#p.files .. " files") end
   if p.url then return p.url end
   return zwei.str.truncate((p.text or ""):gsub("%s+", " "), 40)
 end
@@ -58,8 +57,16 @@ function M.actions(p)
   for _, a in ipairs(pkg.actions) do
     if accepts(a, p, have) then
       local title = a[1] or a.title
-      local item = { title = title, icon = a.icon, subtitle = a.subtitle, id = "action." .. (a.pkg or "") .. "." .. title,
-                     run = function() if pkg._action_gate(a) then return a.run(p) end return false end }
+      local item = {
+        title = title,
+        icon = a.icon,
+        subtitle = a.subtitle,
+        id = "action." .. (a.pkg or "") .. "." .. title,
+        run = function()
+          if pkg._action_gate(a) then return a.run(p) end
+          return false
+        end,
+      }
       local allowed, why, fix = pkg._action_gate(a)
       if not allowed then pkg._block(item, why or "Unavailable", fix) end
       out[#out + 1] = item
@@ -75,7 +82,9 @@ function M.open(payload)
   if title == "" then title = p.image and "Image" or "Actions" end
   local hidden = not zwei.visible()
   zwei.push {
-    title = title, placeholder = "Search actions", icon = icon,
+    title = title,
+    placeholder = "Search actions",
+    icon = icon,
     items = function() return M.actions(p) end,
     empty = { icon = "wand.and.stars", title = "No Actions", subtitle = "No actions are available for this item." },
   }
@@ -93,7 +102,11 @@ function M.selection()
   local current = request
   local p, why = zwei.selection()
   if current ~= request or zwei.visible() then return end
-  if p then M.open(p) else zwei.toast(why or "No text or files selected", { kind = "warn" }) end
+  if p then
+    M.open(p)
+  else
+    zwei.toast(why or "No text or files selected", { kind = "warn" })
+  end
 end
 
 function M._result_action(p)
@@ -103,8 +116,12 @@ function M._result_action(p)
   local have = kinds(p)
   for _, a in ipairs(require("zwei.pkg").actions) do
     if accepts(a, p, have) then
-      return { "Universal Actions…", key = "cmd+shift+k", icon = "symbol:wand.and.stars",
-               run = function() M.open(p) end }
+      return {
+        "Universal Actions…",
+        key = "cmd+shift+k",
+        icon = "symbol:wand.and.stars",
+        run = function() M.open(p) end,
+      }
     end
   end
 end

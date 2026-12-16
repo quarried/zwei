@@ -27,5 +27,6 @@ jobs:
             app/.build
           key: build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain*', 'app/Package.swift') }}
           restore-keys: build-${{ runner.os }}-${{ runner.arch }}-
-      - run: brew install lua@5.4
+      - run: brew install lua@5.4 stylua
+      - run: scripts/dev fmt --check
       - run: scripts/dev check

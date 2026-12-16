@@ -4,9 +4,7 @@ local task <const> = zwei._task
 local M = {}
 local App = {}
 
-local function identity(a)
-  return { pid = a.pid, id = a.id, bundle_path = a.path, _started = a._started }
-end
+local function identity(a) return { pid = a.pid, id = a.id, bundle_path = a.path, _started = a._started } end
 
 App.__index = function(a, k)
   if k == "running" then return N.host("app.running.one", identity(a)) ~= nil end
@@ -26,7 +24,9 @@ function M.list(refresh)
   local list, g = N.apps_list(gen)
   if list then
     installed, gen = {}, g
-    for i, a in ipairs(list) do installed[i] = wrap(a) end
+    for i, a in ipairs(list) do
+      installed[i] = wrap(a)
+    end
   end
   return installed
 end
@@ -34,7 +34,9 @@ end
 function M.running(id)
   if id then return N.host("app.running.one", { id = id }) ~= nil end
   local out = {}
-  for i, a in ipairs(N.host("app.running", {}) or {}) do out[i] = wrap(a) end
+  for i, a in ipairs(N.host("app.running", {}) or {}) do
+    out[i] = wrap(a)
+  end
   return out
 end
 
@@ -77,12 +79,18 @@ end
 
 local function focused(a)
   local f = M.front()
-  return f and a.pid and f.pid == a.pid and (not a.path or a.path == f.path)
-    and (not a.id or a.id == f.id) and (not a._started or a._started == f._started)
+  return f
+    and a.pid
+    and f.pid == a.pid
+    and (not a.path or a.path == f.path)
+    and (not a.id or a.id == f.id)
+    and (not a._started or a._started == f._started)
 end
 
 function M.open(target, o, cb)
-  if type(o) == "function" then cb, o = o, nil end
+  if type(o) == "function" then
+    cb, o = o, nil
+  end
   o = o or {}
   if cb and o.wait and not o.hide then
     return task.call(function(done)
@@ -91,9 +99,17 @@ function M.open(target, o, cb)
     end, cb)
   end
   local a, err = task.call(function(done)
-    N.host_async("app.open", { target = target, files = o.files, hide = o.hide, new = o.new, args = o.args }, function(r, why)
-      if type(r) == "table" and r.error then done(nil, r.error) else done(wrap(r), why) end
-    end)
+    N.host_async(
+      "app.open",
+      { target = target, files = o.files, hide = o.hide, new = o.new, args = o.args },
+      function(r, why)
+        if type(r) == "table" and r.error then
+          done(nil, r.error)
+        else
+          done(wrap(r), why)
+        end
+      end
+    )
   end, cb)
   if a and o.wait and not o.hide and not cb then
     if not until_(o.wait, function() return focused(a) end) then

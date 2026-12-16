@@ -13,12 +13,12 @@ local function clear_apps()
 end
 
 local function installed(name)
-  if name:find(".", 1, true) and not zwei.headless then
-    return N.host("app.path", { id = name }) ~= nil
-  end
+  if name:find(".", 1, true) and not zwei.headless then return N.host("app.path", { id = name }) ~= nil end
   if not apps then
     apps = {}
-    for _, a in ipairs(zwei.app.list(rescan)) do apps[a.name:lower()] = true end
+    for _, a in ipairs(zwei.app.list(rescan)) do
+      apps[a.name:lower()] = true
+    end
     rescan = false
   end
   return apps[name:lower()] == true
@@ -40,26 +40,33 @@ local SUFFIX <const> = { mac = true, macos = true, osx = true, app = true, deskt
 local function title(id)
   if not id:find(".", 1, true) then return id end
   local parts = {}
-  for p in id:gmatch("[^.]+") do parts[#parts + 1] = p end
+  for p in id:gmatch("[^.]+") do
+    parts[#parts + 1] = p
+  end
   local i = #parts
   if i == 0 then return id end
-  while i > 1 and SUFFIX[parts[i]:lower()] do i = i - 1 end
+  while i > 1 and SUFFIX[parts[i]:lower()] do
+    i = i - 1
+  end
   local n = parts[i]:gsub("%d+$", ""):gsub("[-_]", " ")
   return (n:gsub("^%l", string.upper))
 end
 
-function probes.app(v)
-  return installed(v), title(v) .. " isn't installed"
-end
+function probes.app(v) return installed(v), title(v) .. " isn't installed" end
 
 local BREW <const> = { op = "--cask 1password-cli", rg = "ripgrep" }
 
 function probes.cli(v)
   local cmd = "brew install " .. (BREW[v] or v)
-  return N.which(v) ~= nil, "Needs " .. v .. " on your PATH", { "Copy Install Command", function()
-    zwei.clip.set(cmd)
-    zwei.toast("Copied " .. cmd)
-  end }
+  return N.which(v) ~= nil,
+    "Needs " .. v .. " on your PATH",
+    {
+      "Copy Install Command",
+      function()
+        zwei.clip.set(cmd)
+        zwei.toast("Copied " .. cmd)
+      end,
+    }
 end
 
 function probes.perm(v)
@@ -68,9 +75,9 @@ function probes.perm(v)
   if not kind then return false, "Specify a permission" end
   local pane = panes[kind] or { kind }
   local ok = N.host("perm", { name = v }) == "granted"
-  return ok, "Needs " .. pane[1] .. " access", { pane[3] or "Open Privacy Settings", function()
-    N.host("perm.ask", { name = v, pane = pane[2] })
-  end }
+  return ok,
+    "Needs " .. pane[1] .. " access",
+    { pane[3] or "Open Privacy Settings", function() N.host("perm.ask", { name = v, pane = pane[2] }) end }
 end
 
 function probes.hw(v)
@@ -92,9 +99,7 @@ end
 
 function probes.host() return not zwei.headless, "Only available in the Zwei app" end
 
-function probes.pkg(v)
-  return require("zwei.pkg").enabled(v), "Needs the " .. v .. " package"
-end
+function probes.pkg(v) return require("zwei.pkg").enabled(v), "Needs the " .. v .. " package" end
 
 function probes.opt(v)
   local ok, value = pcall(N.opt_get, v)
@@ -107,12 +112,14 @@ function probes.shortcut(v)
   local names = zwei.auto.shortcuts(stale)
   if stale or not shortcuts or shortcuts[1] ~= names then
     shortcuts = { names }
-    for _, name in ipairs(names) do shortcuts[name] = true end
+    for _, name in ipairs(names) do
+      shortcuts[name] = true
+    end
   end
   if shortcuts[v] then return true end
-  return false, "Needs a Shortcut named “" .. v .. "”", { "Open Shortcuts", function()
-    zwei.open("shortcuts://create-shortcut")
-  end }
+  return false,
+    "Needs a Shortcut named “" .. v .. "”",
+    { "Open Shortcuts", function() zwei.open("shortcuts://create-shortcut") end }
 end
 
 local function one(req)
@@ -131,7 +138,9 @@ local function one(req)
   if not probe then return false, "Unknown requirement " .. req end
   local ok, reason, fix = probe(value)
   ok = ok and true or false
-  if not UNCACHED[kind] and (ok or kind ~= "cli") then cache[req] = { ok, not ok and reason or nil, not ok and fix or nil } end
+  if not UNCACHED[kind] and (ok or kind ~= "cli") then
+    cache[req] = { ok, not ok and reason or nil, not ok and fix or nil }
+  end
   return ok, not ok and reason or nil, not ok and fix or nil
 end
 
@@ -176,7 +185,9 @@ function has.reset(kind)
     cache, apps, rescan, shortcuts = {}, nil, true, nil
     return
   end
-  if kind == "app" then apps, rescan = nil, true end
+  if kind == "app" then
+    apps, rescan = nil, true
+  end
   if kind == "shortcut" then shortcuts = nil end
   for req in pairs(cache) do
     if req == kind or req:sub(1, #kind + 1) == kind .. ":" then cache[req] = nil end

@@ -1,5 +1,6 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Copy Tab as Markdown", icon = "link", summary = "Copies the front browser tab as a Markdown link" }
+local f =
+  flow.new { name = "Copy Tab as Markdown", icon = "link", summary = "Copies the front browser tab as a Markdown link" }
 
 local trigger = f:command { "Copy Tab as Markdown Link", icon = "link" }
 local tab = f:tab {}

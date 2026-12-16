@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Estimate Project Cost", icon = "function", summary = "Calculates a quote from hours, a rate and an optional 15 percent buffer" }
+local f = flow.new {
+  name = "Estimate Project Cost",
+  icon = "function",
+  summary = "Calculates a quote from hours, a rate and an optional 15 percent buffer",
+}
 
 local start = f:command { "Estimate Project Cost" }
 local quote = f:form {

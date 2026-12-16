@@ -9,9 +9,7 @@ zwei.on("zwei.show", function()
   zwei.has.reset("perm")
   zwei.has.reset("cli")
 end)
-zwei.on("zwei.hide", function()
-  presentation = presentation + 1
-end)
+zwei.on("zwei.hide", function() presentation = presentation + 1 end)
 
 function zwei.visible() return not zwei.headless and N.host("ui.visible", {}) == true end
 function zwei.show(query) N.host("ui.show", { query = query, keep = N.view_depth() > 0 }) end
@@ -40,8 +38,12 @@ end
 function zwei.refresh(name)
   local p = name and require("zwei.pkg").get(name)
   if not p or p.name ~= name then return refresh(name) end
-  for _, ns in ipairs(p.command_sources) do N.refresh(ns .. ":commands") end
-  for _, s in ipairs(p.spec.sources or {}) do refresh(s.name) end
+  for _, ns in ipairs(p.command_sources) do
+    N.refresh(ns .. ":commands")
+  end
+  for _, s in ipairs(p.spec.sources or {}) do
+    refresh(s.name)
+  end
   if package.loaded["zwei.bar"] then zwei.bar._refresh(name) end
 end
 
@@ -73,10 +75,23 @@ local function push_list(v)
   local close <const> = task.tasked(v.close)
   local id
   id = N.view_push {
-    title = v.title, placeholder = v.placeholder, text = v.text, limit = v.limit, debounce = v.debounce,
-    source = v.source, sources = v.sources,
-    items = v.items, query = v.query, run = v.run, actions = v.actions, preview = v.preview, icon = v.icon,
-    action = v.action, pick = v.pick, drill = v.drill, drill_title = v.drill_title,
+    title = v.title,
+    placeholder = v.placeholder,
+    text = v.text,
+    limit = v.limit,
+    debounce = v.debounce,
+    source = v.source,
+    sources = v.sources,
+    items = v.items,
+    query = v.query,
+    run = v.run,
+    actions = v.actions,
+    preview = v.preview,
+    icon = v.icon,
+    action = v.action,
+    pick = v.pick,
+    drill = v.drill,
+    drill_title = v.drill_title,
     close = run and function()
       blanks[id] = nil
       if close then close() end
@@ -140,18 +155,27 @@ local function sheet(opts, build, result, done)
   local ui = require "zwei.ui"
   return prompt(function(finish, close)
     local _, id = require("zwei.view").push {
-      title = opts.title, icon = opts.icon, size = { opts.w or 520, opts.h },
+      title = opts.title,
+      icon = opts.icon,
+      size = { opts.w or 520, opts.h },
       ui = function()
         local rows = { gap = 10, pad = 20, align = "fill" }
         if opts.prompt then rows[#rows + 1] = ui.text { opts.prompt, style = "headline" } end
         local function submit()
           local value, problem = result()
-          if problem then zwei.toast(problem, { kind = "warn" }) else finish(value) end
+          if problem then
+            zwei.toast(problem, { kind = "warn" })
+          else
+            finish(value)
+          end
         end
         rows[#rows + 1] = build(ui, submit)
-        rows[#rows + 1] = ui.row { gap = 8, ui.spacer { grow = true },
+        rows[#rows + 1] = ui.row {
+          gap = 8,
+          ui.spacer { grow = true },
           ui.button { opts.cancel or "Cancel", on = function() finish(nil) end },
-          ui.button { opts.ok or "Done", style = "primary", on = submit } }
+          ui.button { opts.ok or "Done", style = "primary", on = submit },
+        }
         return ui.col(rows)
       end,
       close = close,
@@ -161,7 +185,9 @@ local function sheet(opts, build, result, done)
 end
 
 function zwei.form(fields, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   opts = opts or {}
   local specs, values = {}, {}
   for i, f in ipairs(fields) do
@@ -171,76 +197,108 @@ function zwei.form(fields, opts, cb)
     local v = f[2]
     if v == nil then v = f.default end
     if v == nil then
-      if f.type == "bool" then v = false else v = (f.choices and f.choices[1]) or "" end
+      if f.type == "bool" then
+        v = false
+      else
+        v = (f.choices and f.choices[1]) or ""
+      end
     end
     values[key] = f.type ~= "bool" and not f.choices and tostring(v) or v
   end
   return task.call(function(done)
-    return sheet({ title = opts.title or "Form", icon = opts.icon, prompt = opts.prompt, ok = opts.ok,
-            h = opts.h or math.min(560, 110 + #specs * 44 + (opts.prompt and 30 or 0)) },
-      function(ui, submit)
-        local col = { gap = 10, align = "fill" }
-        for _, f in ipairs(specs) do
-          local bind = { values, f.key or f[1] }
-          if f.type == "bool" then
-            col[#col + 1] = ui.toggle { f[1], bind = bind }
-          elseif f.type == "hotkey" then
-            col[#col + 1] = ui.hotkey { f[1], bind = bind }
-          elseif f.choices then
-            col[#col + 1] = ui.picker { f[1], bind = bind, choices = f.choices }
-          else
-            col[#col + 1] = ui.row { gap = 12, align = "center", ui.text { f[1], w = 130 },
-                                     ui.field { bind = bind, label = f[1], focus = f == specs[1], placeholder = f.hint or "", submit_on_return = true, on = submit } }
-          end
+    return sheet({
+      title = opts.title or "Form",
+      icon = opts.icon,
+      prompt = opts.prompt,
+      ok = opts.ok,
+      h = opts.h or math.min(560, 110 + #specs * 44 + (opts.prompt and 30 or 0)),
+    }, function(ui, submit)
+      local col = { gap = 10, align = "fill" }
+      for _, f in ipairs(specs) do
+        local bind = { values, f.key or f[1] }
+        if f.type == "bool" then
+          col[#col + 1] = ui.toggle { f[1], bind = bind }
+        elseif f.type == "hotkey" then
+          col[#col + 1] = ui.hotkey { f[1], bind = bind }
+        elseif f.choices then
+          col[#col + 1] = ui.picker { f[1], bind = bind, choices = f.choices }
+        else
+          col[#col + 1] = ui.row {
+            gap = 12,
+            align = "center",
+            ui.text { f[1], w = 130 },
+            ui.field {
+              bind = bind,
+              label = f[1],
+              focus = f == specs[1],
+              placeholder = f.hint or "",
+              submit_on_return = true,
+              on = submit,
+            },
+          }
         end
-        return ui.scroll(col)
-      end,
-      function()
-        local out = {}
-        for _, f in ipairs(specs) do
-          local k = f.key or f[1]
-          if f.type == "number" then
-            local n = tonumber(values[k])
-            if not n or math.abs(n) == math.huge then return nil, "Enter a number for " .. f[1] end
-            out[k] = n
-          else out[k] = values[k] end
+      end
+      return ui.scroll(col)
+    end, function()
+      local out = {}
+      for _, f in ipairs(specs) do
+        local k = f.key or f[1]
+        if f.type == "number" then
+          local n = tonumber(values[k])
+          if not n or math.abs(n) == math.huge then return nil, "Enter a number for " .. f[1] end
+          out[k] = n
+        else
+          out[k] = values[k]
         end
-        return out
-      end, done)
+      end
+      return out
+    end, done)
   end, cb)
 end
 
 local function many(items, opts, cb)
   local on = {}
   return task.call(function(done)
-    return sheet({ title = opts.title or "Choose", icon = opts.icon, prompt = opts.prompt, ok = opts.ok,
-            h = opts.h or math.min(560, 120 + #items * 32) },
-      function(ui)
-        local col = { gap = 6 }
-        for i, it in ipairs(items) do
-          col[#col + 1] = ui.toggle { type(it) == "table" and it.title or tostring(it), bind = { on, i } }
-        end
-        return ui.scroll(col)
-      end,
-      function()
-        local out = {}
-        for i, it in ipairs(items) do
-          if on[i] then out[#out + 1] = it end
-        end
-        return out
-      end, done)
+    return sheet({
+      title = opts.title or "Choose",
+      icon = opts.icon,
+      prompt = opts.prompt,
+      ok = opts.ok,
+      h = opts.h or math.min(560, 120 + #items * 32),
+    }, function(ui)
+      local col = { gap = 6 }
+      for i, it in ipairs(items) do
+        col[#col + 1] = ui.toggle { type(it) == "table" and it.title or tostring(it), bind = { on, i } }
+      end
+      return ui.scroll(col)
+    end, function()
+      local out = {}
+      for i, it in ipairs(items) do
+        if on[i] then out[#out + 1] = it end
+      end
+      return out
+    end, done)
   end, cb)
 end
 
 function zwei.pick(items, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   opts = opts or {}
   if opts.multi then return many(items, opts, cb) end
-  return task.call(function(done)
-    return list_prompt({
-      title = opts.title, placeholder = opts.placeholder, icon = opts.icon, items = items, preview = opts.preview,
-    }, done)
-  end, cb)
+  return task.call(
+    function(done)
+      return list_prompt({
+        title = opts.title,
+        placeholder = opts.placeholder,
+        icon = opts.icon,
+        items = items,
+        preview = opts.preview,
+      }, done)
+    end,
+    cb
+  )
 end
 
 local function secret_prompt(label, opts, done)
@@ -255,42 +313,81 @@ local function secret_prompt(label, opts, done)
   end
   local dismiss = prompt(function(finish, close)
     local title = opts.title or label
-    local view = push_list { title = title, icon = opts.icon, items = {}, close = function() cancel(); close() end }
-    request = N.host_async("ui.secret", { title = title, placeholder = opts.placeholder or label,
-                                        default = opts.default, ok = opts.ok }, function(value)
-      if request then request = nil; finish(value) end
-    end)
+    local view = push_list {
+      title = title,
+      icon = opts.icon,
+      items = {},
+      close = function()
+        cancel()
+        close()
+      end,
+    }
+    request = N.host_async(
+      "ui.secret",
+      { title = title, placeholder = opts.placeholder or label, default = opts.default, ok = opts.ok },
+      function(value)
+        if request then
+          request = nil
+          finish(value)
+        end
+      end
+    )
     return view
   end, done)
-  return function() cancel(); dismiss() end
+  return function()
+    cancel()
+    dismiss()
+  end
 end
 
 function zwei.ask(prompt, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   opts = opts or {}
   return task.call(function(done)
     if opts.secret then return secret_prompt(prompt, opts, done) end
     return list_prompt({
-      title = opts.title or prompt, placeholder = opts.placeholder or prompt, text = opts.default, icon = opts.icon,
+      title = opts.title or prompt,
+      placeholder = opts.placeholder or prompt,
+      text = opts.default,
+      icon = opts.icon,
       query = function(text)
-        return { { title = text ~= "" and text or prompt,
-                   icon = opts.icon or "symbol:return", action = opts.ok or "Confirm", value = text } }
+        return {
+          {
+            title = text ~= "" and text or prompt,
+            icon = opts.icon or "symbol:return",
+            action = opts.ok or "Confirm",
+            value = text,
+          },
+        }
       end,
     }, done, function(item) return opts.verbatim and N.query_text() or item.value end)
   end, cb)
 end
 
 function zwei.confirm(text, opts, cb)
-  if type(opts) == "function" then cb, opts = opts, nil end
+  if type(opts) == "function" then
+    cb, opts = opts, nil
+  end
   opts = opts or {}
   local items = {
-    { title = opts.ok or "Confirm", icon = opts.danger and "symbol:exclamationmark.triangle" or "symbol:checkmark",
-      value = true },
+    {
+      title = opts.ok or "Confirm",
+      icon = opts.danger and "symbol:exclamationmark.triangle" or "symbol:checkmark",
+      value = true,
+    },
     { title = "Cancel", icon = "symbol:xmark", value = false },
   }
-  if opts.default == "cancel" or (opts.default == nil and opts.danger) then items[1], items[2] = items[2], items[1] end
+  if opts.default == "cancel" or (opts.default == nil and opts.danger) then
+    items[1], items[2] = items[2], items[1]
+  end
   return task.call(function(done)
-    local handle = zwei.pick(items, { title = text, placeholder = text }, function(item) done(item ~= nil and item.value) end)
+    local handle = zwei.pick(
+      items,
+      { title = text, placeholder = text },
+      function(item) done(item ~= nil and item.value) end
+    )
     return handle.cancel
   end, cb)
 end
@@ -313,7 +410,9 @@ function zwei.open(target, opts)
   opts = opts or {}
   if zwei.headless then
     local argv = { "open" }
-    if opts.with then argv[#argv + 1], argv[#argv + 2] = "-a", opts.with end
+    if opts.with then
+      argv[#argv + 1], argv[#argv + 2] = "-a", opts.with
+    end
     if opts.reveal then argv[#argv + 1] = "-R" end
     if opts.background then argv[#argv + 1] = "-g" end
     argv[#argv + 1] = N.expand(target)
@@ -336,7 +435,11 @@ function zwei.quicklook(p) N.host("quicklook", { path = N.expand(p) }) end
 function zwei.selection(cb)
   return task.call(function(done)
     N.host_async("selection", {}, function(p)
-      if p and p.error then done(nil, p.error) else done(p) end
+      if p and p.error then
+        done(nil, p.error)
+      else
+        done(p)
+      end
     end)
   end, cb)
 end

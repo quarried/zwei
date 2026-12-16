@@ -43,38 +43,85 @@ return app.userPlaylists().map(function (p) {
 
 local actions = u.player(ID, { { "artist", "artist of t" }, { "album", "album of t" } })
 for _, a in ipairs {
-  { "shuffle", "Shuffle", params = { { "on", "bool", "Shuffle" } },
-    run = function(p) zwei.auto.tell(ID, "set shuffle enabled to " .. tostring(p.on), T) end },
-  { "loop", "Repeat", params = { { "mode", "enum", choices = { "off", "one", "all" } } },
-    run = function(p) zwei.auto.tell(ID, "set song repeat to " .. p.mode, T) end },
+  {
+    "shuffle",
+    "Shuffle",
+    params = { { "on", "bool", "Shuffle" } },
+    run = function(p) zwei.auto.tell(ID, "set shuffle enabled to " .. tostring(p.on), T) end,
+  },
+  {
+    "loop",
+    "Repeat",
+    params = { { "mode", "enum", choices = { "off", "one", "all" } } },
+    run = function(p) zwei.auto.tell(ID, "set song repeat to " .. p.mode, T) end,
+  },
   { "playlist", "Play Playlist", params = { { "name", "string" } }, run = function(p) u.osa(PLAYLIST, p.name) end },
   { "track", "Play Track", params = { { "id", "string", "Persistent ID" } }, run = function(p) u.osa(TRACK, p.id) end },
-} do actions[#actions + 1] = a end
+} do
+  actions[#actions + 1] = a
+end
 
 return {
-  name = "music", title = "Music", app = ID, summary = "Playback, playlists and library search", actions = actions,
+  name = "music",
+  title = "Music",
+  app = ID,
+  summary = "Playback, playlists and library search",
+  actions = actions,
   sources = {
-    { "playlists", "Playlists", returns = "{name, id, count, smart}", ttl = 60,
+    {
+      "playlists",
+      "Playlists",
+      returns = "{name, id, count, smart}",
+      ttl = 60,
       run = function()
         if not u.running(ID) then error("Open Music to browse your library", 0) end
         return u.jxa(PLAYLISTS) or {}
       end,
       item = function(pl)
-        return { title = pl.name, subtitle = zwei.str.plural(pl.count, "track"), icon = "symbol:music.note.list",
-                 badge = pl.smart and "Smart" or nil, action = "Play", run = function() u.osa(BY_ID, pl.id) end,
-                 actions = { { "Copy Playlist Name", key = "cmd+c", icon = "symbol:doc.on.doc",
-                   run = function() zwei.clip.copy(pl.name) end } } }
-      end },
-    { "search", "Search Library", params = { { "query", "string" } }, returns = "{title, artist, album, id}",
+        return {
+          title = pl.name,
+          subtitle = zwei.str.plural(pl.count, "track"),
+          icon = "symbol:music.note.list",
+          badge = pl.smart and "Smart" or nil,
+          action = "Play",
+          run = function() u.osa(BY_ID, pl.id) end,
+          actions = {
+            {
+              "Copy Playlist Name",
+              key = "cmd+c",
+              icon = "symbol:doc.on.doc",
+              run = function() zwei.clip.copy(pl.name) end,
+            },
+          },
+        }
+      end,
+    },
+    {
+      "search",
+      "Search Library",
+      params = { { "query", "string" } },
+      returns = "{title, artist, album, id}",
       run = function(p)
         if not u.running(ID) then error("Open Music to browse your library", 0) end
         return u.rows(u.osa(SEARCH, p.query), { "title", "artist", "album", "id" })
       end,
       item = function(t)
-        return { title = t.title, subtitle = zwei.str.join(" · ", t.artist, t.album), icon = "symbol:music.note",
-                 action = "Play", run = function() u.osa(TRACK, t.id) end,
-                 actions = { { "Copy Track", key = "cmd+c", icon = "symbol:doc.on.doc",
-                   run = function() zwei.clip.copy(zwei.str.join(" — ", t.title, t.artist)) end } } }
-      end },
+        return {
+          title = t.title,
+          subtitle = zwei.str.join(" · ", t.artist, t.album),
+          icon = "symbol:music.note",
+          action = "Play",
+          run = function() u.osa(TRACK, t.id) end,
+          actions = {
+            {
+              "Copy Track",
+              key = "cmd+c",
+              icon = "symbol:doc.on.doc",
+              run = function() zwei.clip.copy(zwei.str.join(" — ", t.title, t.artist)) end,
+            },
+          },
+        }
+      end,
+    },
   },
 }

@@ -19,7 +19,8 @@ on run argv
   end tell
 end run]]
 
-local MESSAGES <const> = u.DATE .. [[
+local MESSAGES <const> = u.DATE
+  .. [[
 on run argv
   set n to (item 1 of argv) as integer
   set q to item 2 of argv
@@ -61,11 +62,18 @@ local function show(id) u.open(ID, "message://%3C" .. zwei.url.encode(id) .. "%3
 
 local function message(m)
   return {
-    id = m.id, title = m.subject ~= "" and m.subject or "(no subject)", subtitle = m.sender .. " · " .. zwei.time.ago(m.date),
-    icon = m.read and "symbol:envelope.open" or "symbol:envelope.badge", run = function() show(m.id) end,
-    actions = { { "Copy Link", icon = "symbol:link", run = function()
-      zwei.clip.set("message://%3C" .. zwei.url.encode(m.id) .. "%3E")
-    end } },
+    id = m.id,
+    title = m.subject ~= "" and m.subject or "(no subject)",
+    subtitle = m.sender .. " · " .. zwei.time.ago(m.date),
+    icon = m.read and "symbol:envelope.open" or "symbol:envelope.badge",
+    run = function() show(m.id) end,
+    actions = {
+      {
+        "Copy Link",
+        icon = "symbol:link",
+        run = function() zwei.clip.set("message://%3C" .. zwei.url.encode(m.id) .. "%3E") end,
+      },
+    },
   }
 end
 
@@ -74,25 +82,57 @@ local RECIPIENTS <const> = { "to", "string", hint = "one or more addresses, comm
 local function recipients(s) return (s:gsub("%s*[,;]%s*", "\n")) end
 
 return {
-  name = "mail", title = "Mail", app = ID, summary = "Compose, send, check and browse the inbox",
+  name = "mail",
+  title = "Mail",
+  app = ID,
+  summary = "Compose, send, check and browse the inbox",
   actions = {
-    { "compose", "New Message", params = { RECIPIENTS, { "subject", "string", opt = true }, { "body", "string", opt = true } },
-      run = function(p) u.osa(COMPOSE, recipients(p.to), p.subject or "", p.body or "", "false") end },
-    { "send", "Send Message", params = { RECIPIENTS, { "subject", "string" }, { "body", "string" } },
+    {
+      "compose",
+      "New Message",
+      params = { RECIPIENTS, { "subject", "string", opt = true }, { "body", "string", opt = true } },
+      run = function(p) u.osa(COMPOSE, recipients(p.to), p.subject or "", p.body or "", "false") end,
+    },
+    {
+      "send",
+      "Send Message",
+      params = { RECIPIENTS, { "subject", "string" }, { "body", "string" } },
       summary = "Sends immediately without showing a window",
-      confirm = function(p) return "Send “" .. zwei.str.oneline(p.subject, 60) .. "” to " .. zwei.str.oneline(p.to, 80) .. "?" end,
-      run = function(p) u.osa(COMPOSE, recipients(p.to), p.subject, p.body, "true") end },
-    { "unread", "Unread Count", returns = "number of unread inbox messages",
-      run = function() return tonumber(u.osa('tell application id "com.apple.mail" to return unread count of inbox')) end },
-    { "check", "Check for New Mail",
-      run = function() u.osa('tell application id "com.apple.mail" to check for new mail') end },
+      confirm = function(p)
+        return "Send “" .. zwei.str.oneline(p.subject, 60) .. "” to " .. zwei.str.oneline(p.to, 80) .. "?"
+      end,
+      run = function(p) u.osa(COMPOSE, recipients(p.to), p.subject, p.body, "true") end,
+    },
+    {
+      "unread",
+      "Unread Count",
+      returns = "number of unread inbox messages",
+      run = function() return tonumber(u.osa('tell application id "com.apple.mail" to return unread count of inbox')) end,
+    },
+    {
+      "check",
+      "Check for New Mail",
+      run = function() u.osa('tell application id "com.apple.mail" to check for new mail') end,
+    },
     { "show", "Show Message", params = { { "id", "string", "Message-ID" } }, run = function(p) show(p.id) end },
   },
   sources = {
-    { "inbox", "Inbox", params = { { "count", "number", default = 30 } },
-      returns = "{subject, sender, date, id, read}", ttl = 60,
-      run = function(p) return messages(math.floor(p.count)) end, item = message },
-    { "search", "Search Inbox", params = { { "query", "string" } }, returns = "{subject, sender, date, id, read}",
-      run = function(p) return messages(50, p.query) end, item = message },
+    {
+      "inbox",
+      "Inbox",
+      params = { { "count", "number", default = 30 } },
+      returns = "{subject, sender, date, id, read}",
+      ttl = 60,
+      run = function(p) return messages(math.floor(p.count)) end,
+      item = message,
+    },
+    {
+      "search",
+      "Search Inbox",
+      params = { { "query", "string" } },
+      returns = "{subject, sender, date, id, read}",
+      run = function(p) return messages(50, p.query) end,
+      item = message,
+    },
   },
 }

@@ -10,10 +10,14 @@ return {
     { "greeting", "Hello", title = "Greeting" },
   },
   commands = {
-    { title .. ": Say Hello", icon = "symbol:hand.wave", run = function()
-      local greeting = zwei.opt[name].greeting
-      zwei.log(greeting)
-      zwei.toast(greeting)
-    end },
+    {
+      title .. ": Say Hello",
+      icon = "symbol:hand.wave",
+      run = function()
+        local greeting = zwei.opt[name].greeting
+        zwei.log(greeting)
+        zwei.toast(greeting)
+      end,
+    },
   },
 }

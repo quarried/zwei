@@ -17,15 +17,17 @@ final class AppPermissions: NSObject, NSWindowDelegate {
     static func show() {
         if let window = shared.window { return Windows.present(window) }
         let size = NSSize(width: 600, height: min(770, (NSScreen.main?.visibleFrame.height ?? 850) - 80))
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                              backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: false)
         window.title = "Zwei Permissions"
         window.isReleasedWhenClosed = false
         window.delegate = shared
-        let view = NSHostingView(rootView: PermissionsView(welcome: Permission.shouldWelcome(.standard)) { [weak window] in
-            window?.performClose(nil)
-        })
+        let view = NSHostingView(
+            rootView: PermissionsView(welcome: Permission.shouldWelcome(.standard)) { [weak window] in
+                window?.performClose(nil)
+            })
         view.sizingOptions = []
         window.contentView = view
         window.minSize = NSSize(width: 490, height: 410)
@@ -43,7 +45,8 @@ final class AppPermissions: NSObject, NSWindowDelegate {
     static func requestAccessibility() {
         guard !AXIsProcessTrusted() else { return }
         guard firstAsk(.accessibility) else { return settings(.accessibility) }
-        _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        _ = AXIsProcessTrustedWithOptions(
+            [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
 
     static func requestScreenRecording() {
@@ -71,7 +74,9 @@ final class AppPermissions: NSObject, NSWindowDelegate {
             if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") {
                 NSWorkspace.shared.open(url)
             }
-        } else { openPrivacyPane(permission.info.pane) }
+        } else {
+            openPrivacyPane(permission.info.pane)
+        }
     }
 
     static func state(_ permission: Permission) -> Permission.State {
@@ -91,7 +96,9 @@ final class AppPermissions: NSObject, NSWindowDelegate {
             }
         case .automation, .folders, .disk: return .manual
         case .notifications, .calendar, .reminders, .contacts:
-            let value = permission == .notifications ? Notifier.permission : PIM.status(permission.rawValue, distinguishLimited: true)
+            let value =
+                permission == .notifications
+                ? Notifier.permission : PIM.status(permission.rawValue, distinguishLimited: true)
             return Permission.State(rawValue: value) ?? .ask
         }
     }
@@ -152,7 +159,9 @@ private struct PermissionsView: View {
             }.padding(.horizontal, 22).padding(.vertical, 14)
         }
         .onAppear { refresh() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in check() }
     }
 
@@ -162,7 +171,8 @@ private struct PermissionsView: View {
             Image(systemName: info.icon).font(.title2).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title).font(.headline)
-                Text(info.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(info.detail).font(.callout).foregroundStyle(.secondary).fixedSize(
+                    horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if state == .onUse {
@@ -174,9 +184,12 @@ private struct PermissionsView: View {
                 } label: {
                     if state == .granted {
                         Label(state.action, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else { Text(state.action).frame(minWidth: 76) }
+                    } else {
+                        Text(state.action).frame(minWidth: 76)
+                    }
                 }
-                .accessibilityLabel(state == .ask ? "Allow \(info.title)" : "Open \(info.title) settings, \(state.action)")
+                .accessibilityLabel(
+                    state == .ask ? "Allow \(info.title)" : "Open \(info.title) settings, \(state.action)")
             }
         }.padding(.vertical, 8)
     }

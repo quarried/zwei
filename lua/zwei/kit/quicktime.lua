@@ -25,22 +25,45 @@ if (!app.running()) return [];
 return app.documents().map(function (d) { var f = d.file(); return { name: d.name(), path: f ? f.toString() : null }; });]]
 
 return {
-  name = "quicktime", title = "QuickTime Player", app = ID, summary = "Play media and start recordings",
+  name = "quicktime",
+  title = "QuickTime Player",
+  app = ID,
+  summary = "Play media and start recordings",
   actions = {
     { "open", "Open File", params = { { "file", "file" } }, run = function(p) u.open(ID, p.file) end },
     { "play", "Play", run = function() zwei.auto.tell(ID, "play front document", T) end },
     { "pause", "Pause", run = function() zwei.auto.tell(ID, "pause front document", T) end },
-    { "stop", "Stop", summary = "Also ends a recording", run = function() zwei.auto.tell(ID, "stop front document", T) end },
-    { "record", "New Recording",
+    {
+      "stop",
+      "Stop",
+      summary = "Also ends a recording",
+      run = function() zwei.auto.tell(ID, "stop front document", T) end,
+    },
+    {
+      "record",
+      "New Recording",
       params = { { "kind", "enum", choices = { "screen", "movie", "audio" } }, { "start", "bool", default = false } },
-      run = function(p) u.osa(RECORD, p.kind, tostring(p.start)) end },
+      run = function(p) u.osa(RECORD, p.kind, tostring(p.start)) end,
+    },
   },
   sources = {
-    { "documents", "Open Documents", returns = "{name, path}", ttl = 3, run = function() return u.jxa(DOCS) or {} end,
+    {
+      "documents",
+      "Open Documents",
+      returns = "{name, path}",
+      ttl = 3,
+      run = function() return u.jxa(DOCS) or {} end,
       item = function(d)
         local path = type(d.path) == "string" and d.path or nil
-        return { title = d.name, subtitle = path and zwei.path.short(path) or "Unsaved", icon = "symbol:film", file = path,
-                 action = path and "Open" or "Show QuickTime", run = function() u.open(ID, path) end }
-      end },
+        return {
+          title = d.name,
+          subtitle = path and zwei.path.short(path) or "Unsaved",
+          icon = "symbol:film",
+          file = path,
+          action = path and "Open" or "Show QuickTime",
+          run = function() u.open(ID, path) end,
+        }
+      end,
+    },
   },
 }

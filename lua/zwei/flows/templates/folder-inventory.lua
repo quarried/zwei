@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Inventory a Folder", icon = "folder", summary = "Lists the largest files in a chosen folder without changing them" }
+local f = flow.new {
+  name = "Inventory a Folder",
+  icon = "folder",
+  summary = "Lists the largest files in a chosen folder without changing them",
+}
 
 local start = f:command { "Inventory a Folder" }
 local folder = f:choosefile { "Choose a folder", folder = true }

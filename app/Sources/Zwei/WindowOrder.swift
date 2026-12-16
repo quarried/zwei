@@ -17,11 +17,12 @@ enum WindowOrder {
         var above: [CGRect] = []
         for item in list {
             guard item[kCGWindowLayer as String] as? Int == 0,
-                  (item[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  let n = item[kCGWindowNumber as String] as? NSNumber,
-                  let owner = item[kCGWindowOwnerPID as String] as? NSNumber,
-                  let bounds = item[kCGWindowBounds as String] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds), !frame.isEmpty else { continue }
+                (item[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                let n = item[kCGWindowNumber as String] as? NSNumber,
+                let owner = item[kCGWindowOwnerPID as String] as? NSNumber,
+                let bounds = item[kCGWindowBounds as String] as? NSDictionary,
+                let frame = CGRect(dictionaryRepresentation: bounds), !frame.isEmpty
+            else { continue }
             if owner.int32Value == pid && (id == 0 || id == n.uint32Value) {
                 return !above.contains { $0.intersects(frame) }
             }

@@ -14,7 +14,11 @@ function M.parse(target)
     end
     local key = target:sub(start + 1, stop - 1)
     local label = key:match("^argument:(.+)$") or key:match("^arg:(.+)$")
-    if key == "q" then label = "Query" elseif key == "selection" then label = "Selection" end
+    if key == "q" then
+      label = "Query"
+    elseif key == "selection" then
+      label = "Selection"
+    end
     if label then
       label = trim(label)
       if label == "" or label:find("%c") then return nil, "Give each argument a name" end
@@ -36,20 +40,29 @@ end
 
 function M.render(t, values, clip)
   local now = (t.date or t.time) and os.time()
-  return (t.target:gsub("{([^{}]+)}", function(key)
-    local v
-    if key == "clipboard" then v = clip
-    elseif key == "date" then v = os.date("%Y-%m-%d", now)
-    elseif key == "time" then v = os.date("%H:%M", now)
-    else v = values[t[key]] end
-    if v == nil then return "{" .. key .. "}" end
-    return t.path and v or zwei.url.encode(v)
-  end))
+  return (
+    t.target:gsub("{([^{}]+)}", function(key)
+      local v
+      if key == "clipboard" then
+        v = clip
+      elseif key == "date" then
+        v = os.date("%Y-%m-%d", now)
+      elseif key == "time" then
+        v = os.date("%H:%M", now)
+      else
+        v = values[t[key]]
+      end
+      if v == nil then return "{" .. key .. "}" end
+      return t.path and v or zwei.url.encode(v)
+    end)
+  )
 end
 
 function M.example(t)
   local values = {}
-  for _, f in ipairs(t.fields) do values[f.key] = f.key == "query" and "sample text" or f[1] end
+  for _, f in ipairs(t.fields) do
+    values[f.key] = f.key == "query" and "sample text" or f[1]
+  end
   return M.render(t, values, "clipboard text")
 end
 
@@ -72,7 +85,9 @@ function M.resolve(t, name, value)
   local clip
   if t.clipboard then
     local where = t.target:match("^%a[%w+.-]*://([^/?#]+)") or name
-    if not zwei.confirm("Include clipboard text in “" .. where .. "”?", { ok = "Open", default = "cancel" }) then return end
+    if not zwei.confirm("Include clipboard text in “" .. where .. "”?", { ok = "Open", default = "cancel" }) then
+      return
+    end
     clip = zwei.clip.safe_text()
     if not clip or clip == "" then zwei.fail("Copy unprotected text first") end
   end

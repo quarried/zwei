@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Tally a Work Session", icon = "plus.circle", summary = "Adds one to a locally stored count and shows the total" }
+local f = flow.new {
+  name = "Tally a Work Session",
+  icon = "plus.circle",
+  summary = "Adds one to a locally stored count and shows the total",
+}
 
 local start = f:command { "Tally a Work Session" }
 local count = f:store { "sessions", mode = "add", value = 1 }

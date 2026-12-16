@@ -7,12 +7,15 @@ enum Windows {
     private static var reopenUntil = DispatchTime(uptimeNanoseconds: 0)
 
     private static let observers: [NSObjectProtocol] = [
-        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
             guard DispatchTime.now() <= reopenUntil, let window = requested, shown.contains(window) else { return }
             requested = nil
             bringForward(window)
         },
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { event in
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) {
+            event in
             if let window = event.object as? NSWindow { dismiss(window) }
         },
     ]
@@ -84,7 +87,8 @@ enum Windows {
     private static func bringForward(_ window: NSWindow) {
         let behavior = window.collectionBehavior
         if window.isVisible, !window.isOnActiveSpace,
-           !behavior.contains(.canJoinAllSpaces), !behavior.contains(.moveToActiveSpace) {
+            !behavior.contains(.canJoinAllSpaces), !behavior.contains(.moveToActiveSpace)
+        {
             window.collectionBehavior.insert(.moveToActiveSpace)
             DispatchQueue.main.async { window.collectionBehavior = behavior }
         }

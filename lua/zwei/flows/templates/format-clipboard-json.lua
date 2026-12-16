@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Format Clipboard JSON", icon = "curlybraces", summary = "Pretty-prints clipboard JSON objects or arrays and reports invalid input" }
+local f = flow.new {
+  name = "Format Clipboard JSON",
+  icon = "curlybraces",
+  summary = "Pretty-prints clipboard JSON objects or arrays and reports invalid input",
+}
 
 local start = f:command { "Format Clipboard JSON" }
 local clip = f:clipboard {}

@@ -17,26 +17,40 @@ local function clock(id, place, t)
   local off = W.here(t) + z.offset
   z.date = os.date("!%Y-%m-%d", t + off)
   local prefix = z.abbr:match("^%a+$") and z.abbr ~= "UTC" and z.abbr .. " " or ""
-  z.zone = prefix .. string.format("UTC%s%02d:%02d", off < 0 and "-" or "+", math.abs(off) // 3600, math.abs(off) // 60 % 60)
+  z.zone = prefix
+    .. string.format("UTC%s%02d:%02d", off < 0 and "-" or "+", math.abs(off) // 3600, math.abs(off) // 60 % 60)
   z.full = z.date .. " " .. z.time .. " " .. z.city .. " (" .. z.zone .. ")"
   return z
 end
 
-local function label(z)
-  return z.time .. (z.id and " in " or " ") .. z.city
-end
+local function label(z) return z.time .. (z.id and " in " or " ") .. z.city end
 
 local function actions(z, from)
   local out = {
-    { "Copy with Date and Zone", key = "cmd+c", icon = "symbol:doc.on.doc", run = function() zwei.clip.copy(z.full) end },
-    { "Paste with Date and Zone", key = "cmd+enter", icon = "symbol:doc.on.clipboard",
-      run = function() zwei.clip.copy(z.full, { paste = true }) end },
+    {
+      "Copy with Date and Zone",
+      key = "cmd+c",
+      icon = "symbol:doc.on.doc",
+      run = function() zwei.clip.copy(z.full) end,
+    },
+    {
+      "Paste with Date and Zone",
+      key = "cmd+enter",
+      icon = "symbol:doc.on.clipboard",
+      run = function() zwei.clip.copy(z.full, { paste = true }) end,
+    },
   }
   local pin = z.id and z or from
   if pin and pin.id and zwei.pkg.enabled("worldclock") and not zwei.tbl.index(zwei.opt.worldclock.zones, pin.id) then
-    out[#out + 1] = { "Pin " .. W.city(pin.id) .. " to World Clock", icon = "symbol:pin", run = function()
-      if zwei.option.toggle("worldclock.zones", pin.id, true) then zwei.toast("Added " .. W.city(pin.id), { icon = ICON }) end
-    end }
+    out[#out + 1] = {
+      "Pin " .. W.city(pin.id) .. " to World Clock",
+      icon = "symbol:pin",
+      run = function()
+        if zwei.option.toggle("worldclock.zones", pin.id, true) then
+          zwei.toast("Added " .. W.city(pin.id), { icon = ICON })
+        end
+      end,
+    }
   end
   for _, a in ipairs(require("zwei.builtin.agenda.day").actions({ t = z.t, time = true, allday = false }, true)) do
     out[#out + 1] = a
@@ -69,24 +83,34 @@ end
 
 local function row(r)
   local z = r.z
-  return { title = r.title, subtitle = r.subtitle, icon = ICON, action = "Copy", run = function() zwei.clip.copy(r.copy or z.time) end,
-           actions = actions(z, r.from) }
+  return {
+    title = r.title,
+    subtitle = r.subtitle,
+    icon = ICON,
+    action = "Copy",
+    run = function() zwei.clip.copy(r.copy or z.time) end,
+    actions = actions(z, r.from),
+  }
 end
 
 local function choose(title, ids, make)
-  return { title = title, subtitle = "Choose a time zone", open = function()
-    local rows = {}
-    for _, id in ipairs(ids) do
-      local r = make(id)
-      if r then
-        local item = r.open and { title = r.title, subtitle = r.subtitle, icon = ICON, run = r.open } or row(r)
-        item.id, item.badge = id, W.city(id)
-        rows[#rows + 1] = item
+  return {
+    title = title,
+    subtitle = "Choose a time zone",
+    open = function()
+      local rows = {}
+      for _, id in ipairs(ids) do
+        local r = make(id)
+        if r then
+          local item = r.open and { title = r.title, subtitle = r.subtitle, icon = ICON, run = r.open } or row(r)
+          item.id, item.badge = id, W.city(id)
+          rows[#rows + 1] = item
+        end
       end
-    end
-    zwei.push { title = title, items = rows, icon = ICON }
-    return false
-  end }
+      zwei.push { title = title, items = rows, icon = ICON }
+      return false
+    end,
+  }
 end
 
 local function resolve(S, src, dst, now)
@@ -103,19 +127,23 @@ local function resolve(S, src, dst, now)
   local name = src and W._label(S.place, src) or "Local time"
   local title = name .. (gap and " skips this time" or " has two matching times")
   local sub = gap and ("Next valid time · " .. label(clock(src, S.place, gap))) or "Choose the UTC offset"
-  return { title = title, subtitle = sub, open = function()
-    local rows = {}
-    for _, t in ipairs(gap and { gap } or times) do
-      local r = result(S, t, src, dst)
-      if r then
-        local it = row(r)
-        it.id, it.badge = tostring(t), r.from.abbr
-        rows[#rows + 1] = it
+  return {
+    title = title,
+    subtitle = sub,
+    open = function()
+      local rows = {}
+      for _, t in ipairs(gap and { gap } or times) do
+        local r = result(S, t, src, dst)
+        if r then
+          local it = row(r)
+          it.id, it.badge = tostring(t), r.from.abbr
+          rows[#rows + 1] = it
+        end
       end
-    end
-    zwei.push { title = title, items = rows, icon = ICON }
-    return false
-  end }
+      zwei.push { title = title, items = rows, icon = ICON }
+      return false
+    end,
+  }
 end
 
 local function zones(place, loose)
@@ -127,7 +155,9 @@ local function check(S, m)
   local now = os.time()
   if S.t and S.place2 then
     local i, date = S.place2:lower():match("()%s+on%s+(.+)$")
-    if i then S.place2, S.t = S.place2:sub(1, i - 1), date .. " " .. S.t end
+    if i then
+      S.place2, S.t = S.place2:sub(1, i - 1), date .. " " .. S.t
+    end
   elseif not S.t then
     local i, sign, span = S.place:match("()%s+([+-])%s*(.+)$")
     if i then

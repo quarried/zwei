@@ -9,8 +9,9 @@ extension NSColor {
         guard s.count == 6 || s.count == 8, let v = UInt64(s, radix: 16) else { return nil }
         let a = s.count == 8 ? CGFloat(v & 0xff) / 255 : 1
         let rgb = s.count == 8 ? v >> 8 : v
-        self.init(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255,
-                  blue: CGFloat(rgb & 0xff) / 255, alpha: a)
+        self.init(
+            srgbRed: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255,
+            blue: CGFloat(rgb & 0xff) / 255, alpha: a)
     }
 }
 
@@ -181,9 +182,11 @@ struct Theme {
 
     private static let options: [String: Any] = [
         "prefixes": ["appearance.", "keys.", "toast.", "largetype.", "files.preview."],
-        "keys": ["advanced.problems", "launcher.max_results", "launcher.favorites", "launcher.remember_for",
-                 "launcher.select_on_show", "launcher.reset_on_show", "launcher.clear_on_hide", "launcher.hide_on_blur",
-                 "launcher.hover_select", "launcher.preview", "launcher.placeholder"],
+        "keys": [
+            "advanced.problems", "launcher.max_results", "launcher.favorites", "launcher.remember_for",
+            "launcher.select_on_show", "launcher.reset_on_show", "launcher.clear_on_hide", "launcher.hide_on_blur",
+            "launcher.hover_select", "launcher.preview", "launcher.placeholder",
+        ],
     ]
 
     private static var settings: [String: Any] = [:]
@@ -199,14 +202,20 @@ struct Theme {
     }
 
     static func preview(_ choice: AppearanceChoice?) {
-        guard let choice else { setLauncher(current); return }
+        guard let choice else {
+            setLauncher(current)
+            return
+        }
         var values = settings
         if choice.key == "appearance.theme", settings.str(choice.key) != choice.value.base as? String {
             var projection = options
             projection["theme"] = choice.value.base
             values = Core.dict("config.get", projection)
         }
-        guard values[choice.key] != nil else { setLauncher(current); return }
+        guard values[choice.key] != nil else {
+            setLauncher(current)
+            return
+        }
         values[choice.key] = choice.value.base
         var theme = make(values)
         if choice.key == "appearance.preview_position" || choice.key == "appearance.preview_width" {
@@ -240,7 +249,8 @@ struct Theme {
         if !s("density").isEmpty { t.density = s("density") }
         let rowDefault: CGFloat = t.density == "dense" ? 30 : t.density == "compact" ? 38 : 46
         t.rowHeight = n("row_height." + t.density, rowDefault)
-        t.iconSize = min(n("icon_size." + t.density, t.density == "dense" ? 22 : t.density == "compact" ? 28 : 34), t.rowHeight)
+        t.iconSize = min(
+            n("icon_size." + t.density, t.density == "dense" ? 22 : t.density == "compact" ? 28 : 34), t.rowHeight)
         t.padding = n("padding", t.padding)
         t.shadow = b("shadow", true)
         t.position = s("position").isEmpty ? "top" : s("position")
@@ -303,17 +313,31 @@ struct Theme {
         t.motion = n("motion", 1)
         t.animate = t.motion > 0
         t.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || s("motion_style") == "fade"
-        t.motionStyle = t.reduceMotion ? "subtle" : ["fluid", "snappy", "subtle"].contains(s("motion_style")) ? s("motion_style") : "fluid"
+        t.motionStyle =
+            t.reduceMotion
+            ? "subtle" : ["fluid", "snappy", "subtle"].contains(s("motion_style")) ? s("motion_style") : "fluid"
         t.animateResults = b("animate_results", true)
         t.glide = b("glide", true) && !t.reduceMotion
         t.selection = s("selection").isEmpty ? "subtle" : s("selection")
         t.selectionColor = NSColor(hex: s("selection_color"))
-        if let c = NSColor(hex: s("text")) ?? palette?.text { t.text = c; t.faint = c.withAlphaComponent(0.55) }
-        if let c = NSColor(hex: s("text_secondary")) ?? palette?.dim {
-            t.dim = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast && palette != nil ? t.text : c.contrasting(toward: t.text)
+        if let c = NSColor(hex: s("text")) ?? palette?.text {
+            t.text = c
+            t.faint = c.withAlphaComponent(0.55)
         }
-        if palette != nil { t.line = t.text.withAlphaComponent(NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.42 : 0.16); t.hair = t.line }
-        if let c = NSColor(hex: s("separator")) { t.line = c.contrasting(toward: t.text); t.hair = t.line }
+        if let c = NSColor(hex: s("text_secondary")) ?? palette?.dim {
+            t.dim =
+                NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast && palette != nil
+                ? t.text : c.contrasting(toward: t.text)
+        }
+        if palette != nil {
+            t.line = t.text.withAlphaComponent(
+                NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.42 : 0.16)
+            t.hair = t.line
+        }
+        if let c = NSColor(hex: s("separator")) {
+            t.line = c.contrasting(toward: t.text)
+            t.hair = t.line
+        }
         t.opacity = max(0, min(1, n("opacity", 0)))
         t.badges = b("badges", true)
         t.aliases = b("aliases", true)
@@ -328,7 +352,9 @@ struct Theme {
         let l = all
         t.preview = l.str("launcher.preview").isEmpty ? "auto" : l.str("launcher.preview")
         t.placeholder = l.str("launcher.placeholder").isEmpty ? "Search" : l.str("launcher.placeholder")
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency, t.material != "solid" { t.material = "solid" }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency, t.material != "solid" {
+            t.material = "solid"
+        }
         t.selectionText = NSColor(hex: s("selection_text"))
         t.onAccent = t.selectionText ?? t.accentInk
         return t
@@ -356,7 +382,8 @@ struct Theme {
         let fill = overlay.withAlphaComponent(1)
         let alpha = overlay.alphaComponent
         guard let darkest = NSColor.black.blended(withFraction: alpha, of: fill),
-              let lightest = NSColor.white.blended(withFraction: alpha, of: fill) else { return nil }
+            let lightest = NSColor.white.blended(withFraction: alpha, of: fill)
+        else { return nil }
         let highContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
         if contrast(darkest, .black) >= 4.5 {
             return NSAppearance(named: highContrast ? .accessibilityHighContrastAqua : .aqua)
@@ -375,9 +402,10 @@ struct Theme {
             var ink = NSColor.white
             appearance.performAsCurrentDrawingAppearance {
                 let window = NSColor.windowBackgroundColor
-                let surface = background.flatMap {
-                    window.blended(withFraction: $0.alphaComponent * opacity, of: $0.withAlphaComponent(1))
-                } ?? window
+                let surface =
+                    background.flatMap {
+                        window.blended(withFraction: $0.alphaComponent * opacity, of: $0.withAlphaComponent(1))
+                    } ?? window
                 ink = Self.accentPair(custom, over: surface).1
             }
             return ink
@@ -404,9 +432,10 @@ struct Theme {
             return Selection(fill: Self.accentPair(selectionColor ?? custom).0)
         case "tinted":
             let color = selectionColor ?? accent
-            return Selection(fill: color.withAlphaComponent(dark ? 0.21 : 0.12),
-                             border: contrast ? text.withAlphaComponent(0.65) : color.withAlphaComponent(dark ? 0.38 : 0.25),
-                             width: contrast ? 1.5 : 0.5)
+            return Selection(
+                fill: color.withAlphaComponent(dark ? 0.21 : 0.12),
+                border: contrast ? text.withAlphaComponent(0.65) : color.withAlphaComponent(dark ? 0.38 : 0.25),
+                width: contrast ? 1.5 : 0.5)
         case "outline":
             let c = selectionColor ?? accent
             return Selection(fill: c.withAlphaComponent(0.1), border: c, width: contrast ? 2 : 1.5)
@@ -423,7 +452,8 @@ struct Theme {
         NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).fill()
         guard let border = look.border else { return }
         let inner = r.insetBy(dx: look.width / 2, dy: look.width / 2)
-        let path = NSBezierPath(roundedRect: inner, xRadius: max(0, radius - look.width / 2), yRadius: max(0, radius - look.width / 2))
+        let path = NSBezierPath(
+            roundedRect: inner, xRadius: max(0, radius - look.width / 2), yRadius: max(0, radius - look.width / 2))
         path.lineWidth = look.width
         border.setStroke()
         path.stroke()
@@ -438,7 +468,8 @@ struct Theme {
         case "dark": return NSAppearance(named: .darkAqua)
         case "light": return NSAppearance(named: .aqua)
         default:
-            guard !adaptiveSurface, let bg = background, material == "solid" || bg.alphaComponent * opacity >= 0.6 else { return nil }
+            guard !adaptiveSurface, let bg = background, material == "solid" || bg.alphaComponent * opacity >= 0.6
+            else { return nil }
             return NSAppearance(named: Self.isDark(bg) ? .darkAqua : .aqua)
         }
     }
@@ -461,7 +492,9 @@ struct Theme {
         return f
     }
 
-    var previewKey: String { "\(fontName)|\(fontSize)|\(mono)|\(text)|\(dim)|\(line)|\(accent)|\(scheme)|\(Icons.scale)" }
+    var previewKey: String {
+        "\(fontName)|\(fontSize)|\(mono)|\(text)|\(dim)|\(line)|\(accent)|\(scheme)|\(Icons.scale)"
+    }
 
     func makeFont(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
         if !fontName.isEmpty, let f = NSFont(name: fontName, size: size) {
@@ -510,16 +543,20 @@ struct Theme {
 
 extension NSColor {
     func over(_ surface: NSColor) -> NSColor {
-        guard let a = usingColorSpace(.sRGB), a.alphaComponent < 1, let b = surface.usingColorSpace(.sRGB) else { return self }
+        guard let a = usingColorSpace(.sRGB), a.alphaComponent < 1, let b = surface.usingColorSpace(.sRGB) else {
+            return self
+        }
         let f = a.alphaComponent
-        return NSColor(srgbRed: a.redComponent * f + b.redComponent * (1 - f),
-                       green: a.greenComponent * f + b.greenComponent * (1 - f),
-                       blue: a.blueComponent * f + b.blueComponent * (1 - f), alpha: 1)
+        return NSColor(
+            srgbRed: a.redComponent * f + b.redComponent * (1 - f),
+            green: a.greenComponent * f + b.greenComponent * (1 - f),
+            blue: a.blueComponent * f + b.blueComponent * (1 - f), alpha: 1)
     }
 
     func contrasting(toward ink: NSColor) -> NSColor {
         guard NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
-              let a = usingColorSpace(.sRGB), let b = ink.usingColorSpace(.sRGB) else { return self }
+            let a = usingColorSpace(.sRGB), let b = ink.usingColorSpace(.sRGB)
+        else { return self }
         let mixed = a.withAlphaComponent(1).blended(withFraction: 0.4, of: b.withAlphaComponent(1)) ?? a
         return mixed.withAlphaComponent(max(a.alphaComponent, 0.5))
     }

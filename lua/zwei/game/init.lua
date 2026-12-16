@@ -62,8 +62,11 @@ function Board:at(x, y)
 end
 
 function M.search(o, cb)
-  return zwei.worker(o.work and o.rules or "zwei.game.ai", { rules = o.rules, state = o.state, depth = o.depth,
-                                                              noise = o.noise, budget = o.budget }, cb)
+  return zwei.worker(
+    o.work and o.rules or "zwei.game.ai",
+    { rules = o.rules, state = o.state, depth = o.depth, noise = o.noise, budget = o.budget },
+    cb
+  )
 end
 
 function M.view(G) return require("zwei.game.view")(G, M) end

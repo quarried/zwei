@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Copy URL Parameters as JSON", icon = "link.circle", summary = "Extracts and decodes query parameters from a clipboard URL locally" }
+local f = flow.new {
+  name = "Copy URL Parameters as JSON",
+  icon = "link.circle",
+  summary = "Extracts and decodes query parameters from a clipboard URL locally",
+}
 
 local start = f:command { "Copy URL Parameters as JSON" }
 local clip = f:clipboard {}

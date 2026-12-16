@@ -15,8 +15,10 @@ setmetatable(zwei._rpc, {
 })
 
 local modules <const> = {}
-for name in ([[anim app audio auto bar calc clip designer dev drag files flow fs game gfx help http json key kit love media menu mouse nl notify
-  path pkg power preview proc screen spans sql store str sys tbl time timer ui url win]]):gmatch("%a+") do
+for name in
+  ([[anim app audio auto bar calc clip designer dev drag files flow fs game gfx help http json key kit love media menu mouse nl notify
+  path pkg power preview proc screen spans sql store str sys tbl time timer ui url win]]):gmatch("%a+")
+do
   modules[name] = true
 end
 
@@ -36,11 +38,17 @@ zwei.all, zwei.race, zwei.timeout = task.all, task.race, task.timeout
 zwei._task = task
 
 function zwei.worker(module, args, cb)
-  if type(args) == "function" then cb, args = args, nil end
+  if type(args) == "function" then
+    cb, args = args, nil
+  end
   if args == nil then args = {} end
   return task.call(function(done)
     local id = N.worker(module, args, function(r)
-      if r.ok then done(r.value) else done(nil, r.error) end
+      if r.ok then
+        done(r.value)
+      else
+        done(nil, r.error)
+      end
     end)
     return function() N.worker_cancel(id) end
   end, cb)
@@ -54,7 +62,9 @@ local function inspect(v, depth, seen)
   if seen[v] or depth <= 0 then return "{…}" end
   seen[v] = true
   local parts, n = {}, #v
-  for i = 1, n do parts[#parts + 1] = inspect(v[i], depth - 1, seen) end
+  for i = 1, n do
+    parts[#parts + 1] = inspect(v[i], depth - 1, seen)
+  end
   local keys = {}
   for k in pairs(v) do
     if not (math.type(k) == "integer" and k >= 1 and k <= n) then keys[#keys + 1] = k end
@@ -109,7 +119,9 @@ end
 function zwei.emit(name, ...)
   local list = listeners[name]
   if not list then return end
-  for _, e in ipairs({ table.unpack(list) }) do task.go(e[1], ...) end
+  for _, e in ipairs({ table.unpack(list) }) do
+    task.go(e[1], ...)
+  end
 end
 
 zwei._rpc.event = function(a) zwei.emit(a.name, a.data) end
@@ -156,7 +168,9 @@ zwei.option = setmetatable({
   _set_many = function(values)
     if not next(values) then return end
     N.opt_set_many(values)
-    for _, key in ipairs(zwei.tbl.keys(values)) do changed(key) end
+    for _, key in ipairs(zwei.tbl.keys(values)) do
+      changed(key)
+    end
   end,
   reset = function(key)
     N.opt_unset(key)
@@ -171,7 +185,11 @@ zwei.option = setmetatable({
   toggle = function(key, value, on)
     local list, out, had = N.opt_get(key) or {}, {}, false
     for _, v in ipairs(list) do
-      if v == value then had = true else out[#out + 1] = v end
+      if v == value then
+        had = true
+      else
+        out[#out + 1] = v
+      end
     end
     if on == nil then on = not had end
     if on then out[#out + 1] = value end
@@ -198,14 +216,16 @@ zwei.option = setmetatable({
 local managed_settings
 zwei.settings = setmetatable({
   open = function(page, focus) N.host("settings.open", { page = page, focus = focus }) end,
-}, { __call = function(_, tree)
-  if managed_settings then
-    assert(type(tree) == "table", "zwei.settings expects a table")
-    managed_settings.value = tree
-  else
-    N.opt_settings(tree, false)
-  end
-end })
+}, {
+  __call = function(_, tree)
+    if managed_settings then
+      assert(type(tree) == "table", "zwei.settings expects a table")
+      managed_settings.value = tree
+    else
+      N.opt_settings(tree, false)
+    end
+  end,
+})
 zwei.theme = N.theme
 zwei._rpc["option.changed"] = function(a) changed(a.key) end
 zwei._rpc["types.options"] = function() return require("zwei.types")() end

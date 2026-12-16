@@ -15,8 +15,13 @@ function M.describe(items, snapshot)
       local children = snapshot and kids and {}
       if snapshot and not disabled then snapshot[i] = { run = it.run, items = children } end
       out[#out + 1] = {
-        name = it[1] or it.title or it.name, icon = it.icon, key = it.key, checked = it.checked or nil,
-        disabled = disabled, detail = it.detail, badge = it.badge,
+        name = it[1] or it.title or it.name,
+        icon = it.icon,
+        key = it.key,
+        checked = it.checked or nil,
+        disabled = disabled,
+        detail = it.detail,
+        badge = it.badge,
         children = kids and M.describe(kids, children) or nil,
       }
     end
@@ -39,9 +44,19 @@ function M.add(spec)
   count = count + 1
   local draw = spec.draw
   return zwei.bar.add {
-    id = spec.id or ("menu" .. count), pkg = spec.pkg, name = spec.name, title = spec.title, icon = spec.icon,
-    tooltip = spec.tooltip, w = spec.w, hidden = spec.hidden, menu = spec.items, click = spec.click,
-    right = spec.right_click, scroll = spec.scroll, order = spec.order,
+    id = spec.id or ("menu" .. count),
+    pkg = spec.pkg,
+    name = spec.name,
+    title = spec.title,
+    icon = spec.icon,
+    tooltip = spec.tooltip,
+    w = spec.w,
+    hidden = spec.hidden,
+    menu = spec.items,
+    click = spec.click,
+    right = spec.right_click,
+    scroll = spec.scroll,
+    order = spec.order,
     draw = draw and function(w, h, it) return draw(w, h, 0, it) end,
   }
 end

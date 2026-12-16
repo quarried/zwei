@@ -21,7 +21,9 @@ return function(G, game)
 
   local function opt(name) return zwei.option.get(key .. name) end
   local function look() return G.looks[opt("look")] or select(2, next(G.looks)) end
-  local function sound(name) if zwei.opt.games.sound then zwei.audio.play(name) end end
+  local function sound(name)
+    if zwei.opt.games.sound then zwei.audio.play(name) end
+  end
   local function cells(m, s) return G.cells and G.cells(m, s) or { m } end
 
   function V:load(args)
@@ -30,7 +32,9 @@ return function(G, game)
     self.opponent = args and args.opponent
     local saved = session.take(G, (self.opponent or opt("opponent")) == "friend")
     if saved then
-      for k, v in pairs(saved) do self[k] = v end
+      for k, v in pairs(saved) do
+        self[k] = v
+      end
       self.gen, self.land, self.slide, self.win = (self.gen or 0) + 1, {}, {}, { t = 0 }
       self.sel, self.hint, self.drag, self.result, self.line, self.choose = nil, nil, nil, nil, nil, nil
       self.recorded, self.previous = nil, nil
@@ -51,8 +55,16 @@ return function(G, game)
       self[k] = nil
     end
     if self.win then anim.stop(self.win) end
-    if self.slide then for _, sl in pairs(self.slide) do anim.stop(sl) end end
-    if self.land then for _, mark in pairs(self.land) do anim.stop(mark) end end
+    if self.slide then
+      for _, sl in pairs(self.slide) do
+        anim.stop(sl)
+      end
+    end
+    if self.land then
+      for _, mark in pairs(self.land) do
+        anim.stop(mark)
+      end
+    end
     self.thinking = false
   end
 
@@ -96,8 +108,14 @@ return function(G, game)
     self:redraw()
     self.job = zwei.go(function()
       local t0 = zwei.time.now()
-      local ok, m = pcall(game.search, { rules = G.module, work = G.work, state = self.s, depth = level.depth,
-                                         noise = level.noise, budget = level.budget })
+      local ok, m = pcall(game.search, {
+        rules = G.module,
+        work = G.work,
+        state = self.s,
+        depth = level.depth,
+        noise = level.noise,
+        budget = level.budget,
+      })
       local wait = 0.35 - (zwei.time.now() - t0)
       if wait > 0 then zwei.wait(wait) end
       if gen ~= self.gen then return end
@@ -105,9 +123,16 @@ return function(G, game)
       local legal = ok and m ~= nil and G.legal(G, self.s, m)
       if not legal then
         legal = G.moves(self.s)[1]
-        zwei.toast(legal and "Search failed. Played a legal move." or "No moves available. Undo or start a new game.", { kind = "warn" })
+        zwei.toast(
+          legal and "Search failed. Played a legal move." or "No moves available. Undo or start a new game.",
+          { kind = "warn" }
+        )
       end
-      if legal then self:apply(legal) else self:redraw() end
+      if legal then
+        self:apply(legal)
+      else
+        self:redraw()
+      end
     end)
   end
 
@@ -123,9 +148,19 @@ return function(G, game)
       local a, b = G.at(before, i), G.at(self.s, i)
       if a ~= b then
         self.last[i] = true
-        if self.slide[i] then anim.stop(self.slide[i]); self.slide[i] = nil end
-        if self.land[i] then anim.stop(self.land[i]); self.land[i] = nil end
-        if b == 0 or b == nil then vacated[#vacated + 1] = i else filled[#filled + 1] = i end
+        if self.slide[i] then
+          anim.stop(self.slide[i])
+          self.slide[i] = nil
+        end
+        if self.land[i] then
+          anim.stop(self.land[i])
+          self.land[i] = nil
+        end
+        if b == 0 or b == nil then
+          vacated[#vacated + 1] = i
+        else
+          filled[#filled + 1] = i
+        end
       end
     end
     for _, i in ipairs(filled) do
@@ -200,7 +235,9 @@ return function(G, game)
     self.hintjob = zwei.go(function()
       local ok, m = pcall(game.search, { rules = G.module, work = G.work, state = s, depth = deep.depth, budget = 1 })
       if gen ~= self.gen or s ~= self.s then return end
-      if not ok or m == nil or not G.legal(G, s, m) then return zwei.toast("No hint available. Try again.", { kind = "warn" }) end
+      if not ok or m == nil or not G.legal(G, s, m) then
+        return zwei.toast("No hint available. Try again.", { kind = "warn" })
+      end
       self.hint = m
       self:redraw()
       zwei.wait(2)
@@ -237,11 +274,18 @@ return function(G, game)
   function V:actions()
     local more = { "⌘K", "More", function() return "menu" end }
     if self.result then
-      return { { "↩", "Play Again", function() self:new() end }, { "⌘Z", "Undo", function() self:undo() end },
-               more }
+      return {
+        { "↩", "Play Again", function() self:new() end },
+        { "⌘Z", "Undo", function() self:undo() end },
+        more,
+      }
     end
-    return { { "⌘N", "New Game", function() self:new() end }, { "⌘Z", "Undo", function() self:undo() end },
-             { "?", "Hint", function() self:hinted() end }, more }
+    return {
+      { "⌘N", "New Game", function() self:new() end },
+      { "⌘Z", "Undo", function() self:undo() end },
+      { "?", "Hint", function() self:hinted() end },
+      more,
+    }
   end
 
   function V:tally() return (session.tally(G, self.two)) end
@@ -373,9 +417,15 @@ return function(G, game)
     local last = zwei.opt.games.last_move ~= false and self.last
     local targets, hinted = {}, {}
     if self.sel and G.targets then
-      for _, t in ipairs(G.targets(self.s, self.sel)) do targets[t] = true end
+      for _, t in ipairs(G.targets(self.s, self.sel)) do
+        targets[t] = true
+      end
     end
-    if self.hint then for _, c in ipairs(cells(self.hint, self.s)) do hinted[c] = true end end
+    if self.hint then
+      for _, c in ipairs(cells(self.hint, self.s)) do
+        hinted[c] = true
+      end
+    end
     local alert = G.alert and G.alert(self.s)
     local ghost
     if G.fall and live then
@@ -416,7 +466,9 @@ return function(G, game)
         local cx, cy = self:center(i)
         local t = self.land[i] and self.land[i].t or 1
         local sl = self.slide[i]
-        if sl then cx, cy = sl.x, sl.y end
+        if sl then
+          cx, cy = sl.x, sl.y
+        end
         if G.fall and t < 1 then
           local top = -B.cell * 0.6
           cy = top + (cy - top) * t
@@ -545,8 +597,16 @@ return function(G, game)
     end
   end
 
-  local steps <const> = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 },
-                          h = { -1, 0 }, l = { 1, 0 }, k = { 0, -1 }, j = { 0, 1 } }
+  local steps <const> = {
+    left = { -1, 0 },
+    right = { 1, 0 },
+    up = { 0, -1 },
+    down = { 0, 1 },
+    h = { -1, 0 },
+    l = { 1, 0 },
+    k = { 0, -1 },
+    j = { 0, 1 },
+  }
 
   function V:pickkey(k)
     local c = self.choose
@@ -555,7 +615,9 @@ return function(G, game)
     if k == "left" or k == "h" then c.at = math.max(1, c.at - 1) end
     if k == "right" or k == "l" then c.at = math.min(#c.moves, c.at + 1) end
     if k == "enter" or k == "space" then return self:apply(c.moves[c.at]) end
-    if k == "escape" then self.choose, self.sel = nil, nil end
+    if k == "escape" then
+      self.choose, self.sel = nil, nil
+    end
   end
 
   function V:keypressed(k)
@@ -594,10 +656,20 @@ return function(G, game)
       end
       return true
     end
-    if k == "cmd+z" or k == "u" then self:undo() return true end
-    if k == "?" or k == "shift+/" then self:hinted() return true end
+    if k == "cmd+z" or k == "u" then
+      self:undo()
+      return true
+    end
+    if k == "?" or k == "shift+/" then
+      self:hinted()
+      return true
+    end
     if k == "escape" then
-      if self.sel or self.drag then self.sel, self.drag = nil, nil else zwei.pop() end
+      if self.sel or self.drag then
+        self.sel, self.drag = nil, nil
+      else
+        zwei.pop()
+      end
       return true
     end
     return false
@@ -607,53 +679,98 @@ return function(G, game)
     local cur = opt(name)
     local items = {}
     for _, v in ipairs(values) do
-      items[#items + 1] = { labels and labels[v] or zwei.str.title(v), checked = v == cur, run = function()
-        zwei.option.set(key .. name, v)
-      end }
+      items[#items + 1] = {
+        labels and labels[v] or zwei.str.title(v),
+        checked = v == cur,
+        run = function() zwei.option.set(key .. name, v) end,
+      }
     end
     return items
   end
 
   function V:menu()
     local levels, looks = {}, {}
-    for k in pairs(G.levels) do levels[#levels + 1] = k end
+    for k in pairs(G.levels) do
+      levels[#levels + 1] = k
+    end
     local order = { easy = 1, medium = 2, hard = 3 }
     table.sort(levels, function(a, b) return (order[a] or 9) < (order[b] or 9) end)
-    for k in pairs(G.looks) do looks[#looks + 1] = k end
+    for k in pairs(G.looks) do
+      looks[#looks + 1] = k
+    end
     table.sort(looks)
     local menu = {
-      { self.result and "Play Again" or "New Game", icon = "symbol:arrow.counterclockwise", key = "cmd+n",
-        run = function() self:new() end },
-      { "Undo Move", icon = "symbol:arrow.uturn.backward", key = "cmd+z", disabled = #self.history == 0,
-        run = function() self:undo() end },
-      { "Show Hint", icon = "symbol:lightbulb", key = "?", disabled = not self:mine() or self.result ~= nil,
-        run = function() self:hinted() end },
+      {
+        self.result and "Play Again" or "New Game",
+        icon = "symbol:arrow.counterclockwise",
+        key = "cmd+n",
+        run = function() self:new() end,
+      },
+      {
+        "Undo Move",
+        icon = "symbol:arrow.uturn.backward",
+        key = "cmd+z",
+        disabled = #self.history == 0,
+        run = function() self:undo() end,
+      },
+      {
+        "Show Hint",
+        icon = "symbol:lightbulb",
+        key = "?",
+        disabled = not self:mine() or self.result ~= nil,
+        run = function() self:hinted() end,
+      },
       "-",
-      { "Two Players", icon = "symbol:person.2", checked = self.two or false, run = function()
-        local mode = self.two and "computer" or "friend"
-        if self.opponent then self.opponent = mode else zwei.option.set(key .. "opponent", mode) end
-        self:cancel()
-        session.pause(G, self)
-        self:load { opponent = self.opponent }
-      end },
+      {
+        "Two Players",
+        icon = "symbol:person.2",
+        checked = self.two or false,
+        run = function()
+          local mode = self.two and "computer" or "friend"
+          if self.opponent then
+            self.opponent = mode
+          else
+            zwei.option.set(key .. "opponent", mode)
+          end
+          self:cancel()
+          session.pause(G, self)
+          self:load { opponent = self.opponent }
+        end,
+      },
       { "Difficulty", icon = "symbol:dial.medium", items = choose("difficulty", levels) },
       { G.first or "First Move", icon = "symbol:flag", items = choose("first", firsts) },
       { "Look", icon = "symbol:paintpalette", items = choose("look", looks) },
       "-",
-      { "Sounds", icon = "symbol:speaker.wave.2", checked = zwei.opt.games.sound,
-        run = function() zwei.option.set("games.sound", not zwei.opt.games.sound) end },
-      { "Highlight Last Move", icon = "symbol:square.dashed", checked = zwei.opt.games.last_move,
-        run = function() zwei.option.set("games.last_move", not zwei.opt.games.last_move) end },
+      {
+        "Sounds",
+        icon = "symbol:speaker.wave.2",
+        checked = zwei.opt.games.sound,
+        run = function() zwei.option.set("games.sound", not zwei.opt.games.sound) end,
+      },
+      {
+        "Highlight Last Move",
+        icon = "symbol:square.dashed",
+        checked = zwei.opt.games.last_move,
+        run = function() zwei.option.set("games.last_move", not zwei.opt.games.last_move) end,
+      },
       { "Game Settings…", icon = "symbol:gearshape", run = function() zwei.settings.open("games") end },
-      { "Reset Score", icon = "symbol:trash", run = function()
-        local mode = self.two and "two-player" or "computer"
-        if not zwei.confirm("Reset " .. G.title .. " " .. mode .. " scores?", { danger = true, ok = "Reset" }) then return end
-        session.reset(G, self)
-      end },
+      {
+        "Reset Score",
+        icon = "symbol:trash",
+        run = function()
+          local mode = self.two and "two-player" or "computer"
+          if not zwei.confirm("Reset " .. G.title .. " " .. mode .. " scores?", { danger = true, ok = "Reset" }) then
+            return
+          end
+          session.reset(G, self)
+        end,
+      },
     }
     if G.actions then
       menu[#menu + 1] = "-"
-      for _, action in ipairs(G.actions(self.s, self.log)) do menu[#menu + 1] = action end
+      for _, action in ipairs(G.actions(self.s, self.log)) do
+        menu[#menu + 1] = action
+      end
     end
     return menu
   end

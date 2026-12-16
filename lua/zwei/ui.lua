@@ -8,7 +8,10 @@ local seq = 0
 local function binding_key(bind)
   if type(bind) == "string" then return "option:" .. bind end
   local obj, key = bind[1], bind[2]
-  if not owners[obj] then seq = seq + 1 owners[obj] = seq end
+  if not owners[obj] then
+    seq = seq + 1
+    owners[obj] = seq
+  end
   return "bind:" .. owners[obj] .. ":" .. type(key) .. ":" .. tostring(key)
 end
 
@@ -21,7 +24,9 @@ local function node(t, spec, props, extra)
   for _, k in ipairs(common) do
     if spec[k] ~= nil then n.p[k] = spec[k] end
   end
-  for k, v in pairs(extra or {}) do n[k] = v end
+  for k, v in pairs(extra or {}) do
+    n[k] = v
+  end
   if not n.p.key and n.bind then n.p.key = binding_key(n.bind) end
   return n
 end
@@ -104,8 +109,7 @@ function M.divider(spec) return node("divider", spec or {}, {}) end
 
 function M.button(spec)
   if type(spec) ~= "table" then spec = { spec } end
-  local n = node("button", spec, { "icon", "style", "size", "color", "icon_size" },
-                 { on = spec.on, menu = spec.menu })
+  local n = node("button", spec, { "icon", "style", "size", "color", "icon_size" }, { on = spec.on, menu = spec.menu })
   n.p.title = spec[1] or ""
   return n
 end
@@ -113,8 +117,16 @@ end
 local function labelled(label, control, spec)
   if not label then return control end
   control.p.label = spec.label or label
-  return M.row { gap = 12, align = "center", grow = spec.grow, key = control.p.key, hidden = spec.hidden,
-    M.text { label, color = (spec.disabled or spec.enabled == false) and "faint" or nil }, M.spacer { grow = true }, control }
+  return M.row {
+    gap = 12,
+    align = "center",
+    grow = spec.grow,
+    key = control.p.key,
+    hidden = spec.hidden,
+    M.text { label, color = (spec.disabled or spec.enabled == false) and "faint" or nil },
+    M.spacer { grow = true },
+    control,
+  }
 end
 
 function M.toggle(spec)
@@ -132,8 +144,17 @@ function M.slider(spec)
     if spec.bind then v = read(spec.bind) end
     local shown = spec.format and spec.format(v) or (v and (math.type(v) == "float" and string.format("%.2f", v) or v))
     n.p.label = spec.label or spec[1]
-    return M.row { gap = 10, align = "center", key = n.p.key, hidden = spec.hidden, grow = spec.grow,
-      M.text { spec[1] }, M.spacer { grow = true }, n, M.text { tostring(shown or ""), style = "digits", color = "dim", w = 52, align = "right" } }
+    return M.row {
+      gap = 10,
+      align = "center",
+      key = n.p.key,
+      hidden = spec.hidden,
+      grow = spec.grow,
+      M.text { spec[1] },
+      M.spacer { grow = true },
+      n,
+      M.text { tostring(shown or ""), style = "digits", color = "dim", w = 52, align = "right" },
+    }
   end
   return n
 end
@@ -153,8 +174,12 @@ end
 
 function M.field(spec)
   if type(spec) ~= "table" then spec = { placeholder = spec } end
-  local n = node("field", spec, { "placeholder", "size", "mono", "submit_on_return", "focus" },
-                 { bind = spec.bind, change = spec.change, submit = spec.on })
+  local n = node(
+    "field",
+    spec,
+    { "placeholder", "size", "mono", "submit_on_return", "focus" },
+    { bind = spec.bind, change = spec.change, submit = spec.on }
+  )
   n.p.value = spec.value
   if not spec.w and not spec.grow then n.p.grow = true end
   return n
@@ -189,7 +214,9 @@ local SOURCES <const> = {
   sound = function() return zwei.audio.sounds() end,
   app = function()
     local out = {}
-    for _, a in ipairs(zwei.app.list()) do out[#out + 1] = a.name end
+    for _, a in ipairs(zwei.app.list()) do
+      out[#out + 1] = a.name
+    end
     return out
   end,
 }
@@ -197,7 +224,9 @@ local SOURCES <const> = {
 function M.option(key, extra)
   local o = N.opt_describe(key)
   local spec = { o.title, bind = key, enabled = o.editable ~= false }
-  for k, v in pairs(extra or {}) do spec[k] = v end
+  for k, v in pairs(extra or {}) do
+    spec[k] = v
+  end
   local t = o.type
   if t == "bool" then return M.toggle(spec) end
   if t == "enum" then
@@ -209,7 +238,9 @@ function M.option(key, extra)
     local section = { title = spec[1] }
     for _, choice in ipairs(o.choices) do
       section[#section + 1] = M.toggle {
-        o.choice_titles[choice] or choice, enabled = spec.enabled, size = spec.size,
+        o.choice_titles[choice] or choice,
+        enabled = spec.enabled,
+        size = spec.size,
         value = zwei.tbl.index(selected, choice) ~= nil,
         on = function(checked)
           local updated = {}
@@ -245,8 +276,12 @@ function M.option(key, extra)
   end
   local value = type(o.value) == "table" and zwei.json.encode(o.value) or tostring(o.value or "")
   if t == "list" and type(o.value) == "table" and next(o.value) == nil then value = "[]" end
-  local field = M.field { value = value,
-                          enabled = spec.enabled, on = function(v) write(spec.bind, v) end, w = spec.w or 200 }
+  local field = M.field {
+    value = value,
+    enabled = spec.enabled,
+    on = function(v) write(spec.bind, v) end,
+    w = spec.w or 200,
+  }
   return labelled(spec[1], field, spec)
 end
 
@@ -271,8 +306,20 @@ end
 
 function M.canvas(spec)
   local handlers = {}
-  for _, k in ipairs { "draw", "update", "mousepressed", "mousereleased", "mousemoved", "wheelmoved", "keypressed",
-                       "dropped", "dragmoved", "zoomed", "mouseleft", "menu" } do
+  for _, k in ipairs {
+    "draw",
+    "update",
+    "mousepressed",
+    "mousereleased",
+    "mousemoved",
+    "wheelmoved",
+    "keypressed",
+    "dropped",
+    "dragmoved",
+    "zoomed",
+    "mouseleft",
+    "menu",
+  } do
     handlers[k] = spec[k]
   end
   local n = node("canvas", spec, { "animate", "focus" }, handlers)
@@ -285,21 +332,23 @@ end
 
 function M.ring(spec)
   local size = spec.size or 96
-  return M.canvas { w = size, h = size, draw = function(w, h)
-    local gfx = zwei.gfx
-    local r = math.min(w, h) / 2 - (spec.width or size * 0.07) / 2 - 1
-    gfx.ring(w / 2, h / 2, r, spec[1] or 0, { width = spec.width or size * 0.07, color = spec.color })
-    if spec.label then
-      gfx.color(spec.label_color or "text")
-      gfx.font(spec.label_size or size * 0.2, "medium", "rounded")
-      gfx.text(spec.label, 0, h / 2, { w = w, align = "center", valign = "middle" })
-    end
-  end }
+  return M.canvas {
+    w = size,
+    h = size,
+    draw = function(w, h)
+      local gfx = zwei.gfx
+      local r = math.min(w, h) / 2 - (spec.width or size * 0.07) / 2 - 1
+      gfx.ring(w / 2, h / 2, r, spec[1] or 0, { width = spec.width or size * 0.07, color = spec.color })
+      if spec.label then
+        gfx.color(spec.label_color or "text")
+        gfx.font(spec.label_size or size * 0.2, "medium", "rounded")
+        gfx.text(spec.label, 0, h / 2, { w = w, align = "center", valign = "middle" })
+      end
+    end,
+  }
 end
 
-function M.key(chord)
-  return M.text { zwei.key.display(chord), style = "mono", color = "dim" }
-end
+function M.key(chord) return M.text { zwei.key.display(chord), style = "mono", color = "dim" } end
 
 function M.build(root, offset)
   local nodes, count = {}, offset or 0
@@ -310,7 +359,9 @@ function M.build(root, offset)
     count = count + 1
     local id = count
     local out = { t = n.t, id = id }
-    for k, v in pairs(n.p) do out[k] = v end
+    for k, v in pairs(n.p) do
+      out[k] = v
+    end
     disabled = disabled or out.enabled == false or (out.disabled and out.disabled ~= "")
     hidden = hidden or out.hidden
     if disabled then out.enabled = false end
@@ -324,8 +375,11 @@ function M.build(root, offset)
       out.c = c
     end
     if not hidden then
-      if not disabled then nodes[id] = n
-      elseif n.draw then nodes[id] = { draw = n.draw, disabled = true } end
+      if not disabled then
+        nodes[id] = n
+      elseif n.draw then
+        nodes[id] = { draw = n.draw, disabled = true }
+      end
     end
     return out
   end

@@ -9,7 +9,9 @@ local function Q(n, u, pct) return { n = math.type(n) == "integer" and n + 0.0 o
 local function dim(u)
   local v = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
   for _, t in ipairs(u or {}) do
-    for i = 1, 10 do v[i] = v[i] + t.d.dim[i] * t.p end
+    for i = 1, 10 do
+      v[i] = v[i] + t.d.dim[i] * t.p
+    end
   end
   return U.key(v)
 end
@@ -51,14 +53,21 @@ local function mismatch(verb, a, b)
   local an, ak = what(a)
   local bn, bk = what(b)
   local join = verb == "convert" and " to " or " and "
-  error({ dim = true, title = "Can't " .. verb .. " " .. an .. join .. bn,
-          subtitle = ak == bk and "These units don't match" or (ak .. " and " .. bk:lower() .. " are different quantities") }, 0)
+  error({
+    dim = true,
+    title = "Can't " .. verb .. " " .. an .. join .. bn,
+    subtitle = ak == bk and "These units don't match" or (ak .. " and " .. bk:lower() .. " are different quantities"),
+  }, 0)
 end
 
 local function reciprocal(a, b)
   local x, y = {}, {}
-  for n in a:gmatch("-?%d+") do x[#x + 1] = tonumber(n) end
-  for n in b:gmatch("-?%d+") do y[#y + 1] = tonumber(n) end
+  for n in a:gmatch("-?%d+") do
+    x[#x + 1] = tonumber(n)
+  end
+  for n in b:gmatch("-?%d+") do
+    y[#y + 1] = tonumber(n)
+  end
   for i = 1, 10 do
     if x[i] + y[i] ~= 0 then return false end
   end
@@ -102,11 +111,16 @@ M.interval = interval
 
 local function merge(a, b, s)
   local out, k = {}, 1
-  for i, t in ipairs(a or {}) do out[i] = { d = t.d, p = t.p } end
+  for i, t in ipairs(a or {}) do
+    out[i] = { d = t.d, p = t.p }
+  end
   for _, t in ipairs(b or {}) do
     local p, hit = t.p * s, nil
     for _, o in ipairs(out) do
-      if o.d == t.d then hit = o break end
+      if o.d == t.d then
+        hit = o
+        break
+      end
     end
     if not hit then
       for _, o in ipairs(out) do
@@ -116,7 +130,11 @@ local function merge(a, b, s)
         end
       end
     end
-    if hit then hit.p = hit.p + p else out[#out + 1] = { d = t.d, p = p } end
+    if hit then
+      hit.p = hit.p + p
+    else
+      out[#out + 1] = { d = t.d, p = p }
+    end
   end
   local u = {}
   for _, o in ipairs(out) do
@@ -130,7 +148,9 @@ local function tidy(q)
   local kind = U.kind(dim(q.u))
   if not kind then return q end
   local derived = kind.simplify
-  for _, t in ipairs(q.u) do derived = derived or t.d.compound end
+  for _, t in ipairs(q.u) do
+    derived = derived or t.d.compound
+  end
   if not derived or not factor(q.u) then return q end
   local v = si(q)
   local d = U.best(kind, v, q.u[1].d.us)
@@ -168,7 +188,10 @@ end
 
 local function plain(q, name)
   if q.u then
-    error({ dim = true, title = (name or "This") .. " needs a plain number", subtitle = "Remove the units and try again" }, 0)
+    error(
+      { dim = true, title = (name or "This") .. " needs a plain number", subtitle = "Remove the units and try again" },
+      0
+    )
   end
   return q.n
 end
@@ -186,7 +209,10 @@ local function pow(a, b)
   for i, t in ipairs(a.u) do
     local p = t.p * e
     if p ~= math.floor(p) then
-      error({ dim = true, title = "Can't raise " .. U.name(a.u) .. " to " .. e, subtitle = "Use whole powers of units" }, 0)
+      error(
+        { dim = true, title = "Can't raise " .. U.name(a.u) .. " to " .. e, subtitle = "Use whole powers of units" },
+        0
+      )
     end
     local ip = math.tointeger(p)
     if not ip then error({ dim = true, title = "Can't raise " .. U.name(a.u) .. " to " .. e }, 0) end
@@ -207,12 +233,16 @@ local function fact(q)
   local n = int(q, "Factorial")
   if n < 0 or n > 170 then error({ dim = true, title = "Factorial needs a whole number from 0 to 170" }, 0) end
   local r = 1.0
-  for i = 2, n do r = r * i end
+  for i = 2, n do
+    r = r * i
+  end
   return Q(r)
 end
 
 local function gcd(a, b)
-  while b ~= 0 do a, b = b, a % b end
+  while b ~= 0 do
+    a, b = b, a % b
+  end
   return math.abs(a)
 end
 
@@ -222,7 +252,9 @@ local function angle(q, name)
   error({ dim = true, title = name .. " needs an angle or a number", subtitle = "Try sin(30°) or sin(pi/6)" }, 0)
 end
 
-local function num(f, name) return function(a) return Q(f(plain(a, name))) end end
+local function num(f, name)
+  return function(a) return Q(f(plain(a, name))) end
+end
 local function trig(f, name)
   return function(a)
     local x = angle(a, name)
@@ -230,15 +262,25 @@ local function trig(f, name)
     return Q(math.abs(r) < 1e-15 and math.abs(x) > 1e-9 and 0 or r)
   end
 end
-local function keep(f) return function(a) return Q(f(a.n), a.u, a.pct) end end
+local function keep(f)
+  return function(a) return Q(f(a.n), a.u, a.pct) end
+end
 local function many(f)
   return function(...)
     local args, ns = { ... }, {}
-    for i, q in ipairs(args) do ns[i] = i == 1 and q.n or (q.u or args[1].u) and to(q, args[1].u, "compare") or q.n end
+    for i, q in ipairs(args) do
+      ns[i] = i == 1 and q.n or (q.u or args[1].u) and to(q, args[1].u, "compare") or q.n
+    end
     return Q(f(ns), args[1].u, args[1].pct)
   end
 end
-local function sum(ns) local s = 0 for _, n in ipairs(ns) do s = s + n end return s end
+local function sum(ns)
+  local s = 0
+  for _, n in ipairs(ns) do
+    s = s + n
+  end
+  return s
+end
 local function hyp(x) return math.sqrt(x * x + 1) end
 local function sorted(ns)
   local t = table.move(ns, 1, #ns, 1, {})
@@ -253,14 +295,18 @@ local function mode(ns)
   local count, best, n = {}, nil, 0
   for _, x in ipairs(sorted(ns)) do
     count[x] = (count[x] or 0) + 1
-    if count[x] > n then best, n = x, count[x] end
+    if count[x] > n then
+      best, n = x, count[x]
+    end
   end
   return best
 end
 local function stdev(sample)
   return function(ns)
     local m, s = sum(ns) / #ns, 0
-    for _, x in ipairs(ns) do s = s + (x - m) ^ 2 end
+    for _, x in ipairs(ns) do
+      s = s + (x - m) ^ 2
+    end
     return math.sqrt(s / (#ns - (sample and 1 or 0)))
   end
 end
@@ -277,9 +323,12 @@ local function perm(a, b, choose)
 end
 
 local FUNCS <const> = {
-  sqrt = function(a) return root(a, 2) end, cbrt = function(a) return root(a, 3) end,
+  sqrt = function(a) return root(a, 2) end,
+  cbrt = function(a) return root(a, 3) end,
   root = function(a, b) return root(a, plain(b, "root")) end,
-  abs = keep(math.abs), floor = keep(math.floor), ceil = keep(math.ceil),
+  abs = keep(math.abs),
+  floor = keep(math.floor),
+  ceil = keep(math.ceil),
   trunc = keep(function(x) return x < 0 and math.ceil(x) or math.floor(x) end),
   round = function(a, b)
     local m = 10 ^ (b and plain(b, "round") or 0)
@@ -287,27 +336,43 @@ local FUNCS <const> = {
     return Q((x < 0 and -math.floor(-x + 0.5) or math.floor(x + 0.5)) / m, a.u, a.pct)
   end,
   sign = num(function(x) return x > 0 and 1 or x < 0 and -1 or 0 end),
-  ln = num(math.log, "ln"), exp = num(math.exp, "exp"),
+  ln = num(math.log, "ln"),
+  exp = num(math.exp, "exp"),
   log = function(a, b)
     if b then return Q(math.log(plain(a, "log")) / math.log(plain(b, "log"))) end
     return Q(math.log(plain(a, "log"), 10))
   end,
-  log2 = num(function(x) return math.log(x, 2) end, "log2"), log10 = num(function(x) return math.log(x, 10) end, "log10"),
-  sin = trig(math.sin, "sin"), cos = trig(math.cos, "cos"), tan = trig(math.tan, "tan"),
-  sec = trig(function(x) return 1 / math.cos(x) end, "sec"), csc = trig(function(x) return 1 / math.sin(x) end, "csc"),
+  log2 = num(function(x) return math.log(x, 2) end, "log2"),
+  log10 = num(function(x) return math.log(x, 10) end, "log10"),
+  sin = trig(math.sin, "sin"),
+  cos = trig(math.cos, "cos"),
+  tan = trig(math.tan, "tan"),
+  sec = trig(function(x) return 1 / math.cos(x) end, "sec"),
+  csc = trig(function(x) return 1 / math.sin(x) end, "csc"),
   cot = trig(function(x) return 1 / math.tan(x) end, "cot"),
-  asin = num(math.asin, "asin"), acos = num(math.acos, "acos"),
+  asin = num(math.asin, "asin"),
+  acos = num(math.acos, "acos"),
   atan = function(a, b) return Q(b and math.atan(plain(a, "atan"), plain(b, "atan")) or math.atan(plain(a, "atan"))) end,
   sinh = num(function(x) return (math.exp(x) - math.exp(-x)) / 2 end, "sinh"),
   cosh = num(function(x) return (math.exp(x) + math.exp(-x)) / 2 end, "cosh"),
-  tanh = num(function(x) local a, b = math.exp(x), math.exp(-x) return (a - b) / (a + b) end, "tanh"),
+  tanh = num(function(x)
+    local a, b = math.exp(x), math.exp(-x)
+    return (a - b) / (a + b)
+  end, "tanh"),
   asinh = num(function(x) return math.log(x + hyp(x)) end, "asinh"),
   acosh = num(function(x) return math.log(x + math.sqrt(x * x - 1)) end, "acosh"),
   atanh = num(function(x) return 0.5 * math.log((1 + x) / (1 - x)) end, "atanh"),
   min = many(function(ns) return math.min(table.unpack(ns)) end),
   max = many(function(ns) return math.max(table.unpack(ns)) end),
-  sum = many(sum), avg = many(function(ns) return sum(ns) / #ns end),
-  hypot = many(function(ns) local s = 0 for _, n in ipairs(ns) do s = s + n * n end return math.sqrt(s) end),
+  sum = many(sum),
+  avg = many(function(ns) return sum(ns) / #ns end),
+  hypot = many(function(ns)
+    local s = 0
+    for _, n in ipairs(ns) do
+      s = s + n * n
+    end
+    return math.sqrt(s)
+  end),
   gcd = function(a, b) return Q(gcd(int(a, "gcd"), int(b, "gcd"))) end,
   lcm = function(a, b)
     local x, y = int(a, "lcm"), int(b, "lcm")
@@ -316,15 +381,21 @@ local FUNCS <const> = {
   fact = fact,
   ncr = function(a, b) return perm(a, b, true) end,
   npr = function(a, b) return perm(a, b, false) end,
-  median = many(median), mode = many(mode), stdev = many(stdev(true)), stdevp = many(stdev(false)),
+  median = many(median),
+  mode = many(mode),
+  stdev = many(stdev(true)),
+  stdevp = many(stdev(false)),
   range = many(function(ns) return math.max(table.unpack(ns)) - math.min(table.unpack(ns)) end),
   count = function(...) return Q(select("#", ...)) end,
   product = function(a, ...)
-    for _, b in ipairs({ ... }) do a = mul(a, b, 1) end
+    for _, b in ipairs({ ... }) do
+      a = mul(a, b, 1)
+    end
     return a
   end,
   clamp = function(a, lo, hi)
-    local l, h = a.u and to(lo, a.u, "compare") or plain(lo, "clamp"), a.u and to(hi, a.u, "compare") or plain(hi, "clamp")
+    local l, h =
+      a.u and to(lo, a.u, "compare") or plain(lo, "clamp"), a.u and to(hi, a.u, "compare") or plain(hi, "clamp")
     return Q(math.min(math.max(a.n, l), h), a.u, a.pct)
   end,
   random = function(a, b)
@@ -341,18 +412,48 @@ local FUNCS <const> = {
 }
 FUNCS.var = function(...) return pow(FUNCS.stdev(...), Q(2)) end
 FUNCS.varp = function(...) return pow(FUNCS.stdevp(...), Q(2)) end
-FUNCS.factorial, FUNCS.arcsin, FUNCS.arccos, FUNCS.arctan, FUNCS.atan2 = fact, FUNCS.asin, FUNCS.acos, FUNCS.atan,
-  FUNCS.atan
+FUNCS.factorial, FUNCS.arcsin, FUNCS.arccos, FUNCS.arctan, FUNCS.atan2 =
+  fact, FUNCS.asin, FUNCS.acos, FUNCS.atan, FUNCS.atan
 FUNCS.mean, FUNCS.average, FUNCS.choose, FUNCS.lg = FUNCS.avg, FUNCS.avg, FUNCS.ncr, FUNCS.log10
 FUNCS.perm, FUNCS.comb, FUNCS.rand = FUNCS.npr, FUNCS.ncr, FUNCS.random
-M.PAREN = { median = true, mode = true, stdev = true, stdevp = true, var = true, varp = true, range = true, count = true,
-            product = true, clamp = true, random = true, rand = true, randint = true, npr = true, ncr = true, perm = true,
-            comb = true }
+M.PAREN = {
+  median = true,
+  mode = true,
+  stdev = true,
+  stdevp = true,
+  var = true,
+  varp = true,
+  range = true,
+  count = true,
+  product = true,
+  clamp = true,
+  random = true,
+  rand = true,
+  randint = true,
+  npr = true,
+  ncr = true,
+  perm = true,
+  comb = true,
+}
 
 local ARITY <const> = {
-  root = 2, gcd = 2, lcm = 2, npr = 2, ncr = 2, comb = 2, perm = 2, choose = 2, atan2 = 2, clamp = 3,
-  log = { 1, 2 }, round = { 1, 2 }, atan = { 1, 2 }, arctan = { 1, 2 }, randint = { 1, 2 },
-  random = { 0, 2 }, rand = { 0, 2 },
+  root = 2,
+  gcd = 2,
+  lcm = 2,
+  npr = 2,
+  ncr = 2,
+  comb = 2,
+  perm = 2,
+  choose = 2,
+  atan2 = 2,
+  clamp = 3,
+  log = { 1, 2 },
+  round = { 1, 2 },
+  atan = { 1, 2 },
+  arctan = { 1, 2 },
+  randint = { 1, 2 },
+  random = { 0, 2 },
+  rand = { 0, 2 },
 }
 for name in ("min max sum avg mean average hypot median mode stdevp varp range count product"):gmatch("%S+") do
   ARITY[name] = { 1 }
@@ -362,7 +463,11 @@ ARITY.stdev, ARITY.var = { 2 }, { 2 }
 function M.check(name, n)
   local a = ARITY[name] or 1
   local lo, hi
-  if type(a) == "number" then lo, hi = a, a else lo, hi = a[1], a[2] end
+  if type(a) == "number" then
+    lo, hi = a, a
+  else
+    lo, hi = a[1], a[2]
+  end
   if n >= lo and (not hi or n <= hi) then return end
   local need = not hi and "at least " .. lo or lo == hi and lo or lo .. "–" .. hi
   error({ dim = true, title = name .. " needs " .. need .. (hi == 1 and " value" or " values") }, 0)

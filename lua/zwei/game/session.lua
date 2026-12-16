@@ -19,8 +19,18 @@ end
 function M.pause(G, v)
   if G.resume and zwei.opt.games.resume and not v.result and v.history and #v.history > 0 then
     paused[G] = paused[G] or {}
-    paused[G][v.two] = { s = v.s, history = v.history, log = v.log, cursor = v.cursor, first = v.first,
-                         two = v.two, human = v.human, flip = v.flip, alternate = v.alternate, last = v.last }
+    paused[G][v.two] = {
+      s = v.s,
+      history = v.history,
+      log = v.log,
+      cursor = v.cursor,
+      first = v.first,
+      two = v.two,
+      human = v.human,
+      flip = v.flip,
+      alternate = v.alternate,
+      last = v.last,
+    }
   end
 end
 

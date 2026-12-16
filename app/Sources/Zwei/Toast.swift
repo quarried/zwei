@@ -7,8 +7,9 @@ enum Toast {
 
     static func show(_ text: String, icon: String = "", kind: String = "", secs: Double = 0) {
         let t = Theme.current
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        NSAccessibility.post(
+            element: NSApp as Any, notification: .announcementRequested,
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
         if Launcher.shared.showsFooter {
             hideWork?.cancel()
             if let panel, panel.isVisible {
@@ -28,7 +29,11 @@ enum Toast {
         stack.orientation = .horizontal
         stack.spacing = UI.Space.s + 2
         stack.edgeInsets = NSEdgeInsets(top: 0, left: (h * 0.4).rounded(), bottom: 0, right: (h * 0.45).rounded())
-        let symbol = icon.isEmpty ? (kind == "error" ? "symbol:exclamationmark.circle.fill" : kind == "warn" ? "symbol:exclamationmark.triangle.fill" : "symbol:checkmark.circle.fill") : icon
+        let symbol =
+            icon.isEmpty
+            ? (kind == "error"
+                ? "symbol:exclamationmark.circle.fill"
+                : kind == "warn" ? "symbol:exclamationmark.triangle.fill" : "symbol:checkmark.circle.fill") : icon
         if let img = Icons.image(symbol, size: (t.toastSize * 1.43).rounded()) {
             let v = NSImageView(image: img)
             v.contentTintColor = kind == "error" || kind == "warn" ? t.color(kind) : t.dim
@@ -43,7 +48,10 @@ enum Toast {
         stack.addArrangedSubview(label)
         guard let area = (Theme.mouseScreen ?? NSScreen.main)?.visibleFrame else { return }
         let w = ceil(min(560, max(1, area.width - UI.Space.xl * 2), stack.fittingSize.width + 4))
-        let y = t.toastPosition == "top" ? area.maxY - area.height * 0.12 - h : t.toastPosition == "center" ? area.midY - h / 2 : area.minY + area.height * 0.12
+        let y =
+            t.toastPosition == "top"
+            ? area.maxY - area.height * 0.12 - h
+            : t.toastPosition == "center" ? area.midY - h / 2 : area.minY + area.height * 0.12
         p.setFrame(NSRect(x: area.midX - w / 2, y: y, width: w, height: h).integral, display: false)
         p.show(stack)
         seq += 1
@@ -82,9 +90,15 @@ enum LargeType {
         repeat {
             let para = NSMutableParagraphStyle()
             para.alignment = .center
-            attr = NSAttributedString(string: text, attributes: [.font: NSFont(name: t.largeFont, size: size) ?? t.font(size, .medium), .paragraphStyle: para,
-                                                                 .foregroundColor: t.text])
-            bounds = attr.boundingRect(with: CGSize(width: maxW, height: maxH + size * 4), options: [.usesLineFragmentOrigin, .usesFontLeading])
+            attr = NSAttributedString(
+                string: text,
+                attributes: [
+                    .font: NSFont(name: t.largeFont, size: size) ?? t.font(size, .medium), .paragraphStyle: para,
+                    .foregroundColor: t.text,
+                ])
+            bounds = attr.boundingRect(
+                with: CGSize(width: maxW, height: maxH + size * 4),
+                options: [.usesLineFragmentOrigin, .usesFontLeading])
             size -= 8
         } while size > 24 && bounds.height > maxH
         let overflow = bounds.height >= maxH
@@ -140,7 +154,10 @@ enum LargeType {
         }
         monitor.map(NSEvent.removeMonitor)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { e in
-            if overflow, e.window === p, e.type == .leftMouseDown || [116, 121, 125, 126, 115, 119].contains(e.keyCode) { return e }
+            if overflow, e.window === p, e.type == .leftMouseDown || [116, 121, 125, 126, 115, 119].contains(e.keyCode)
+            {
+                return e
+            }
             if e.type == .keyDown && Keys.chord(e) == "cmd+c", !Host.setClip(["text": text]) {
                 Toast.show("Could not copy the text", kind: "error")
             }

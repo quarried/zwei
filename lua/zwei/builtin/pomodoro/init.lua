@@ -12,9 +12,15 @@ local MAX_LENGTH <const> = 1e9
 
 local function opt() return zwei.opt.pomodoro end
 
-local S = { phase = PHASES[saved.phase] and saved.phase or "work", round = tonumber(saved.round) or 0,
-            day = saved.day, done = tonumber(saved.done) or 0, over = saved.over == true,
-            seconds = tonumber(saved.seconds) or 0, goal = saved.goal }
+local S = {
+  phase = PHASES[saved.phase] and saved.phase or "work",
+  round = tonumber(saved.round) or 0,
+  day = saved.day,
+  done = tonumber(saved.done) or 0,
+  over = saved.over == true,
+  seconds = tonumber(saved.seconds) or 0,
+  goal = saved.goal,
+}
 
 local function today() return time.stamp(nil, "date") end
 local function valid_length(secs) return type(secs) == "number" and secs >= 1 and secs <= MAX_LENGTH end
@@ -26,9 +32,7 @@ local function active() return S.cd ~= nil end
 local function running() return S.cd ~= nil and S.cd:running() end
 local function paused() return S.cd ~= nil and not S.cd:running() end
 
-local function remaining()
-  return S.cd and math.ceil(S.cd:left()) or length(S.phase)
-end
+local function remaining() return S.cd and math.ceil(S.cd:left()) or length(S.phase) end
 
 local function frac()
   if not active() then return 0 end
@@ -51,8 +55,12 @@ local function title()
   local o = opt().menu
   local l = remaining()
   return zwei.str.fmt(o.format, {
-    time = fmt(l, o.seconds), min = math.max(0, math.ceil(l / 60)), phase = PHASES[S.phase],
-    round = round(), rounds = opt().cadence, goal = S.goal or "",
+    time = fmt(l, o.seconds),
+    min = math.max(0, math.ceil(l / 60)),
+    phase = PHASES[S.phase],
+    round = round(),
+    rounds = opt().cadence,
+    goal = S.goal or "",
   })
 end
 
@@ -74,11 +82,19 @@ end
 local function render()
   zwei.refresh("pomodoro")
   panel_clock()
-  for panel in pairs(panels) do panel:redraw() end
+  for panel in pairs(panels) do
+    panel:redraw()
+  end
 end
 
 local function make(secs, held)
-  return time.countdown { secs = secs, paused = held, keep = true, persist = "pomodoro", on_done = function() M.finish() end }
+  return time.countdown {
+    secs = secs,
+    paused = held,
+    keep = true,
+    persist = "pomodoro",
+    on_done = function() M.finish() end,
+  }
 end
 
 local function awake(on)
@@ -92,9 +108,7 @@ local function awake(on)
   end
 end
 
-local function reconcile()
-  awake(S.live and S.phase == "work" and S.cd:left() > 0 and opt().with.caffeine)
-end
+local function reconcile() awake(S.live and S.phase == "work" and S.cd:left() > 0 and opt().with.caffeine) end
 
 local function stop()
   if not S.live then return end
@@ -130,7 +144,11 @@ function M.start(phase, secs, goal)
   end
   if S.live then return end
   if goal then S.goal = zwei.str.oneline(goal, 80) end
-  if S.cd then S.cd:resume() else S.cd = make(secs or length(S.phase)) end
+  if S.cd then
+    S.cd:resume()
+  else
+    S.cd = make(secs or length(S.phase))
+  end
   S.live = true
   reconcile()
   persist()
@@ -148,7 +166,11 @@ function M.pause(sleep)
 end
 
 function M.toggle()
-  if S.live then M.pause() else M.start() end
+  if S.live then
+    M.pause()
+  else
+    M.start()
+  end
 end
 
 local function select_phase(phase)
@@ -189,7 +211,11 @@ function M.extend(secs)
   else
     local cur = S.cd and S.cd:left() or length(S.phase)
     local rest = math.max(60, cur + secs)
-    if S.cd then S.cd:extend(rest - cur) else S.cd = make(rest, true) end
+    if S.cd then
+      S.cd:extend(rest - cur)
+    else
+      S.cd = make(rest, true)
+    end
   end
   persist()
   render()
@@ -203,7 +229,9 @@ function M.finish()
   stop()
   if was == "work" then
     S.round = S.round + 1
-    if S.day ~= today() then S.day, S.done, S.seconds = today(), 0, 0 end
+    if S.day ~= today() then
+      S.day, S.done, S.seconds = today(), 0, 0
+    end
     S.done = S.done + 1
     S.seconds = S.seconds + S.cd.total
     if o.log then
@@ -216,22 +244,29 @@ function M.finish()
   if b then b:animate(2.4) end
   zwei.emit("pomodoro.done", was)
   if o.notify then
-    zwei.notify { title = was == "work" and "Focus complete" or "Break over", sound = "",
-                  body = "Next: " .. PHASES[nxt] .. " · " .. time.fmt(length(nxt), "long") }
+    zwei.notify {
+      title = was == "work" and "Focus complete" or "Break over",
+      sound = "",
+      body = "Next: " .. PHASES[nxt] .. " · " .. time.fmt(length(nxt), "long"),
+    }
   end
   local snd = was == "work" and o.sound.focus_end or o.sound.break_end
   if snd ~= "" then zwei.audio.play(snd, { volume = o.sound.volume }) end
   local auto = (nxt == "work" and o.auto.focus) or (nxt ~= "work" and o.auto.breaks)
-  if o.overtime == "count" and not auto then
-    return render()
-  end
+  if o.overtime == "count" and not auto then return render() end
   drop()
   S.phase, S.over = nxt, false
-  if auto then M.start() else persist() render() end
+  if auto then
+    M.start()
+  else
+    persist()
+    render()
+  end
 end
 
 local function set_goal()
-  local goal = zwei.ask("Focus goal", { default = S.goal, placeholder = "What do you want to finish?", ok = "Set Goal" })
+  local goal =
+    zwei.ask("Focus goal", { default = S.goal, placeholder = "What do you want to finish?", ok = "Set Goal" })
   if goal == nil then return end
   goal = zwei.str.oneline(goal, 80)
   S.goal = goal ~= "" and goal or nil
@@ -275,7 +310,13 @@ local function draw(w, h, it)
     end
     if not s.running then glyph(s, cx, cy) end
   else
-    gfx.ring(cx, cy, r, s.frac, { width = s.active and 2.2 or 1.5, color = col, track = { "text", s.active and 0.28 or 1 } })
+    gfx.ring(
+      cx,
+      cy,
+      r,
+      s.frac,
+      { width = s.active and 2.2 or 1.5, color = col, track = { "text", s.active and 0.28 or 1 } }
+    )
     gfx.color(col)
     glyph(s, cx, cy)
   end
@@ -284,7 +325,8 @@ end
 local function phase_items()
   local out = {}
   for _, p in ipairs(ORDER) do
-    out[#out + 1] = { PHASES[p], checked = S.phase == p, detail = time.fmt(length(p), "long"), run = function() M.start(p) end }
+    out[#out + 1] =
+      { PHASES[p], checked = S.phase == p, detail = time.fmt(length(p), "long"), run = function() M.start(p) end }
   end
   return out
 end
@@ -295,11 +337,23 @@ local function menu()
     { header = summary() },
     { toggle_title(), icon = S.live and "symbol:pause.fill" or "symbol:play.fill", run = M.toggle },
     { "Skip to " .. PHASES[next_phase()], icon = "symbol:forward.end.fill", run = M.skip },
-    { "Add " .. time.fmt(opt().extend, "long"), icon = "symbol:plus", disabled = S.over, run = function() M.extend() end },
+    {
+      "Add " .. time.fmt(opt().extend, "long"),
+      icon = "symbol:plus",
+      disabled = S.over,
+      run = function() M.extend() end,
+    },
     { "Reset", icon = "symbol:arrow.counterclockwise", run = M.reset, disabled = not active() and S.round == 0 },
     "-",
-    { "Focus Length", slider = function() return length("work") / 60 end, min = 5, max = 90, step = 5,
-      icon = "symbol:timer", on = function(v) zwei.option.set("pomodoro.work", math.floor(v) .. "m") end },
+    {
+      "Focus Length",
+      slider = function() return length("work") / 60 end,
+      min = 5,
+      max = 90,
+      step = 5,
+      icon = "symbol:timer",
+      on = function(v) zwei.option.set("pomodoro.work", math.floor(v) .. "m") end,
+    },
     "-",
     { "Phase", icon = "symbol:circle.dashed", items = phase_items },
     { "Set Focus Goal…", icon = "symbol:target", detail = S.goal, run = set_goal },
@@ -313,8 +367,14 @@ end
 
 local Panel = { title = "Pomodoro", icon = "symbol:timer", size = { 340, nil } }
 
-function Panel:load() panels[self] = true panel_clock() end
-function Panel:close() panels[self] = nil panel_clock() end
+function Panel:load()
+  panels[self] = true
+  panel_clock()
+end
+function Panel:close()
+  panels[self] = nil
+  panel_clock()
+end
 function Panel:keypressed(key, event)
   if key ~= "enter" then return false end
   if not event["repeat"] then M.toggle() end
@@ -323,14 +383,18 @@ end
 
 local function minutes(phase)
   local key = "pomodoro." .. phase
-  return ui.option(key, { bind = false, value = length(phase), on = function(secs)
-    if not valid_length(secs) then
-      local err = type(secs) == "number" and secs > MAX_LENGTH and "Duration is too long"
-        or "Enter a duration of at least 1 second"
-      return zwei.toast(err, { kind = "warn" })
-    end
-    zwei.option.set(key, math.floor(secs + 0.5))
-  end })
+  return ui.option(key, {
+    bind = false,
+    value = length(phase),
+    on = function(secs)
+      if not valid_length(secs) then
+        local err = type(secs) == "number" and secs > MAX_LENGTH and "Duration is too long"
+          or "Enter a duration of at least 1 second"
+        return zwei.toast(err, { kind = "warn" })
+      end
+      zwei.option.set(key, math.floor(secs + 0.5))
+    end,
+  })
 end
 
 local function dial(w, h)
@@ -343,8 +407,12 @@ local function dial(w, h)
   gfx.text(fmt(l), 0, cy - 2, { w = w, align = "center", valign = "middle" })
   gfx.color("dim")
   gfx.font(11, "medium")
-  gfx.text(running() and PHASES[S.phase]:upper() or (active() and "PAUSED" or "READY"), 0, cy + 19,
-           { w = w, align = "center", valign = "middle" })
+  gfx.text(
+    running() and PHASES[S.phase]:upper() or (active() and "PAUSED" or "READY"),
+    0,
+    cy + 19,
+    { w = w, align = "center", valign = "middle" }
+  )
 end
 
 local function dots(w, h)
@@ -366,28 +434,66 @@ function Panel:ui()
   local done = S.day == today() and S.done or 0
   local ends = S.live and time.stamp(S.cd.ends, "time")
   local names = {}
-  for i, p in ipairs(ORDER) do names[i] = PHASES[p] end
-  return ui.col { pad = 18, gap = 14, align = "fill",
-    ui.row { align = "center", gap = 18,
+  for i, p in ipairs(ORDER) do
+    names[i] = PHASES[p]
+  end
+  return ui.col {
+    pad = 18,
+    gap = 14,
+    align = "fill",
+    ui.row {
+      align = "center",
+      gap = 18,
       ui.canvas { w = 116, h = 116, draw = dial },
-      ui.col { gap = 4,
+      ui.col {
+        gap = 4,
         ui.text { PHASES[S.phase], style = "title" },
         ui.text { "Round " .. round() .. " of " .. opt().cadence, color = "dim" },
-        ui.text { S.over and "Complete" or ends and ("Ends at " .. ends) or (active() and "Paused" or time.fmt(length(S.phase), "long")), color = "dim" } } },
+        ui.text {
+          S.over and "Complete"
+            or ends and ("Ends at " .. ends)
+            or (active() and "Paused" or time.fmt(length(S.phase), "long")),
+          color = "dim",
+        },
+      },
+    },
     ui.button { S.goal or "Set Focus Goal…", icon = "symbol:target", on = set_goal },
-    ui.row { gap = 6, wrap = true,
-      ui.button { toggle_title(), style = "primary",
-                  icon = S.live and "symbol:pause.fill" or "symbol:play.fill", on = M.toggle },
+    ui.row {
+      gap = 6,
+      wrap = true,
+      ui.button {
+        toggle_title(),
+        style = "primary",
+        icon = S.live and "symbol:pause.fill" or "symbol:play.fill",
+        on = M.toggle,
+      },
       ui.button { "", icon = "symbol:forward.end.fill", style = "glass", tip = "Skip", on = M.skip },
       ui.button { "", icon = "symbol:plus", style = "glass", tip = "Add time", on = function() M.extend() end },
-      ui.button { "", icon = "symbol:arrow.counterclockwise", style = "glass", tip = "Reset", on = M.reset } },
-    ui.segmented { choices = names, value = PHASES[S.phase], on = function(v)
-      for _, p in ipairs(ORDER) do if PHASES[p] == v then return select_phase(p) end end
-    end },
-    ui.glass { pad = 12, gap = 8, align = "fill",
-      ui.row { ui.text { "Today", style = "headline" }, ui.spacer { grow = true },
-               ui.text { done .. " of " .. opt().goal .. " · " .. time.fmt(done > 0 and S.seconds or 0, "long"), color = "dim" } },
-      ui.canvas { h = 14, draw = dots } },
+      ui.button { "", icon = "symbol:arrow.counterclockwise", style = "glass", tip = "Reset", on = M.reset },
+    },
+    ui.segmented {
+      choices = names,
+      value = PHASES[S.phase],
+      on = function(v)
+        for _, p in ipairs(ORDER) do
+          if PHASES[p] == v then return select_phase(p) end
+        end
+      end,
+    },
+    ui.glass {
+      pad = 12,
+      gap = 8,
+      align = "fill",
+      ui.row {
+        ui.text { "Today", style = "headline" },
+        ui.spacer { grow = true },
+        ui.text {
+          done .. " of " .. opt().goal .. " · " .. time.fmt(done > 0 and S.seconds or 0, "long"),
+          color = "dim",
+        },
+      },
+      ui.canvas { h = 14, draw = dots },
+    },
     minutes("work"),
     minutes(S.phase == "long" and "long" or "short"),
     ui.option("pomodoro.auto.breaks"),
@@ -395,7 +501,10 @@ function Panel:ui()
 end
 
 M.spec = {
-  name = "pomodoro", title = "Pomodoro", icon = "symbol:timer", order = 41,
+  name = "pomodoro",
+  title = "Pomodoro",
+  icon = "symbol:timer",
+  order = 41,
   needs = { "host" },
   options = {
     { "work", LENGTHS.work, type = "duration", title = "Focus", group = "Durations" },
@@ -416,29 +525,58 @@ M.spec = {
     { "with.caffeine", false, title = "Keep Mac Awake During Focus", group = "Integrations" },
     { "with.media", "none", choices = { "none", "pause_breaks" }, title = "Music", group = "Integrations" },
     { "log", true, title = "Keep History", group = "Integrations" },
-    { "menu.show", "always", choices = { "always", "active", "never" }, title = "Show in Menu Bar", group = "Menu Bar" },
-    { "menu.style", "ring+time", choices = { "ring", "pie", "time", "ring+time", "pie+time" }, title = "Style", group = "Menu Bar" },
+    {
+      "menu.show",
+      "always",
+      choices = { "always", "active", "never" },
+      title = "Show in Menu Bar",
+      group = "Menu Bar",
+    },
+    {
+      "menu.style",
+      "ring+time",
+      choices = { "ring", "pie", "time", "ring+time", "pie+time" },
+      title = "Style",
+      group = "Menu Bar",
+    },
     { "menu.format", "{time}", title = "Title Format", group = "Menu Bar" },
     { "menu.seconds", true, title = "Show Seconds", group = "Menu Bar" },
     { "menu.tint", true, title = "Tint by Phase", group = "Menu Bar" },
     { "menu.click", "panel", choices = { "panel", "menu", "toggle" }, title = "Click", group = "Menu Bar" },
   },
   bar = {
-    id = "pomodoro", order = 90, show = "pomodoro.menu.show", draw = draw, menu = menu, panel = Panel, fps = 30,
+    id = "pomodoro",
+    order = 90,
+    show = "pomodoro.menu.show",
+    draw = draw,
+    menu = menu,
+    panel = Panel,
+    fps = 30,
     state = function()
       local o = opt().menu
       local style = o.style
       local shape = style:match("^(%a+)")
       return {
-        active = active(), running = running(), phase = S.phase, over = remaining() < 0, color = o.tint,
-        style = shape, w = shape ~= "time" and 20 or 0, frac = math.floor(frac() * 240 + 0.5) / 240,
+        active = active(),
+        running = running(),
+        phase = S.phase,
+        over = remaining() < 0,
+        color = o.tint,
+        style = shape,
+        w = shape ~= "time" and 20 or 0,
+        frac = math.floor(frac() * 240 + 0.5) / 240,
         title = (style:find("time") and (active() or shape == "time")) and title() or nil,
-        tooltip = summary(), every = running() and 1 or nil,
+        tooltip = summary(),
+        every = running() and 1 or nil,
       }
     end,
     click = function()
       local c = opt().menu.click
-      if c == "toggle" then M.toggle() else return c end
+      if c == "toggle" then
+        M.toggle()
+      else
+        return c
+      end
     end,
     scroll = function(dy) M.extend(dy > 0 and 60 or -60) end,
   },
@@ -447,29 +585,61 @@ M.spec = {
     { "skip", "", title = "Skip Phase", run = function() M.skip() end },
   },
   commands = {
-    { "Pomodoro", icon = "symbol:timer", keywords = { "pomo", "focus", "timer" }, state = summary,
-      view = function() return Panel end },
-    { "Start Focus", icon = "symbol:play.fill", keywords = { "pomo", "focus" },
-      when = function() return not S.live end, run = function(_, args)
+    {
+      "Pomodoro",
+      icon = "symbol:timer",
+      keywords = { "pomo", "focus", "timer" },
+      state = summary,
+      view = function() return Panel end,
+    },
+    {
+      "Start Focus",
+      icon = "symbol:play.fill",
+      keywords = { "pomo", "focus" },
+      when = function() return not S.live end,
+      run = function(_, args)
         local secs = args and args.secs
         if secs and not valid_length(secs) then zwei.fail("Choose a focus time of at least one second") end
-        if S.phase == "work" and paused() and not secs then M.start() else M.start("work", secs, args and args.goal) end
-      end },
+        if S.phase == "work" and paused() and not secs then
+          M.start()
+        else
+          M.start("work", secs, args and args.goal)
+        end
+      end,
+    },
     { "Set Focus Goal…", icon = "symbol:target", keywords = { "pomo", "pomodoro" }, run = set_goal },
-    { "Pause Pomodoro", icon = "symbol:pause.fill", keywords = { "pomo" }, when = function() return S.live end,
-      run = M.pause },
-    { "Start Break", icon = "symbol:cup.and.saucer", keywords = { "pomo", "break" }, run = function() M.start("short") end },
+    {
+      "Pause Pomodoro",
+      icon = "symbol:pause.fill",
+      keywords = { "pomo" },
+      when = function() return S.live end,
+      run = M.pause,
+    },
+    {
+      "Start Break",
+      icon = "symbol:cup.and.saucer",
+      keywords = { "pomo", "break" },
+      run = function() M.start("short") end,
+    },
     { "Skip Pomodoro Phase", icon = "symbol:forward.end.fill", keywords = { "pomo" }, run = M.skip },
   },
   setup = function()
-    zwei.option.watch("pomodoro", function() reconcile() render() end)
-    if S.day ~= today() then S.day, S.done, S.seconds = today(), 0, 0
-    elseif not saved.seconds then S.seconds = S.done * length("work") end
+    zwei.option.watch("pomodoro", function()
+      reconcile()
+      render()
+    end)
+    if S.day ~= today() then
+      S.day, S.done, S.seconds = today(), 0, 0
+    elseif not saved.seconds then
+      S.seconds = S.done * length("work")
+    end
     S.cd = make()
     S.over = S.cd and (S.over or S.cd.done == true) or false
     S.live = running() and not S.over
     reconcile()
-    zwei.on("sys.sleep", function() if S.phase == "work" and opt().pause_on_sleep then M.pause(true) end end)
+    zwei.on("sys.sleep", function()
+      if S.phase == "work" and opt().pause_on_sleep then M.pause(true) end
+    end)
     zwei.on("sys.wake", render)
     zwei.on("sys.clock", render)
   end,

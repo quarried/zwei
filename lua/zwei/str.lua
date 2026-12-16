@@ -4,7 +4,11 @@ local M = {}
 
 function M.split(s, sep, plain)
   local out, pos = {}, 1
-  if sep == nil then sep, plain = "%s+", false elseif plain == nil then plain = true end
+  if sep == nil then
+    sep, plain = "%s+", false
+  elseif plain == nil then
+    plain = true
+  end
   while true do
     local a, b = s:find(sep, pos, plain)
     if not a or b < a then break end
@@ -25,18 +29,22 @@ end
 function M.starts(s, p) return s:sub(1, #p) == p end
 function M.ends(s, p) return p == "" or s:sub(-#p) == p end
 function M.slug(s) return (s:lower():gsub("[^%w]+", "-"):gsub("^-+", ""):gsub("-+$", "")) end
-function M.title(s) return (s:gsub("[_%-]+", " "):gsub("(%a)([%w']*)", function(a, b) return a:upper() .. b end)) end
+function M.title(s)
+  return (s:gsub("[_%-]+", " "):gsub("(%a)([%w']*)", function(a, b) return a:upper() .. b end))
+end
 
 function M.fmt(template, vars)
-  return (template:gsub("{([%w_.]+)}", function(k)
-    if k:sub(1, 1) == "." or k:sub(-1) == "." or k:find("..", 1, true) then return end
-    local v = vars
-    for part in k:gmatch("[^.]+") do
-      if type(v) ~= "table" then return nil end
-      v = v[part]
-    end
-    if type(v) == "string" or type(v) == "number" or type(v) == "boolean" then return tostring(v) end
-  end))
+  return (
+    template:gsub("{([%w_.]+)}", function(k)
+      if k:sub(1, 1) == "." or k:sub(-1) == "." or k:find("..", 1, true) then return end
+      local v = vars
+      for part in k:gmatch("[^.]+") do
+        if type(v) ~= "table" then return nil end
+        v = v[part]
+      end
+      if type(v) == "string" or type(v) == "number" or type(v) == "boolean" then return tostring(v) end
+    end)
+  )
 end
 
 function M.truncate(s, n)
@@ -54,26 +62,38 @@ M.rank = N.rank
 local function words(s)
   local out = {}
   s = s:gsub("(%l)(%u)", "%1 %2"):gsub("(%u)(%u%l)", "%1 %2")
-  for w in s:gmatch("[%w\128-\255]+") do out[#out + 1] = w:lower() end
+  for w in s:gmatch("[%w\128-\255]+") do
+    out[#out + 1] = w:lower()
+  end
   return out
 end
 
-local function native(op) return function(s) return (N.text_transform(op, s)) end end
+local function native(op)
+  return function(s) return (N.text_transform(op, s)) end
+end
 
 local CASES <const> = {
-  upper = native("upper"), lower = native("lower"), title = native("title"),
-  sentence = function(s) return (s:lower():gsub("^%s*%l", string.upper):gsub("([.!?]%s+)(%l)", function(a, b) return a .. b:upper() end)) end,
+  upper = native("upper"),
+  lower = native("lower"),
+  title = native("title"),
+  sentence = function(s)
+    return (s:lower():gsub("^%s*%l", string.upper):gsub("([.!?]%s+)(%l)", function(a, b) return a .. b:upper() end))
+  end,
   slug = native("slug"),
   snake = function(s) return table.concat(words(s), "_") end,
   kebab = function(s) return table.concat(words(s), "-") end,
   camel = function(s)
     local w = words(s)
-    for i = 2, #w do w[i] = w[i]:gsub("^%l", string.upper) end
+    for i = 2, #w do
+      w[i] = w[i]:gsub("^%l", string.upper)
+    end
     return table.concat(w)
   end,
   pascal = function(s)
     local w = words(s)
-    for i = 1, #w do w[i] = w[i]:gsub("^%l", string.upper) end
+    for i = 1, #w do
+      w[i] = w[i]:gsub("^%l", string.upper)
+    end
     return table.concat(w)
   end,
 }
@@ -88,7 +108,9 @@ M.reverse = native("reverse")
 function M.len(s) return tonumber((N.text_transform("chars", s))) end
 
 function M.plural(n, word, many)
-  return n .. " " .. (n == 1 and word or many or (word:find("[sxz]$") or word:find("[cs]h$")) and word .. "es" or word .. "s")
+  return n
+    .. " "
+    .. (n == 1 and word or many or (word:find("[sxz]$") or word:find("[cs]h$")) and word .. "es" or word .. "s")
 end
 
 function M.join(sep, ...)
@@ -134,9 +156,11 @@ function M.compact(n)
 end
 
 function M.mdlink(title, url)
-  return "[" .. tostring(title):gsub("[%[%]\\]", "\\%0") .. "](" .. tostring(url):gsub("[()%s]", function(c)
-    return string.format("%%%02X", c:byte())
-  end) .. ")"
+  return "["
+    .. tostring(title):gsub("[%[%]\\]", "\\%0")
+    .. "]("
+    .. tostring(url):gsub("[()%s]", function(c) return string.format("%%%02X", c:byte()) end)
+    .. ")"
 end
 
 function M.b64(s) return N.base64(s, false) end
@@ -152,11 +176,13 @@ local function char(n)
 end
 
 function M.unhtml(s)
-  return (s:gsub("&(#?x?)(%w+);", function(p, v)
-    if p == "#" then return char(tonumber(v, 10)) end
-    if p == "#x" then return char(tonumber(v, 16)) end
-    return UNENT[v]
-  end))
+  return (
+    s:gsub("&(#?x?)(%w+);", function(p, v)
+      if p == "#" then return char(tonumber(v, 10)) end
+      if p == "#x" then return char(tonumber(v, 16)) end
+      return UNENT[v]
+    end)
+  )
 end
 
 function M.shell(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
@@ -170,11 +196,19 @@ function M.uuid()
   return string.format("%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", table.unpack(r))
 end
 
-function M.hex(s) return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end)) end
-function M.unhex(s) return (s:gsub("%X", ""):gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end)) end
+function M.hex(s)
+  return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+function M.unhex(s)
+  return (s:gsub("%X", ""):gsub("%x%x", function(h) return string.char(tonumber(h, 16)) end))
+end
 
-local HASH <const> = { md5 = { "md5", "-q" }, sha1 = { "shasum", "-a", "1" }, sha256 = { "shasum", "-a", "256" },
-                       sha512 = { "shasum", "-a", "512" } }
+local HASH <const> = {
+  md5 = { "md5", "-q" },
+  sha1 = { "shasum", "-a", "1" },
+  sha256 = { "shasum", "-a", "256" },
+  sha512 = { "shasum", "-a", "512" },
+}
 
 function M.hash(s, algo)
   if (not algo or algo == "sha256") and N.sha256 then return M.hex(N.sha256(s)) end
@@ -212,7 +246,12 @@ function M.csv(s, o)
     local c = s:sub(i, i)
     if quoted then
       if c == '"' then
-        if s:sub(i + 1, i + 1) == '"' then field[#field + 1] = '"' i = i + 1 else quoted = false end
+        if s:sub(i + 1, i + 1) == '"' then
+          field[#field + 1] = '"'
+          i = i + 1
+        else
+          quoted = false
+        end
       else
         field[#field + 1] = c
       end
@@ -239,7 +278,9 @@ function M.csv(s, o)
   local keys, out = table.remove(rows, 1), {}
   for r, vals in ipairs(rows) do
     local t = {}
-    for k, key in ipairs(keys) do t[key] = vals[k] end
+    for k, key in ipairs(keys) do
+      t[key] = vals[k]
+    end
     out[r] = t
   end
   return out
@@ -258,7 +299,9 @@ function M.tocsv(rows, o)
     if type(r) ~= "table" then r = { r } end
     for k in pairs(r) do
       if type(k) ~= "number" then keyed = true end
-      if not seen[k] then seen[k], keys[#keys + 1] = true, k end
+      if not seen[k] then
+        seen[k], keys[#keys + 1] = true, k
+      end
     end
   end
   if keyed then
@@ -267,16 +310,22 @@ function M.tocsv(rows, o)
       return type(b) ~= "number" and tostring(a) < tostring(b)
     end)
     local head = {}
-    for i, k in ipairs(keys) do head[i] = cell(k) end
+    for i, k in ipairs(keys) do
+      head[i] = cell(k)
+    end
     out[1] = table.concat(head, sep)
   end
   for _, r in ipairs(rows) do
     local line = {}
     if type(r) ~= "table" then r = { r } end
     if keyed then
-      for i, k in ipairs(keys) do line[i] = cell(r[k]) end
+      for i, k in ipairs(keys) do
+        line[i] = cell(r[k])
+      end
     else
-      for i, v in ipairs(r) do line[i] = cell(v) end
+      for i, v in ipairs(r) do
+        line[i] = cell(v)
+      end
     end
     out[#out + 1] = #line == 1 and line[1] == "" and '""' or table.concat(line, sep)
   end

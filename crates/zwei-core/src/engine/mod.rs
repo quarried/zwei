@@ -1,12 +1,14 @@
 mod act;
+mod policy;
 mod query;
 pub mod rank;
+mod response;
 mod view;
 
 pub(crate) use act::ActionSnapshot;
 pub use act::{activate, activate_action, close_actions, detail, open_actions, preview};
+pub(crate) use policy::{query_prefix, source_eligible, Policy};
 pub use query::{alias_conflicts, query};
-pub(crate) use query::{query_prefix, source_eligible, Policy};
 pub use view::{pop_view, push_view, reset_views, view_info, View};
 
 use crate::conv::{bool_field, num_field, str_field};
@@ -38,6 +40,29 @@ pub struct Item {
 }
 
 impl Item {
+    fn label(&self) -> std::borrow::Cow<'_, str> {
+        if let Some(title) = self.display.as_deref() {
+            return title.into();
+        }
+        match &self.title {
+            Utf32String::Ascii(title) => title.as_ref().into(),
+            title => title.to_string().into(),
+        }
+    }
+
+    fn matching_alias(&self, query: &str) -> Option<&str> {
+        let mut prefix = None;
+        for alias in &self.aliases {
+            if alias.as_ref() == query {
+                return Some(alias);
+            }
+            if prefix.is_none() && alias.starts_with(query) {
+                prefix = Some(alias.as_ref());
+            }
+        }
+        prefix
+    }
+
     fn identity(&self) -> &str {
         self.key.as_deref().unwrap_or(&self.id)
     }
@@ -157,12 +182,12 @@ impl Drop for Owner<'_> {
 }
 
 fn source(st: &State, uid: u64) -> Option<Ref<'_, Source>> {
-    let i = *query::policy(st).by_uid.get(&uid)?;
+    let i = *policy::policy(st).by_uid.get(&uid)?;
     Some(Ref::map(st.sources.borrow(), |sources| &sources[i]))
 }
 
 fn source_mut(st: &State, uid: u64) -> Option<RefMut<'_, Source>> {
-    let i = *query::policy(st).by_uid.get(&uid)?;
+    let i = *policy::policy(st).by_uid.get(&uid)?;
     Some(RefMut::map(st.sources.borrow_mut(), |sources| {
         &mut sources[i]
     }))
@@ -588,7 +613,7 @@ fn cancel_dynamic(st: &State, uid: u64, client: Option<Client>) {
 
 pub fn prewarm(st: &State) {
     let epoch = st.epoch.get();
-    let policy = query::policy(st);
+    let policy = policy::policy(st);
     let sources = st.sources.borrow();
     let mut jobs: Vec<_> = policy
         .root
@@ -604,7 +629,7 @@ pub fn prewarm(st: &State) {
             if st.epoch.get() != epoch || st.reload_pending.get() {
                 return;
             }
-            let policy = query::policy(st);
+            let policy = policy::policy(st);
             if policy
                 .by_uid
                 .get(&uid)

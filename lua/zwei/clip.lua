@@ -34,7 +34,9 @@ function M.set(value, o)
   if zwei.headless then
     if o and (o.concealed or o.transient or (clear and clear > 0)) then return false end
     if type(value) == "table" and value.image then
-      local s = "set the clipboard to (read (POSIX file " .. zwei.str.applescript(N.expand(value.image)) .. ") as «class PNGf»)"
+      local s = "set the clipboard to (read (POSIX file "
+        .. zwei.str.applescript(N.expand(value.image))
+        .. ") as «class PNGf»)"
       return N.proc_run_sync({ "osascript", "-e", s }, {}).ok
     end
     if type(value) == "table" and type(value.text) ~= "string" then return false end
@@ -57,8 +59,10 @@ function M.copy(value, o)
   o = o or {}
   if o.paste and zwei.headless then return false end
   if o.paste and o._target then
-    return zwei.win._host("clip.secret", { target = o._target, text = value, transient = true, concealed = true,
-                                           clear = o.clear }) == true
+    return zwei.win._host(
+      "clip.secret",
+      { target = o._target, text = value, transient = true, concealed = true, clear = o.clear }
+    ) == true
   end
   local ok = M.set(value, { concealed = o.concealed, transient = o.concealed, clear = o.clear })
   if not ok then return false end
@@ -68,10 +72,13 @@ function M.copy(value, o)
     return zwei.win._host("clip.paste", { change = change }) == true
   end
   if o.toast ~= false then
-    local what = o.toast or zwei.str.oneline(type(value) == "table" and (value.text or value.file or "") or tostring(value), 60)
+    local what = o.toast
+      or zwei.str.oneline(type(value) == "table" and (value.text or value.file or "") or tostring(value), 60)
     if o.concealed and not o.toast then what = "password" end
-    zwei.toast("Copied " .. what .. (o.clear and o.clear > 0 and (" · clears in " .. zwei.time.fmt(o.clear, "hm")) or ""),
-               { icon = o.icon or "symbol:doc.on.doc" })
+    zwei.toast(
+      "Copied " .. what .. (o.clear and o.clear > 0 and (" · clears in " .. zwei.time.fmt(o.clear, "hm")) or ""),
+      { icon = o.icon or "symbol:doc.on.doc" }
+    )
   end
   return ok
 end

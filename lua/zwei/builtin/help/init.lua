@@ -1,7 +1,17 @@
 local help <const> = require "zwei.help"
 
-local QUESTION <const> = { how = true, what = true, why = true, where = true, when = true, can = true, does = true,
-                          is = true, which = true, who = true }
+local QUESTION <const> = {
+  how = true,
+  what = true,
+  why = true,
+  where = true,
+  when = true,
+  can = true,
+  does = true,
+  is = true,
+  which = true,
+  who = true,
+}
 
 local function item(h, i)
   return {
@@ -19,22 +29,38 @@ local function item(h, i)
       help.open(h.page, h.anchor ~= "" and h.anchor or nil)
     end,
     actions = {
-      { "Copy Section", icon = "symbol:doc.on.doc", key = "cmd+c", run = function() zwei.clip.set("## " .. h.title .. "\n\n" .. h.md) end },
+      {
+        "Copy Section",
+        icon = "symbol:doc.on.doc",
+        key = "cmd+c",
+        run = function() zwei.clip.set("## " .. h.title .. "\n\n" .. h.md) end,
+      },
     },
   }
 end
 
 local function results(text, limit)
   local out = {}
-  for i, h in ipairs(help.search(text, limit)) do out[i] = item(h, i) end
+  for i, h in ipairs(help.search(text, limit)) do
+    out[i] = item(h, i)
+  end
   return out
 end
 
 local function topics()
   local out = {}
   for _, p in ipairs(help.list()) do
-    out[#out + 1] = { title = p.title, subtitle = p.summary, icon = "symbol:" .. p.icon, section = "Help",
-                      action = "Open Help", run = function() zwei.hide() help.open(p.id) end }
+    out[#out + 1] = {
+      title = p.title,
+      subtitle = p.summary,
+      icon = "symbol:" .. p.icon,
+      section = "Help",
+      action = "Open Help",
+      run = function()
+        zwei.hide()
+        help.open(p.id)
+      end,
+    }
   end
   return out
 end
@@ -57,18 +83,46 @@ end
 
 ---@type zwei.Package
 return {
-  name = "help", title = "Help", icon = "symbol:questionmark.circle", order = 1,
+  name = "help",
+  title = "Help",
+  icon = "symbol:questionmark.circle",
+  order = 1,
   summary = "Search the Zwei Help pages",
   sources = {
-    { name = "help", title = "Help", icon = "symbol:questionmark.circle", prefix = "?", root = true, frecency = false,
-      query = function(text) return text == "" and topics() or results(text, 40) end },
-    { name = "help.ask", title = "Help", icon = "symbol:questionmark.circle", root = true, frecency = false, weight = 0.4,
-      min_query = 4, debounce = 0.08, query = ask },
+    {
+      name = "help",
+      title = "Help",
+      icon = "symbol:questionmark.circle",
+      prefix = "?",
+      root = true,
+      frecency = false,
+      query = function(text) return text == "" and topics() or results(text, 40) end,
+    },
+    {
+      name = "help.ask",
+      title = "Help",
+      icon = "symbol:questionmark.circle",
+      root = true,
+      frecency = false,
+      weight = 0.4,
+      min_query = 4,
+      debounce = 0.08,
+      query = ask,
+    },
   },
   commands = {
-    { "Zwei Help", icon = "symbol:questionmark.circle", keywords = { "user manual", "docs", "documentation", "guide", "features" },
-      alias = "help", run = function() help.open("") end },
-    { "Lua API Reference", icon = "symbol:book", keywords = { "docs", "api", "lua", "reference" },
-      run = function() help.open("api") end },
+    {
+      "Zwei Help",
+      icon = "symbol:questionmark.circle",
+      keywords = { "user manual", "docs", "documentation", "guide", "features" },
+      alias = "help",
+      run = function() help.open("") end,
+    },
+    {
+      "Lua API Reference",
+      icon = "symbol:book",
+      keywords = { "docs", "api", "lua", "reference" },
+      run = function() help.open("api") end,
+    },
   },
 }

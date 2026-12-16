@@ -5,7 +5,8 @@ final class HUDPanel: NSPanel {
     @objc func _hasActiveAppearance() -> Bool { true }
 
     static func overlay(level: NSWindow.Level, radius: CGFloat) -> HUDPanel {
-        let p = HUDPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+        let p = HUDPanel(
+            contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         p.isOpaque = false
         p.backgroundColor = .clear
         p.level = level
@@ -57,9 +58,12 @@ final class Backdrop: NSView {
 
     static func overlay(_ t: Theme) -> NSColor? {
         let bg = t.background ?? .windowBackgroundColor
-        var overlay = t.material == "solid" || t.opacity <= 0 ? nil : bg.withAlphaComponent(bg.alphaComponent * t.opacity)
+        var overlay =
+            t.material == "solid" || t.opacity <= 0 ? nil : bg.withAlphaComponent(bg.alphaComponent * t.opacity)
         if t.material == "blur", let tint = t.tint {
-            overlay = overlay.map { $0.blended(withFraction: tint.alphaComponent, of: tint.withAlphaComponent(1)) ?? tint } ?? tint
+            overlay =
+                overlay.map { $0.blended(withFraction: tint.alphaComponent, of: tint.withAlphaComponent(1)) ?? tint }
+                ?? tint
         }
         return overlay
     }
@@ -122,8 +126,7 @@ final class Backdrop: NSView {
         defer { CATransaction.commit() }
         if changesLayer { layer?.cornerRadius = r }
         if changesSurface {
-            if let glass { glass.cornerRadius = inner }
-            else { surface?.layer?.cornerRadius = r }
+            if let glass { glass.cornerRadius = inner } else { surface?.layer?.cornerRadius = r }
         }
     }
 
@@ -151,10 +154,12 @@ final class Backdrop: NSView {
             addSubview(s)
             surface = s
             if restore, let focus, focus.window != nil, window?.makeFirstResponder(focus) == true,
-               let editor = window?.firstResponder as? NSTextView, let range {
+                let editor = window?.firstResponder as? NSTextView, let range
+            {
                 let length = editor.string.utf16.count
                 if range.location <= length {
-                    editor.setSelectedRange(NSRange(location: range.location, length: min(range.length, length - range.location)))
+                    editor.setSelectedRange(
+                        NSRange(location: range.location, length: min(range.length, length - range.location)))
                 }
             }
         }

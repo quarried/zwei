@@ -6,7 +6,9 @@ local registry, trashed = {}, nil
 
 local function set(s)
   local t = {}
-  for w in s:gmatch("%S+") do t[w] = true end
+  for w in s:gmatch("%S+") do
+    t[w] = true
+  end
   return t
 end
 
@@ -31,12 +33,15 @@ local KINDS <const> = {
 function M._extensions(kind)
   if not KINDS[kind] then return end
   local list = {}
-  for e in pairs(KINDS[kind]) do list[#list + 1] = e end
+  for e in pairs(KINDS[kind]) do
+    list[#list + 1] = e
+  end
   table.sort(list)
   return table.concat(list, ",")
 end
 
-local BUNDLES <const> = set "app appex framework bundle plugin kext prefpane saver xcodeproj xcworkspace playground pages numbers key rtfd photoslibrary pkg mpkg sparsebundle"
+local BUNDLES <const> =
+  set "app appex framework bundle plugin kext prefpane saver xcodeproj xcworkspace playground pages numbers key rtfd photoslibrary pkg mpkg sparsebundle"
 
 local function ext(p)
   local e = zwei.path.base(p):match("%.([^.]+)$")
@@ -49,9 +54,16 @@ function M.types(p, dir)
     local st = zwei.fs.stat(p)
     dir = st and st.dir or false
   end
-  if dir and not BUNDLES[e] then t.folder = true return t end
+  if dir and not BUNDLES[e] then
+    t.folder = true
+    return t
+  end
   if e ~= "" and (dir or e ~= "app") then t[e] = true end
-  if dir then t.bundle = true else t.file = true end
+  if dir then
+    t.bundle = true
+  else
+    t.file = true
+  end
   for k, s in pairs(KINDS) do
     if s[e] then t[k] = true end
   end
@@ -73,7 +85,10 @@ end
 
 function M.unregister(spec)
   for i, a in ipairs(registry) do
-    if a == spec then table.remove(registry, i) return end
+    if a == spec then
+      table.remove(registry, i)
+      return
+    end
   end
 end
 
@@ -156,11 +171,15 @@ end)
 function M.run(argv, o)
   o = o or {}
   local proc
-  local hud <close> = M.progress(o.title or "Working…", function() if proc then proc:kill() end end)
+  local hud <close> = M.progress(o.title or "Working…", function()
+    if proc then proc:kill() end
+  end)
   local count, errs = 0, {}
   local function feed(s)
     if o.percent then
-      for p in s:gmatch("(%d+)%%") do hud.set(tonumber(p) / 100, o.detail) end
+      for p in s:gmatch("(%d+)%%") do
+        hud.set(tonumber(p) / 100, o.detail)
+      end
       return
     end
     for line in s:gmatch("[^\r\n]+") do
@@ -171,17 +190,29 @@ function M.run(argv, o)
         goto next
       end
       if #errs < 4 and (line:find("rror") or line:find("annot")) then errs[#errs + 1] = line end
-      if o.total and o.total > 0 then hud.set(math.min(1, count / o.total), line:gsub("^%a ", ""):match("[^/]+/?$")) else hud.set(nil, o.detail) end
+      if o.total and o.total > 0 then
+        hud.set(math.min(1, count / o.total), line:gsub("^%a ", ""):match("[^/]+/?$"))
+      else
+        hud.set(nil, o.detail)
+      end
       ::next::
     end
   end
   hud.set(nil, o.detail)
   local code = task.call(function(done)
-    proc = zwei.proc.spawn(argv, { cwd = o.cwd, env = o.env, on_out = feed, on_err = function(s)
-      feed(s)
-      if not o.percent then return end
-      for line in s:gmatch("[^\r\n]+") do if #errs < 4 then errs[#errs + 1] = line end end
-    end, on_exit = done })
+    proc = zwei.proc.spawn(argv, {
+      cwd = o.cwd,
+      env = o.env,
+      on_out = feed,
+      on_err = function(s)
+        feed(s)
+        if not o.percent then return end
+        for line in s:gmatch("[^\r\n]+") do
+          if #errs < 4 then errs[#errs + 1] = line end
+        end
+      end,
+      on_exit = done,
+    })
     return function() proc:kill() end
   end)
   if hud.cancelled then return false, "Cancelled" end
@@ -197,13 +228,22 @@ local function which(name) return zwei.proc.which(name) end
 local function keka() return zwei.has("app:com.aone.keka") end
 
 function M.tools()
-  return { ditto = true, bsdtar = true, zip = true, sevenzip = which("7zz") or which("7z"), unar = which("unar"),
-           zstd = which("zstd"), keka = keka() }
+  return {
+    ditto = true,
+    bsdtar = true,
+    zip = true,
+    sevenzip = which("7zz") or which("7z"),
+    unar = which("unar"),
+    zstd = which("zstd"),
+    keka = keka(),
+  }
 end
 
 local function count(paths)
   local argv = { "/usr/bin/find" }
-  for _, p in ipairs(paths) do argv[#argv + 1] = p end
+  for _, p in ipairs(paths) do
+    argv[#argv + 1] = p
+  end
   argv[#argv + 1] = "-print0"
   local r = zwei.proc.run(argv, { timeout = 3, max_nul_records = 500 })
   local _, n = r.stdout:gsub("%z", "")
@@ -235,7 +275,9 @@ function M.compress(paths, format)
     return nil
   end
   local fmt
-  for _, f in ipairs(M.formats) do if f.id == format then fmt = f end end
+  for _, f in ipairs(M.formats) do
+    if f.id == format then fmt = f end
+  end
   if not fmt then error("Unknown format " .. tostring(format), 0) end
   local stem = #paths == 1 and select(1, split(names[1])) or "Archive"
   local info = #paths == 1 and zwei.fs.stat(paths[1])
@@ -244,7 +286,8 @@ function M.compress(paths, format)
   local archive = "archive." .. fmt.ext
   local out = stage.name .. "/" .. archive
   local total = count(paths)
-  local argv, o = nil, { cwd = dir, total = total, title = "Compressing " .. (#paths == 1 and names[1] or (#paths .. " items")) }
+  local argv, o =
+    nil, { cwd = dir, total = total, title = "Compressing " .. (#paths == 1 and names[1] or (#paths .. " items")) }
   if format == "zip" then
     if #paths == 1 then
       argv = { "/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "-V" }
@@ -252,13 +295,17 @@ function M.compress(paths, format)
       argv[#argv + 1], argv[#argv + 2] = "./" .. names[1], out
     else
       argv = { "/usr/bin/zip", "-r", "-y", out }
-      for _, n in ipairs(names) do argv[#argv + 1] = "./" .. n end
+      for _, n in ipairs(names) do
+        argv[#argv + 1] = "./" .. n
+      end
     end
   elseif format == "7z" then
     local bin = which("7zz") or which("7z")
     if not bin then error("Install 7-Zip to create a 7z archive", 0) end
     argv = { bin, "a", "-bsp1", "-bso0", out }
-    for _, n in ipairs(names) do argv[#argv + 1] = "./" .. n end
+    for _, n in ipairs(names) do
+      argv[#argv + 1] = "./" .. n
+    end
     o.percent = true
   else
     local flag = ({ ["tar.gz"] = "-czvf", ["tar.zst"] = "--zstd", ["tar.xz"] = "-cJvf" })[format]
@@ -270,35 +317,63 @@ function M.compress(paths, format)
       argv[#argv + 1] = flag
     end
     argv[#argv + 1] = out
-    for _, n in ipairs(names) do argv[#argv + 1] = "./" .. n end
+    for _, n in ipairs(names) do
+      argv[#argv + 1] = "./" .. n
+    end
   end
   local ok, err = M.run(argv, o)
   if not ok then error(err, 0) end
   return Stage.publish(stage.path .. "/" .. archive, zwei.path.join(dir, stem .. "." .. fmt.ext))
 end
 
-local SINGLE <const> = { gz = { "/usr/bin/gzip", "-dc" }, bz2 = { "/usr/bin/bzip2", "-dc" }, xz = { "xz", "-dc" },
-                         zst = { "zstd", "-dc" }, lzma = { "xz", "-dc", "--format=lzma" }, lz = { "lzip", "-dc" } }
+local SINGLE <const> = {
+  gz = { "/usr/bin/gzip", "-dc" },
+  bz2 = { "/usr/bin/bzip2", "-dc" },
+  xz = { "xz", "-dc" },
+  zst = { "zstd", "-dc" },
+  lzma = { "xz", "-dc", "--format=lzma" },
+  lz = { "lzip", "-dc" },
+}
 
 function M.extractors(p)
   local name = zwei.path.base(p):lower()
   local e = ext(p)
-  local tarred = name:match("%.tar%.%w+$") or e == "tgz" or e == "tbz" or e == "tbz2" or e == "txz" or e == "tzst" or e == "tar"
+  local tarred = name:match("%.tar%.%w+$")
+    or e == "tgz"
+    or e == "tbz"
+    or e == "tbz2"
+    or e == "txz"
+    or e == "tzst"
+    or e == "tar"
   local plans = {}
   local seven, unar = which("7zz") or which("7z"), which("unar")
   local function add(tool, fn, extra)
     local t = { tool = tool, argv = fn }
-    for k, v in pairs(extra or {}) do t[k] = v end
+    for k, v in pairs(extra or {}) do
+      t[k] = v
+    end
     plans[#plans + 1] = t
   end
-  local function tar() add("bsdtar", function(d) return { "/usr/bin/bsdtar", "-xvf", p, "-C", d } end) end
-  local function sz() if seven then add("7-Zip", function(d) return { seven, "x", "-y", "-bsp1", "-bso0", "-o" .. d, p } end, { percent = true }) end end
-  local function un() if unar then add("The Unarchiver", function(d) return { unar, "-f", "-q", "-D", "-o", d, p } end) end end
+  local function tar()
+    add("bsdtar", function(d) return { "/usr/bin/bsdtar", "-xvf", p, "-C", d } end)
+  end
+  local function sz()
+    if seven then
+      add("7-Zip", function(d) return { seven, "x", "-y", "-bsp1", "-bso0", "-o" .. d, p } end, { percent = true })
+    end
+  end
+  local function un()
+    if unar then add("The Unarchiver", function(d) return { unar, "-f", "-q", "-D", "-o", d, p } end) end
+  end
   if e == "zip" or e == "jar" or e == "ipa" or e == "apk" or e == "xpi" or e == "epub" then
     add("Archive Utility", function(d) return { "/usr/bin/ditto", "-x", "-k", "-V", p, d } end)
-    tar(); sz(); un()
+    tar()
+    sz()
+    un()
   elseif tarred or e == "cpio" or e == "xar" or e == "iso" or e == "cab" then
-    tar(); sz(); un()
+    tar()
+    sz()
+    un()
   elseif SINGLE[e] then
     local cmd = SINGLE[e]
     local bin = cmd[1]:sub(1, 1) == "/" and cmd[1] or which(cmd[1])
@@ -308,13 +383,20 @@ function M.extractors(p)
         return { "/bin/sh", "-c", '"$0" ' .. table.concat(cmd, " ", 2) .. ' "$1" > "$2"', bin, p, out }
       end)
     end
-    sz(); un()
+    sz()
+    un()
   elseif e == "7z" then
-    sz(); un(); tar()
+    sz()
+    un()
+    tar()
   elseif e == "rar" then
-    un(); sz(); tar()
+    un()
+    sz()
+    tar()
   else
-    tar(); sz(); un()
+    tar()
+    sz()
+    un()
   end
   if keka() then plans[#plans + 1] = { tool = "Keka", keka = true } end
   return plans
@@ -323,14 +405,21 @@ end
 local function entries(p)
   local r = zwei.proc.run({ "/usr/bin/bsdtar", "-tf", p }, { timeout = 5 })
   local n = 0
-  for _ in (r.stdout or ""):gmatch("\n") do n = n + 1 end
+  for _ in (r.stdout or ""):gmatch("\n") do
+    n = n + 1
+  end
   return n
 end
 
 function M.extract(p, o)
   o = o or {}
   local plans = M.extractors(p)
-  if #plans == 0 then error("No tool can extract " .. zwei.path.base(p) .. ". Install 7-Zip (brew install sevenzip) or The Unarchiver.", 0) end
+  if #plans == 0 then
+    error(
+      "No tool can extract " .. zwei.path.base(p) .. ". Install 7-Zip (brew install sevenzip) or The Unarchiver.",
+      0
+    )
+  end
   local dir = o.into or zwei.path.dir(p)
   if dir == "" then dir = "/" end
   local stem = split(zwei.path.base(p))
@@ -342,14 +431,14 @@ function M.extract(p, o)
       return nil
     end
     local stage <close> = Stage.new(dir)
-    local ok, err = M.run(plan.argv(stage.path), { total = total, percent = plan.percent, title = "Extracting " .. zwei.path.base(p),
-                                              detail = plan.tool })
+    local ok, err = M.run(
+      plan.argv(stage.path),
+      { total = total, percent = plan.percent, title = "Extracting " .. zwei.path.base(p), detail = plan.tool }
+    )
     if ok then
       local kids, list_err = zwei.fs.list(stage.path, { hidden = true })
       if list_err then error(list_err, 0) end
-      if #kids == 1 then
-        return Stage.publish(kids[1].path, zwei.path.join(dir, kids[1].name)), plan.tool
-      end
+      if #kids == 1 then return Stage.publish(kids[1].path, zwei.path.join(dir, kids[1].name)), plan.tool end
       local result = Stage.publish(stage.path, zwei.path.join(dir, stem))
       return result, plan.tool
     end
@@ -362,12 +451,17 @@ end
 function M.trash(paths)
   if zwei.headless then error("Only available in the Zwei app", 0) end
   local items = {}
-  for i, p in ipairs(paths) do items[i] = assert(N.fs_target(p, true)) end
+  for i, p in ipairs(paths) do
+    items[i] = assert(N.fs_target(p, true))
+  end
   paths = zwei.tbl.uniq(items)
   if #paths == 0 then return 0 end
   if task.current() then
     local r = task.call(function(done) N.host_async("files.finder", { verb = "delete", paths = paths }, done) end)
-    if r == true then trashed = nil return #paths end
+    if r == true then
+      trashed = nil
+      return #paths
+    end
     if type(r) ~= "table" or r.error ~= "denied" then
       error(type(r) == "table" and r.error or "Finder couldn't move the files to Trash", 0)
     end
@@ -411,7 +505,11 @@ end
 local function native(op, args)
   return task.call(function(done)
     N.host_async(op, args, function(r)
-      if type(r) == "table" and r.error then done(nil, r.error) else done(r) end
+      if type(r) == "table" and r.error then
+        done(nil, r.error)
+      else
+        done(r)
+      end
     end)
   end)
 end
@@ -422,13 +520,17 @@ local buffer = {}
 function M.buffer() return buffer end
 
 function M.buffer_add(p)
-  for _, b in ipairs(buffer) do if b == p then return #buffer end end
+  for _, b in ipairs(buffer) do
+    if b == p then return #buffer end
+  end
   buffer[#buffer + 1] = p
   return #buffer
 end
 
-function M.buffer_pop() table.remove(buffer) return #buffer end
+function M.buffer_pop()
+  table.remove(buffer)
+  return #buffer
+end
 function M.buffer_clear() buffer = {} end
-
 
 return M

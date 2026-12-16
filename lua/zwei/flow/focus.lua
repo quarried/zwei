@@ -29,7 +29,10 @@ local function set(id, on, shortcut)
       owned[id] = on and now.mode or nil
       return
     end
-    if not on and now.mode ~= owned[id] then owned[id] = nil return end
+    if not on and now.mode ~= owned[id] then
+      owned[id] = nil
+      return
+    end
     if i < 10 then zwei.wait(0.1) end
   end
   error("Couldn’t verify the change. Check Focus in Control Center.", 0)
@@ -37,7 +40,10 @@ end
 
 return function(flow, on, shortcut)
   local id = (flow.path or flow.meta.name or "flow") .. "\n" .. (shortcut or "Set Focus")
-  if pending[id] then pending[id].want = on return end
+  if pending[id] then
+    pending[id].want = on
+    return
+  end
   local req <close> = setmetatable({ id = id, want = on }, release)
   pending[id] = req
   repeat

@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Clipboard in Large Type", icon = "textformat.size", summary = "Shows what you copied in huge letters" }
+local f = flow.new {
+  name = "Clipboard in Large Type",
+  icon = "textformat.size",
+  summary = "Shows what you copied in huge letters",
+}
 
 local trigger = f:command { "Show Clipboard in Large Type", icon = "textformat.size" }
 local clip = f:clipboard {}

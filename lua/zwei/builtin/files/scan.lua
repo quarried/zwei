@@ -33,7 +33,10 @@ local function ondisk(dir, root)
     else
       local want, hit = lower(part)
       for _, e in ipairs(fs.list(real, { hidden = true }) or {}) do
-        if e.name == part then hit = part break end
+        if e.name == part then
+          hit = part
+          break
+        end
         if not hit and lower(e.name) == want then hit = e.name end
       end
       if not hit then return nil end
@@ -43,7 +46,8 @@ local function ondisk(dir, root)
   return real
 end
 
-local bundles <const> = { app = true, bundle = true, framework = true, photoslibrary = true, xcodeproj = true, pkg = true }
+local bundles <const> =
+  { app = true, bundle = true, framework = true, photoslibrary = true, xcodeproj = true, pkg = true }
 
 local function stat(p, stats)
   if stats[p] == nil then stats[p] = fs.stat(p) or false end
@@ -61,7 +65,9 @@ local function allowed(p, root, rules, folder, stats)
   for part in p:sub(#prefix + 1):gmatch("[^/]+") do
     depth = depth + 1
     if depth > limit or bundle or (not rules.hidden and part:sub(1, 1) == ".") then return false end
-    for _, s in ipairs(rules.skip) do if s == part then return false end end
+    for _, s in ipairs(rules.skip) do
+      if s == part then return false end
+    end
     prefix = prefix .. "/" .. part
     info = stat(prefix, stats)
     if not info or info.link then return false end
@@ -88,8 +94,11 @@ local function resolve(a)
       for i = 1, count do
         local s = skip[i]
         if s:sub(1, 1) == "/" then
-          if within(real, s) then skip[#skip + 1] = root
-          elseif within(s, real) then skip[#skip + 1] = path.join(root, s:sub(#real + 1)) end
+          if within(real, s) then
+            skip[#skip + 1] = root
+          elseif within(s, real) then
+            skip[#skip + 1] = path.join(root, s:sub(#real + 1))
+          end
         end
       end
     end
@@ -105,8 +114,11 @@ local function locations(a)
     if root then
       local dir = root
       if a.within then
-        if within(a.within, root) then dir = ondisk(a.within, root)
-        elseif not within(root, a.within) then dir = nil end
+        if within(a.within, root) then
+          dir = ondisk(a.within, root)
+        elseif not within(root, a.within) then
+          dir = nil
+        end
       end
       local info = dir and allowed(dir, root, a, true, stats)
       if info and info.dir then
@@ -129,11 +141,18 @@ local function hits(a, aliases)
       for _, root in ipairs(a.roots) do
         local p, real = original, aliases[root]
         if real and within(original, real) then p = path.join(root, original:sub(#real + 1)) end
-        if within(p, root) and (not a.within or within(p, a.within))
-            and (not a.scope or (lower(path.dir(p)) .. "/"):find(a.scope, 1, true)) then
+        if
+          within(p, root)
+          and (not a.within or within(p, a.within))
+          and (not a.scope or (lower(path.dir(p)) .. "/"):find(a.scope, 1, true))
+        then
           local info = allowed(p, root, a, false, stats)
-          if info and (not a.folders or info.dir) and (not a.files or not info.dir)
-              and (not a.extensions or not info.dir and a.extensions[(path.ext(p) or ""):lower()]) then
+          if
+            info
+            and (not a.folders or info.dir)
+            and (not a.files or not info.dir)
+            and (not a.extensions or not info.dir and a.extensions[(path.ext(p) or ""):lower()])
+          then
             if p == original or not seen[p] then
               entries[#entries + 1] = { path = p, name = path.base(p), dir = info.dir }
               seen[p] = true
@@ -162,7 +181,9 @@ local function folders(a)
     if #out >= a.limit then break end
     add(d, "Recent")
   end
-  for _, d in ipairs(a.locations) do add(d, "Locations") end
+  for _, d in ipairs(a.locations) do
+    add(d, "Locations")
+  end
   if a.volumes then
     for _, v in ipairs(fs.list("/Volumes")) do
       if v.name ~= "Macintosh HD" and v.dir then add(v.path, "Volumes") end
@@ -177,8 +198,11 @@ function M.work(a)
     local keys = {}
     for _, hit in ipairs(a.hits) do
       local m = a.sort ~= "name" and fs.stat(hit.path)
-      if m and a.sort == "date" then hit.modified = m.mtime
-      elseif m and not m.dir then hit.bytes = m.size end
+      if m and a.sort == "date" then
+        hit.modified = m.mtime
+      elseif m and not m.dir then
+        hit.bytes = m.size
+      end
       keys[hit] = { hit.modified or hit.bytes or -1, lower(hit.name) }
     end
     table.sort(a.hits, function(x, y)
@@ -191,7 +215,9 @@ function M.work(a)
   end
   if a.watch then
     local paths = {}
-    for _, p in ipairs(a.watch) do paths[p] = N.fs_real(p) or false end
+    for _, p in ipairs(a.watch) do
+      paths[p] = N.fs_real(p) or false
+    end
     return paths
   end
   if a.apps then

@@ -8,17 +8,30 @@ local PAD_ICON <const> = "symbol:list.number"
 local calc <const> = require "zwei.calc"
 local function engine() return require "zwei.builtin.calc.parse", require "zwei.builtin.calc.format" end
 
-local function copy(text) return function() zwei.clip.copy(text) end end
+local function copy(text)
+  return function() zwei.clip.copy(text) end
+end
 
 local function paste(text)
-  return { "Paste", key = "cmd+enter", icon = "symbol:doc.on.clipboard", run = function()
-    zwei.clip.copy(text, { paste = true })
-  end }
+  return {
+    "Paste",
+    key = "cmd+enter",
+    icon = "symbol:doc.on.clipboard",
+    run = function() zwei.clip.copy(text, { paste = true }) end,
+  }
 end
 
 local function row(id, title, subtitle, plain, icon)
-  return { id = id, title = title, subtitle = subtitle, icon = icon or ICON, text = plain, action = "Copy",
-           run = copy(plain), actions = { paste(plain) } }
+  return {
+    id = id,
+    title = title,
+    subtitle = subtitle,
+    icon = icon or ICON,
+    text = plain,
+    action = "Copy",
+    run = copy(plain),
+    actions = { paste(plain) },
+  }
 end
 
 local function retry()
@@ -29,13 +42,22 @@ local function retry()
 end
 
 local function unavailable(code)
-  return { title = code and ("No ECB rate for " .. code) or "Exchange rates are unavailable",
-           subtitle = code and "Try another currency or refresh the rates" or "Check your internet connection and retry",
-           icon = CURRENCY_ICON, action = "Retry", keep_open = true, run = retry }
+  return {
+    title = code and ("No ECB rate for " .. code) or "Exchange rates are unavailable",
+    subtitle = code and "Try another currency or refresh the rates" or "Check your internet connection and retry",
+    icon = CURRENCY_ICON,
+    action = "Retry",
+    keep_open = true,
+    run = retry,
+  }
 end
 
-local LOADING <const> = { title = "Getting exchange rates…", subtitle = "European Central Bank rates from api.frankfurter.dev",
-                          icon = CURRENCY_ICON, disabled = "Loading" }
+local LOADING <const> = {
+  title = "Getting exchange rates…",
+  subtitle = "European Central Bank rates from api.frankfurter.dev",
+  icon = CURRENCY_ICON,
+  disabled = "Loading",
+}
 
 local function get_rates(ctx)
   local task = require("zwei.builtin.calc.rates").refresh()
@@ -83,7 +105,9 @@ local function flush()
   for name, state in pairs(unsaved) do
     local path = file(name)
     local current_text, err
-    if zwei.fs.exists(path) then current_text, err = zwei.fs.read(path) end
+    if zwei.fs.exists(path) then
+      current_text, err = zwei.fs.read(path)
+    end
     if err then
       zwei.toast("Can't check the saved pad: " .. tostring(err), { kind = "error" })
     elseif current_text ~= state.saved and current_text ~= state.text then
@@ -108,7 +132,9 @@ local function open_pad(name, line)
   local p = file(name)
   local pending = unsaved[name]
   local text, err = pending and pending.text, nil
-  if text == nil and zwei.fs.exists(p) then text, err = zwei.fs.read(p) end
+  if text == nil and zwei.fs.exists(p) then
+    text, err = zwei.fs.read(p)
+  end
   if err then return zwei.toast("Can't open the pad: " .. tostring(err), { kind = "error" }) end
   zwei.store("calc").pad = name
   local state = { name = name, text = text or "", saved = text }
@@ -125,7 +151,8 @@ local function open_pad(name, line)
     local o = calc.options()
     state.rates = o.money and Rates.load()
     local due = o.money and (force or Rates.due())
-    state.r, state.fx, state.missing = Pad.eval(state.text, o, due and "…" or Rates.due(true) and "—" or "Rate unavailable")
+    state.r, state.fx, state.missing =
+      Pad.eval(state.text, o, due and "…" or Rates.due(true) and "—" or "Rate unavailable")
     return state.fx and due
   end
   local function update(force)
@@ -141,7 +168,9 @@ local function open_pad(name, line)
     update()
   end
   zwei.push {
-    title = name, icon = PAD_ICON, size = { 680, 420 },
+    title = name,
+    icon = PAD_ICON,
+    size = { 680, 420 },
     load = function(self)
       state.unwatch = zwei.option.watch("calc", function()
         update()
@@ -151,15 +180,37 @@ local function open_pad(name, line)
     end,
     ui = function()
       local status, old
-      if state.rates then status, old = Rates.label(state.rates) end
+      if state.rates then
+        status, old = Rates.label(state.rates)
+      end
       local retry = state.fx and not state.waiting and (old or not state.rates or state.missing)
       status = status or (retry and "Couldn’t get exchange rates" or "Getting exchange rates…")
-      return ui.col { gap = 0, align = "fill",
-        ui.pad { value = state.text, answers = state.r.lines, spans = state.r.spans, focus = true, grow = true, on = edit },
-        ui.row { hidden = not state.fx, align = "center", pad = { 4, 16, 10, 16 },
-          ui.text { status, style = "caption", color = "dim" }, ui.spacer {},
-          retry and ui.button { "Retry", icon = "symbol:arrow.clockwise", style = "plain", color = "accent",
-                                on = function() update(true) end } or false } }
+      return ui.col {
+        gap = 0,
+        align = "fill",
+        ui.pad {
+          value = state.text,
+          answers = state.r.lines,
+          spans = state.r.spans,
+          focus = true,
+          grow = true,
+          on = edit,
+        },
+        ui.row {
+          hidden = not state.fx,
+          align = "center",
+          pad = { 4, 16, 10, 16 },
+          ui.text { status, style = "caption", color = "dim" },
+          ui.spacer {},
+          retry and ui.button {
+            "Retry",
+            icon = "symbol:arrow.clockwise",
+            style = "plain",
+            color = "accent",
+            on = function() update(true) end,
+          } or false,
+        },
+      }
     end,
     close = function()
       state.closed = true
@@ -178,50 +229,70 @@ local function pads()
       local sample = unsaved[name] and unsaved[name].text or zwei.fs.read(e.path, { max = 4096 }) or ""
       local first = zwei.str.oneline(sample:match("[^\n]*%S[^\n]*") or "", 100)
       items[#items + 1] = {
-        title = name, subtitle = first ~= "" and first or "Empty", icon = PAD_ICON, action = "Open",
-        badge = name == current() and "Last Used" or nil, run = function() open_pad(name) end,
+        title = name,
+        subtitle = first ~= "" and first or "Empty",
+        icon = PAD_ICON,
+        action = "Open",
+        badge = name == current() and "Last Used" or nil,
+        run = function() open_pad(name) end,
         actions = {
-          { "Rename", icon = "symbol:pencil", run = function()
-            zwei.ask("New name for " .. name, { default = name, ok = "Rename" }, function(to)
-              to = clean(to)
-              if to == "" or to == name then return end
-              local moved, err = zwei.fs.move(file(name), file(to), { exclusive = true })
-              if not moved then return zwei.toast(err and ("Can't rename: " .. err) or ("A pad named " .. to .. " exists"), { kind = "error" }) end
-              if unsaved[name] then unsaved[name].name = to end
-              unsaved[to], unsaved[name] = unsaved[name], nil
-              if current() == name then zwei.store("calc").pad = to end
-              zwei.refresh()
-            end)
-          end },
-          { "Delete", icon = "symbol:trash", run = function()
-            zwei.confirm("Delete " .. name .. "?", { ok = "Delete", danger = true }, function(yes)
-              if yes then
-                local ok, err = zwei.fs.trash(file(name))
-                if not ok then return zwei.toast(err or "Can't move the pad to Trash", { kind = "error" }) end
-                unsaved[name] = nil
-                if current() == name then zwei.store("calc").pad = nil end
+          {
+            "Rename",
+            icon = "symbol:pencil",
+            run = function()
+              zwei.ask("New name for " .. name, { default = name, ok = "Rename" }, function(to)
+                to = clean(to)
+                if to == "" or to == name then return end
+                local moved, err = zwei.fs.move(file(name), file(to), { exclusive = true })
+                if not moved then
+                  return zwei.toast(
+                    err and ("Can't rename: " .. err) or ("A pad named " .. to .. " exists"),
+                    { kind = "error" }
+                  )
+                end
+                if unsaved[name] then unsaved[name].name = to end
+                unsaved[to], unsaved[name] = unsaved[name], nil
+                if current() == name then zwei.store("calc").pad = to end
                 zwei.refresh()
-              end
-            end)
-          end },
+              end)
+            end,
+          },
+          {
+            "Delete",
+            icon = "symbol:trash",
+            run = function()
+              zwei.confirm("Delete " .. name .. "?", { ok = "Delete", danger = true }, function(yes)
+                if yes then
+                  local ok, err = zwei.fs.trash(file(name))
+                  if not ok then return zwei.toast(err or "Can't move the pad to Trash", { kind = "error" }) end
+                  unsaved[name] = nil
+                  if current() == name then zwei.store("calc").pad = nil end
+                  zwei.refresh()
+                end
+              end)
+            end,
+          },
         },
       }
     end
   end
-  items[#items + 1] = { title = "New Pad", icon = "symbol:plus", action = "Create", run = function()
-    zwei.ask("Pad name", { ok = "Create" }, function(name)
-      name = clean(name)
-      if name == "" then return end
-      if not zwei.fs.exists(file(name)) then write(name, "") end
-      open_pad(name)
-    end)
-  end }
+  items[#items + 1] = {
+    title = "New Pad",
+    icon = "symbol:plus",
+    action = "Create",
+    run = function()
+      zwei.ask("Pad name", { ok = "Create" }, function(name)
+        name = clean(name)
+        if name == "" then return end
+        if not zwei.fs.exists(file(name)) then write(name, "") end
+        open_pad(name)
+      end)
+    end,
+  }
   return items
 end
 
-local function open_pads()
-  zwei.push { title = "Pads", icon = PAD_ICON, placeholder = "Search pads", items = pads }
-end
+local function open_pads() zwei.push { title = "Pads", icon = PAD_ICON, placeholder = "Search pads", items = pads } end
 
 local function uses_money(rec) return rec.kind == "currency" or (rec.r.src and rec.r.src.u and rec.r.src.u[1].d.cur) end
 
@@ -252,17 +323,27 @@ local function item(rec, o, rates)
       local meters = F.precise(require("zwei.builtin.calc.parse").si(q))
       answer = (o.dec == "," and meters:gsub("%.", ",") or meters) .. " m"
     end
-    it.actions[#it.actions + 1] = { "Continue with Answer", key = "cmd+right", icon = ICON, keep_open = true,
-      run = function() zwei.query(answer .. " ") return false end }
+    it.actions[#it.actions + 1] = {
+      "Continue with Answer",
+      key = "cmd+right",
+      icon = ICON,
+      keep_open = true,
+      run = function()
+        zwei.query(answer .. " ")
+        return false
+      end,
+    }
   end
   if stale then
-    it.actions[#it.actions + 1] = { "Refresh Exchange Rates", icon = "symbol:arrow.clockwise", keep_open = true, run = retry }
+    it.actions[#it.actions + 1] =
+      { "Refresh Exchange Rates", icon = "symbol:arrow.clockwise", keep_open = true, run = retry }
   end
   for _, note in ipairs(rec.r.notes or {}) do
     local x = F.quantity(note[2], o)
     it.actions[#it.actions + 1] = { "Copy " .. note[1] .. " · " .. x.short, icon = NUMBER_ICON, run = copy(x.plain) }
   end
-  it.actions[#it.actions + 1] = { "Open in Calculator", icon = PAD_ICON, run = function() open_pad(nil, rec.r.input) end }
+  it.actions[#it.actions + 1] =
+    { "Open in Calculator", icon = PAD_ICON, run = function() open_pad(nil, rec.r.input) end }
   if rec.short ~= rec.plain then
     table.insert(it.actions, 1, { "Copy with Unit", icon = "symbol:doc.on.doc", run = copy(rec.short) })
   end
@@ -272,8 +353,12 @@ local function item(rec, o, rates)
   local units = rec.q.u ~= nil
   it.drill_title = units and "Convert to Other Units" or "Number Formats"
   it.drill = function()
-    zwei.push { title = units and "Other Units" or "Number Formats", placeholder = units and "Filter units" or "Filter formats",
-                icon = units and CONVERT_ICON or NUMBER_ICON, items = others(rec, o) }
+    zwei.push {
+      title = units and "Other Units" or "Number Formats",
+      placeholder = units and "Filter units" or "Filter formats",
+      icon = units and CONVERT_ICON or NUMBER_ICON,
+      items = others(rec, o),
+    }
   end
   return it
 end
@@ -321,7 +406,9 @@ local function evaluate(text, ctx, o)
     end
   end
   if not r then
-    if err and err.dim then return nil, { title = err.title, subtitle = err.subtitle, icon = ICON, disabled = err.title } end
+    if err and err.dim then
+      return nil, { title = err.title, subtitle = err.subtitle, icon = ICON, disabled = err.title }
+    end
     return nil
   end
   local fine, rec = pcall(F.result, r, o)
@@ -329,7 +416,9 @@ local function evaluate(text, ctx, o)
     zwei.log.warn("calc: " .. tostring(rec))
     return nil
   end
-  if not rec then return nil, { title = "Choose another number format", icon = ICON, disabled = "Unsupported format" } end
+  if not rec then
+    return nil, { title = "Choose another number format", icon = ICON, disabled = "Unsupported format" }
+  end
   return rec, nil, rates
 end
 
@@ -370,33 +459,67 @@ local function conversion_query(text, ctx)
     local items = others(rec, o, ctx)
     if #items > 0 then return items end
   end
-  return { why or { title = "Enter a value and compatible units", subtitle = EXAMPLES, icon = CONVERT_ICON, disabled = EXAMPLES } }
+  return {
+    why
+      or { title = "Enter a value and compatible units", subtitle = EXAMPLES, icon = CONVERT_ICON, disabled = EXAMPLES },
+  }
 end
 
 local function open_converter()
-  zwei.push { title = "Convert Units", placeholder = "Enter a value and unit", icon = CONVERT_ICON,
-              empty = { title = "Convert Units", subtitle = EXAMPLES, icon = CONVERT_ICON }, query = conversion_query,
-              spans = spans }
+  zwei.push {
+    title = "Convert Units",
+    placeholder = "Enter a value and unit",
+    icon = CONVERT_ICON,
+    empty = { title = "Convert Units", subtitle = EXAMPLES, icon = CONVERT_ICON },
+    query = conversion_query,
+    spans = spans,
+  }
 end
 
 return {
-  name = "calc", title = "Calculator", icon = "symbol:plus.forwardslash.minus", order = 22,
+  name = "calc",
+  title = "Calculator",
+  icon = "symbol:plus.forwardslash.minus",
+  order = 22,
   options = {
     { "precision", 10, min = 0, max = 15, title = "Decimal Places", group = "Format" },
     { "grouping", true, title = "Thousands Separators", group = "Format" },
-    { "decimal", "system", choices = { { value = "system", title = "System" }, { value = "dot", title = "1,234.5" }, { value = "comma", title = "1.234,5" } },
-      title = "Decimal Separator", group = "Format" },
+    {
+      "decimal",
+      "system",
+      choices = {
+        { value = "system", title = "System" },
+        { value = "dot", title = "1,234.5" },
+        { value = "comma", title = "1.234,5" },
+      },
+      title = "Decimal Separator",
+      group = "Format",
+    },
     { "currency", true, title = "Convert Currencies (rates from api.frankfurter.dev)", group = "Currency" },
   },
   spans = spans,
   teardown = flush,
   events = { ["zwei.quit"] = flush },
   commands = {
-    { "Calculator", icon = PAD_ICON, subtitle = "A pad that works out each line as you type",
-      keywords = { "pad", "notepad", "soulver", "numi", "math" }, run = function() open_pad() end,
-      drill = open_pads, drill_title = "Pads", actions = { { "Pads…", icon = "symbol:folder", run = open_pads } } },
-    { "Convert Units", icon = CONVERT_ICON, subtitle = "Length, area, volume, mass, temperature, speed, data, energy and more",
-      keywords = { "calculator", "unit conversion" }, run = open_converter, drill = open_converter, drill_title = "Convert Units" },
+    {
+      "Calculator",
+      icon = PAD_ICON,
+      subtitle = "A pad that works out each line as you type",
+      keywords = { "pad", "notepad", "soulver", "numi", "math" },
+      run = function() open_pad() end,
+      drill = open_pads,
+      drill_title = "Pads",
+      actions = { { "Pads…", icon = "symbol:folder", run = open_pads } },
+    },
+    {
+      "Convert Units",
+      icon = CONVERT_ICON,
+      subtitle = "Length, area, volume, mass, temperature, speed, data, energy and more",
+      keywords = { "calculator", "unit conversion" },
+      run = open_converter,
+      drill = open_converter,
+      drill_title = "Convert Units",
+    },
   },
   sources = {
     { name = "calc", title = "Calculator", icon = ICON, min_query = 1, query = query, frecency = false, weight = 1.5 },

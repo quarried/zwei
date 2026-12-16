@@ -10,8 +10,10 @@ local mem <const> = {}
 
 local function namespace(ns)
   ns = ns or N.owner() or "user"
-  assert(type(ns) == "string" and ns ~= "" and ns ~= "." and ns ~= ".." and not ns:find("[/%z]"),
-         "A store namespace must be a file name")
+  assert(
+    type(ns) == "string" and ns ~= "" and ns ~= "." and ns ~= ".." and not ns:find("[/%z]"),
+    "A store namespace must be a file name"
+  )
   return ns
 end
 
@@ -94,13 +96,19 @@ end
 local function reset(ns, keep, stamp)
   local s = open[ns]
   if s then
-    for k in pairs(s.data) do s.data[k] = nil end
+    for k in pairs(s.data) do
+      s.data[k] = nil
+    end
     setmetatable(s.data, keep and getmetatable(keep) or nil)
-    for k, v in pairs(keep or {}) do s.data[k] = v end
+    for k, v in pairs(keep or {}) do
+      s.data[k] = v
+    end
     s.saved, s.failed, dirty[ns] = stamp or N.store_snapshot(s.data), nil, nil
   end
   if ns == "cache" then
-    for k in pairs(mem) do mem[k] = nil end
+    for k in pairs(mem) do
+      mem[k] = nil
+    end
     disk.flights, memory.flights, disk.flushed = {}, {}, nil
   end
 end
@@ -169,7 +177,9 @@ local function prune(box, policy, now)
   end
   if count > policy.limit or bytes > cap then
     local keys = {}
-    for k in pairs(box) do keys[#keys + 1] = k end
+    for k in pairs(box) do
+      keys[#keys + 1] = k
+    end
     local function age(e) return used[e] or (e.at - now) end
     table.sort(keys, function(a, b) return age(box[a]) < age(box[b]) end)
     for _, k in ipairs(keys) do
@@ -185,13 +195,17 @@ local function refill(box, policy, key, ttl, fn, on_refresh)
   local flights = policy.flights
   local waiters = { owner = task.current() }
   flights[key] = waiters
-  local _ <close> = setmetatable({}, { __close = function()
-    if flights[key] ~= waiters then return end
-    flights[key] = nil
-    task.notify(waiters, nil, "cancelled")
-  end })
+  local _ <close> = setmetatable({}, {
+    __close = function()
+      if flights[key] ~= waiters then return end
+      flights[key] = nil
+      task.notify(waiters, nil, "cancelled")
+    end,
+  })
   local ok, v, err = pcall(fn)
-  if not ok then v, err = nil, task.plain(v) end
+  if not ok then
+    v, err = nil, task.plain(v)
+  end
   if v ~= nil and flights == policy.flights and flights[key] == waiters then
     local now = os.time()
     local e = { at = now, ttl = ttl, value = v }
@@ -255,7 +269,12 @@ local function keychain(service, key, value)
     return r.ok and (r.stdout:gsub("\n$", "")) or nil
   end
   if tostring(value):find("[\r\n]") then return false end
-  local cmd = "add-generic-password -U -s " .. quoted(service) .. " -a " .. quoted(key) .. " -w " .. quoted(tostring(value))
+  local cmd = "add-generic-password -U -s "
+    .. quoted(service)
+    .. " -a "
+    .. quoted(key)
+    .. " -w "
+    .. quoted(tostring(value))
   local r = security({ "security", "-i" }, { stdin = cmd .. "\n", timeout = 30 })
   return r.ok and r.stderr == ""
 end

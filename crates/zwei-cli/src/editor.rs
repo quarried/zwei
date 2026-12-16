@@ -1,3 +1,6 @@
+mod command;
+
+pub(crate) use command::{home_dir, remove, run};
 use serde_json::{json, Map, Value as JV};
 use std::path::{Path, PathBuf};
 use std::process::Command;

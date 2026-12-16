@@ -29,9 +29,11 @@ struct LuaSemantic {
     let receivers: [Int: String]
     let library: LuaSemanticLibrary
 
-    static func analyze(_ source: String, library: LuaSemanticLibrary,
-                        cancelled: @escaping () -> Bool = { false },
-                        compiler: ((String) -> String?)? = nil) -> LuaSemantic? {
+    static func analyze(
+        _ source: String, library: LuaSemanticLibrary,
+        cancelled: @escaping () -> Bool = { false },
+        compiler: ((String) -> String?)? = nil
+    ) -> LuaSemantic? {
         let length = (source as NSString).length
         guard !cancelled() else { return nil }
         if length > maxSourceLength { return tooLarge(length: length, library: library) }
@@ -51,9 +53,12 @@ struct LuaSemantic {
     }
 
     private static func tooLarge(length: Int, library: LuaSemanticLibrary) -> LuaSemantic {
-        LuaSemantic(length: length, issues: [
-            LuaIssue(range: NSRange(location: 0, length: 0), message: "Lua source is too large for live analysis"),
-        ], issuesTruncated: false, lines: [0], ignored: [], references: [], scopes: [], receivers: [:], library: library)
+        LuaSemantic(
+            length: length,
+            issues: [
+                LuaIssue(range: NSRange(location: 0, length: 0), message: "Lua source is too large for live analysis")
+            ], issuesTruncated: false, lines: [0], ignored: [], references: [], scopes: [], receivers: [:],
+            library: library)
     }
 
     func location(_ offset: Int) -> String {
@@ -68,7 +73,8 @@ struct LuaSemantic {
     func candidates(range: NSRange, in source: NSString, limit: Int = 100) -> [(String, LuaSymbol)] {
         let end = NSMaxRange(range)
         guard !scopes.isEmpty, end <= length, end <= source.length,
-              !ignored.contains(where: { $0.location < end && end <= NSMaxRange($0) }) else { return [] }
+            !ignored.contains(where: { $0.location < end && end <= NSMaxRange($0) })
+        else { return [] }
         let prefix = source.substring(with: range)
         let candidates: [String: LuaSymbol]
         var previous = range.location
@@ -121,7 +127,9 @@ private struct LuaParser {
         "*": (10, "number"), "/": (10, "number"), "//": (10, "number"), "%": (10, "number"), "^": (12, "number"),
     ]
     static let endings: Set<String> = ["end", "else", "elseif", "until"]
-    static let statementStarts: Set<String> = ["local", "return", "if", "while", "repeat", "for", "do", "break", "goto"]
+    static let statementStarts: Set<String> = [
+        "local", "return", "if", "while", "repeat", "for", "do", "break", "goto",
+    ]
 
     let lexer: LuaLexer
     var library: LuaSemanticLibrary
@@ -146,17 +154,17 @@ private struct LuaParser {
         leave(lexer.text.count + 1)
         guard !lexer.cancelled() else { return nil }
         if verified {
-            if let compilerIssue { includeCompilerIssue(compilerIssue) }
-            else { issues = LuaIssues() }
+            if let compilerIssue { includeCompilerIssue(compilerIssue) } else { issues = LuaIssues() }
         }
         let sorted = issues.items.sorted { a, b in
             a.range.location == b.range.location ? a.range.length < b.range.length : a.range.location < b.range.location
         }
         let ignored = lexer.comments + lexer.tokens.filter { $0.kind == .string }.map(\.range)
         guard !lexer.cancelled() else { return nil }
-        return LuaSemantic(length: lexer.text.count, issues: sorted, issuesTruncated: issues.truncated, lines: lexer.lines,
-                           ignored: ignored,
-                           references: references, scopes: scopes, receivers: receivers, library: library)
+        return LuaSemantic(
+            length: lexer.text.count, issues: sorted, issuesTruncated: issues.truncated, lines: lexer.lines,
+            ignored: ignored,
+            references: references, scopes: scopes, receivers: receivers, library: library)
     }
 
     mutating func includeCompilerIssue(_ message: String) {
@@ -173,19 +181,27 @@ private struct LuaParser {
             return near == nil || near == t.text || (near == "<eof>" && t.kind == .eof)
         }
         let previousLine = line > 1 ? lexer.lines[line - 2] : lower
-        let anchored = token.map { t in
-            Self.statementStarts.contains(t.text) && lexer.tokens.first { $0.line == line - 1 }?.start == t.start
-        } ?? false
-        let opener = anchored ? issues.items.lastIndex {
-            previousLine <= $0.range.location && $0.range.location < lower && $0.message == "Expected an expression"
-        } : nil
-        if let i = opener ?? issues.items.firstIndex(where: { lower <= $0.range.location && $0.range.location < upper }) {
+        let anchored =
+            token.map { t in
+                Self.statementStarts.contains(t.text) && lexer.tokens.first { $0.line == line - 1 }?.start == t.start
+            } ?? false
+        let opener =
+            anchored
+            ? issues.items.lastIndex {
+                previousLine <= $0.range.location && $0.range.location < lower && $0.message == "Expected an expression"
+            } : nil
+        if let i = opener ?? issues.items.firstIndex(where: { lower <= $0.range.location && $0.range.location < upper })
+        {
             let issue = issues.items[i]
-            issues.replace(i, with: LuaIssue(range: opener == nil ? token?.range ?? issue.range : issue.range,
-                                             message: description))
+            issues.replace(
+                i,
+                with: LuaIssue(
+                    range: opener == nil ? token?.range ?? issue.range : issue.range,
+                    message: description))
         } else {
-            issues.add(LuaIssue(range: token?.range ?? NSRange(location: lower, length: 0), message: description),
-                       compiler: true)
+            issues.add(
+                LuaIssue(range: token?.range ?? NSRange(location: lower, length: 0), message: description),
+                compiler: true)
         }
     }
 
@@ -541,12 +557,12 @@ private struct LuaParser {
                 receivers[separator.end] = type
                 if token.kind == .name { receivers[token.start] = type }
                 guard let member = name() else { break }
-                let symbol = (type == "_G" ? library.globals[member.text] : library.members[type]?[member.text]) ?? LuaSymbol()
+                let symbol =
+                    (type == "_G" ? library.globals[member.text] : library.members[type]?[member.text]) ?? LuaSymbol()
                 reference(member, symbol)
                 value = Expr(symbol: symbol, target: .field(type, member))
                 if separator.text == ":" {
-                    if hasArguments { value = call(value) }
-                    else { problem("Expected method arguments") }
+                    if hasArguments { value = call(value) } else { problem("Expected method arguments") }
                 }
             } else if eat("[") {
                 let key = expression()
@@ -599,7 +615,9 @@ private struct LuaParser {
         let type = "#\(start)"
         var fields: [String: LuaSymbol] = [:]
         while !eof, token.kind == .string || token.text != "}" {
-            if token.kind == .keyword, Self.statementStarts.contains(token.text) || Self.endings.contains(token.text) { break }
+            if token.kind == .keyword, Self.statementStarts.contains(token.text) || Self.endings.contains(token.text) {
+                break
+            }
             if eat("[") {
                 let key = expression().literal
                 expect("]")
@@ -607,7 +625,8 @@ private struct LuaParser {
                 let value = expression(callback: callback).symbol
                 if let key { fields[key] = value }
             } else if token.kind == .name, lexer.tokens[i + 1].text == "=",
-                      lexer.tokens[i + 1].kind == .punctuation {
+                lexer.tokens[i + 1].kind == .punctuation
+            {
                 let field = take()
                 take()
                 let value = expression(callback: callback).symbol

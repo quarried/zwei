@@ -15,8 +15,10 @@ enum Logo {
         curve.closeSubpath()
         let d = a * 0.2
         let off = a * 0.56
-        let dots = [CGRect(x: c.x - off - d, y: c.y - d, width: d * 2, height: d * 2),
-                    CGRect(x: c.x + off - d, y: c.y - d, width: d * 2, height: d * 2)]
+        let dots = [
+            CGRect(x: c.x - off - d, y: c.y - d, width: d * 2, height: d * 2),
+            CGRect(x: c.x + off - d, y: c.y - d, width: d * 2, height: d * 2),
+        ]
         return (curve, dots)
     }
 
@@ -52,7 +54,9 @@ enum Logo {
             let radius = tile.width * 0.225
             let shape = CGPath(roundedRect: tile, cornerWidth: radius, cornerHeight: radius, transform: nil)
             ctx.saveGState()
-            ctx.setShadow(offset: CGSize(width: 0, height: -px * 0.012), blur: px * 0.03, color: NSColor.black.withAlphaComponent(0.3).cgColor)
+            ctx.setShadow(
+                offset: CGSize(width: 0, height: -px * 0.012), blur: px * 0.03,
+                color: NSColor.black.withAlphaComponent(0.3).cgColor)
             ctx.addPath(shape)
             ctx.setFillColor(NSColor.black.cgColor)
             ctx.fillPath()
@@ -60,14 +64,26 @@ enum Logo {
             ctx.saveGState()
             ctx.addPath(shape)
             ctx.clip()
-            let colors = [NSColor(srgbRed: 0.33, green: 0.47, blue: 1, alpha: 1).cgColor, NSColor(srgbRed: 0.55, green: 0.32, blue: 0.98, alpha: 1).cgColor,
-                          NSColor(srgbRed: 0.93, green: 0.38, blue: 0.72, alpha: 1).cgColor] as CFArray
-            if let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 0.55, 1]) {
-                ctx.drawLinearGradient(g, start: CGPoint(x: tile.minX, y: tile.maxY), end: CGPoint(x: tile.maxX, y: tile.minY), options: [])
+            let colors =
+                [
+                    NSColor(srgbRed: 0.33, green: 0.47, blue: 1, alpha: 1).cgColor,
+                    NSColor(srgbRed: 0.55, green: 0.32, blue: 0.98, alpha: 1).cgColor,
+                    NSColor(srgbRed: 0.93, green: 0.38, blue: 0.72, alpha: 1).cgColor,
+                ] as CFArray
+            if let g = CGGradient(
+                colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: [0, 0.55, 1])
+            {
+                ctx.drawLinearGradient(
+                    g, start: CGPoint(x: tile.minX, y: tile.maxY), end: CGPoint(x: tile.maxX, y: tile.minY), options: []
+                )
             }
-            let gloss = [NSColor.white.withAlphaComponent(0.35).cgColor, NSColor.white.withAlphaComponent(0).cgColor] as CFArray
-            if let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: gloss, locations: [0, 1]) {
-                ctx.drawLinearGradient(g, start: CGPoint(x: tile.midX, y: tile.maxY), end: CGPoint(x: tile.midX, y: tile.midY), options: [])
+            let gloss =
+                [NSColor.white.withAlphaComponent(0.35).cgColor, NSColor.white.withAlphaComponent(0).cgColor] as CFArray
+            if let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: gloss, locations: [0, 1])
+            {
+                ctx.drawLinearGradient(
+                    g, start: CGPoint(x: tile.midX, y: tile.maxY), end: CGPoint(x: tile.midX, y: tile.midY), options: []
+                )
             }
             ctx.restoreGState()
             ctx.addPath(shape)
@@ -75,7 +91,9 @@ enum Logo {
             ctx.setLineWidth(px * 0.004)
             ctx.strokePath()
             let mark = tile.insetBy(dx: tile.width * 0.17, dy: tile.width * 0.17)
-            ctx.setShadow(offset: CGSize(width: 0, height: -px * 0.006), blur: px * 0.012, color: NSColor.black.withAlphaComponent(0.25).cgColor)
+            ctx.setShadow(
+                offset: CGSize(width: 0, height: -px * 0.006), blur: px * 0.012,
+                color: NSColor.black.withAlphaComponent(0.25).cgColor)
             draw(in: mark, color: .white, ctx: ctx)
             return true
         }

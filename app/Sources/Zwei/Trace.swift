@@ -26,7 +26,13 @@ enum Trace {
     }
     static var iter = 0.0
     static var keyAt = 0.0, draws = 0, drawMs = 0.0
-    static func key(_ t: Double) { if on, keyAt == 0 { keyAt = t; draws = 0; drawMs = 0 } }
+    static func key(_ t: Double) {
+        if on, keyAt == 0 {
+            keyAt = t
+            draws = 0
+            drawMs = 0
+        }
+    }
     static func observe() {
         guard on else { return }
         let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.allActivities.rawValue, true, 0) { _, act in
@@ -37,7 +43,10 @@ enum Trace {
                 iter = 0
             }
             if act == .beforeWaiting, keyAt > 0 {
-                log(String(format: "KEY→idle %.2f ms draws %d %.2f ms", (CACurrentMediaTime() - keyAt) * 1000, draws, drawMs))
+                log(
+                    String(
+                        format: "KEY→idle %.2f ms draws %d %.2f ms", (CACurrentMediaTime() - keyAt) * 1000, draws,
+                        drawMs))
                 keyAt = 0
             }
         }

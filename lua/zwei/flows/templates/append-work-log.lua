@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Append a Work Log Entry", icon = "note.text.badge.plus", summary = "Adds a dated note to a local Markdown work log" }
+local f = flow.new {
+  name = "Append a Work Log Entry",
+  icon = "note.text.badge.plus",
+  summary = "Adds a dated note to a local Markdown work log",
+}
 
 local start = f:command { "Append a Work Log Entry" }
 local form = f:form {
@@ -9,8 +13,8 @@ local form = f:form {
 local has_note = f:when { "input.Note:match('%S') ~= nil" }
 local location = f:lua {
   function(input, ctx)
-  ctx.vars.log = zwei.path.join(zwei.paths.data, "work-log.md")
-  return input
+    ctx.vars.log = zwei.path.join(zwei.paths.data, "work-log.md")
+    return input
   end,
 }
 local line = f:text { "- {date} · {input.Category}: {input.Note|trim}" }

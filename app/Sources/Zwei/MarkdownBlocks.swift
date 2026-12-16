@@ -33,17 +33,24 @@ enum Markdown {
                 escaped = false
                 continue
             }
-            if c == "`" { run += 1; cell.append(c); continue }
+            if c == "`" {
+                run += 1
+                cell.append(c)
+                continue
+            }
             if run > 0 {
                 if ticks == 0 { ticks = run } else if ticks == run { ticks = 0 }
                 run = 0
             }
-            if c == "\\" { escaped = true }
-            else if c == "|", ticks == 0 {
+            if c == "\\" {
+                escaped = true
+            } else if c == "|", ticks == 0 {
                 guard cells.count < 64 else { return nil }
                 cells.append(cell.trimmingCharacters(in: .whitespaces))
                 cell = ""
-            } else { cell.append(c) }
+            } else {
+                cell.append(c)
+            }
         }
         if escaped { cell.append("\\") }
         if !cell.isEmpty || !line.hasSuffix("|") { cells.append(cell.trimmingCharacters(in: .whitespaces)) }
@@ -58,10 +65,16 @@ enum Markdown {
             guard line.hasPrefix("|") else { break }
             i += 1
             if overflow { continue }
-            guard let cells = tableCells(line) else { overflow = true; continue }
+            guard let cells = tableCells(line) else {
+                overflow = true
+                continue
+            }
             if cells.isEmpty || cells.allSatisfy({ !$0.isEmpty && $0.allSatisfy { "-: ".contains($0) } }) { continue }
             columns = max(columns, cells.count)
-            if (rows.count + 1) * columns > 4096 { overflow = true; continue }
+            if (rows.count + 1) * columns > 4096 {
+                overflow = true
+                continue
+            }
             rows.append(cells)
         }
         return overflow ? nil : rows

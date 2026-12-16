@@ -19,13 +19,13 @@ end
 
 local function run(self, fn, ...)
   local t = task.act(fn, ...)
-  if not t:done() then t.on_done = function() if not t.cancelled then redraw(self) end end end
+  if not t:done() then t.on_done = function()
+    if not t.cancelled then redraw(self) end
+  end end
   return t
 end
 
-local function accepted(job)
-  return job ~= nil and not job.err and (not job.result or job.result[1] ~= false)
-end
+local function accepted(job) return job ~= nil and not job.err and (not job.result or job.result[1] ~= false) end
 
 local function start(self, name, ...)
   local key = "_" .. name
@@ -51,7 +51,9 @@ end
 function M.push(V, args)
   local self = create(V)
   local view = N.view_push {
-    title = V.title, placeholder = V.placeholder, icon = V.icon,
+    title = V.title,
+    placeholder = V.placeholder,
+    icon = V.icon,
     data = { kind = "app", app = self._id, icon = V.icon, input = V.search or false },
     close = function() M.unmount(self) end,
   }
@@ -88,14 +90,24 @@ local function render(self)
   if self.ui then
     tree, self._nodes, self._offset = ui.build(self:ui(), self._offset)
   else
-    tree = { t = "canvas", id = 1, focus = true, animate = self.live or false, menu = self.menu ~= nil,
-             drops = self.drop ~= nil, wheel = self.wheelmoved ~= nil, drag = self.dragmoved ~= nil }
-    self._nodes = { [1] = {
-      draw = function(cw, ch) return call(self, "draw", cw, ch) end,
-      update = function(dt) return call(self, "update", dt) end,
-      menu = self.menu and function() return self:menu() end,
-      app = true,
-    } }
+    tree = {
+      t = "canvas",
+      id = 1,
+      focus = true,
+      animate = self.live or false,
+      menu = self.menu ~= nil,
+      drops = self.drop ~= nil,
+      wheel = self.wheelmoved ~= nil,
+      drag = self.dragmoved ~= nil,
+    }
+    self._nodes = {
+      [1] = {
+        draw = function(cw, ch) return call(self, "draw", cw, ch) end,
+        update = function(dt) return call(self, "update", dt) end,
+        menu = self.menu and function() return self:menu() end,
+        app = true,
+      },
+    }
   end
   return { tree = tree, w = w, h = h, escape = self.escape or false, shortcuts = self.shortcuts }
 end
@@ -108,16 +120,27 @@ zwei._rpc["ui.render"] = function(a)
   if ok then return result end
   local message = tostring(result)
   N.report(self.title or "view", message)
-  local root = ui.col { pad = 20, ui.text { "This view failed to draw", style = "headline" },
-                        ui.text { message:match("^[^\n]*"), color = "dim", lines = 4 },
-                        ui.button { "Retry", on = function() end } }
+  local root = ui.col {
+    pad = 20,
+    ui.text { "This view failed to draw", style = "headline" },
+    ui.text { message:match("^[^\n]*"), color = "dim", lines = 4 },
+    ui.button { "Retry", on = function() end },
+  }
   local tree
   tree, self._nodes, self._offset = ui.build(root, self._offset)
   return { tree = tree, w = 420 }
 end
 
-local mouse <const> = { mousepressed = true, mousereleased = true, mousemoved = true, wheelmoved = true,
-                        dropped = true, dragmoved = true, zoomed = true, mouseleft = true }
+local mouse <const> = {
+  mousepressed = true,
+  mousereleased = true,
+  mousemoved = true,
+  wheelmoved = true,
+  dropped = true,
+  dragmoved = true,
+  zoomed = true,
+  mouseleft = true,
+}
 
 zwei._rpc["ui.event"] = function(a)
   local self = apps[a.app]
@@ -153,12 +176,18 @@ zwei._rpc["ui.event"] = function(a)
     if not h and n.app and self[method] then h = function(...) return call(self, method, ...) end end
     if not h then return { render = false, handled = false } end
     local job
-    if t == "wheelmoved" then job = run(self, h, a.dx, a.dy, a)
-    elseif t == "dropped" then job = run(self, h, a, a.x, a.y)
-    else job = run(self, h, a.x, a.y, a.button, a) end
-    return { render = t ~= "mousemoved" and t ~= "dragmoved" and self.ui ~= nil,
-             popup = n.menu ~= nil and job.result and job.result[1] == "menu" or nil,
-             handled = accepted(job) }
+    if t == "wheelmoved" then
+      job = run(self, h, a.dx, a.dy, a)
+    elseif t == "dropped" then
+      job = run(self, h, a, a.x, a.y)
+    else
+      job = run(self, h, a.x, a.y, a.button, a)
+    end
+    return {
+      render = t ~= "mousemoved" and t ~= "dragmoved" and self.ui ~= nil,
+      popup = n.menu ~= nil and job.result and job.result[1] == "menu" or nil,
+      handled = accepted(job),
+    }
   end
   if not n then return { render = false } end
   if t == "click" and n.on then
@@ -193,7 +222,11 @@ function zwei._draw(target, w, h, dt)
     local self = apps[tonumber(app)]
     local n = self and self._nodes and self._nodes[tonumber(node)]
     if not n then return false end
-    if self._pointer == tonumber(node) then zwei.gfx._frame(self._x, self._y) else zwei.gfx._frame() end
+    if self._pointer == tonumber(node) then
+      zwei.gfx._frame(self._x, self._y)
+    else
+      zwei.gfx._frame()
+    end
     if n.update then n.update(dt) end
     if n.draw then n.draw(w, h) end
     return (self.live or (n.p and n.p.animate) or anim.busy()) and true or false

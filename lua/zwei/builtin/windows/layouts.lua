@@ -24,9 +24,7 @@ end
 
 local function frame(f) return f and f.w > 0 and f.h > 0 end
 
-local function alike(a, b)
-  return a and b and a.x == b.x and a.y == b.y and a.w == b.w and a.h == b.h
-end
+local function alike(a, b) return a and b and a.x == b.x and a.y == b.y and a.w == b.w and a.h == b.h end
 
 local function display(f, screens)
   local best, area = nil, 0
@@ -34,7 +32,9 @@ local function display(f, screens)
     local v = s.frame
     local x = math.min(f.x + f.w, v.x + v.w) - math.max(f.x, v.x)
     local y = math.min(f.y + f.h, v.y + v.h) - math.max(f.y, v.y)
-    if x > 0 and y > 0 and x * y > area then best, area = s, x * y end
+    if x > 0 and y > 0 and x * y > area then
+      best, area = s, x * y
+    end
   end
   return best
 end
@@ -51,10 +51,17 @@ local function snapshot()
     local s = usable(w) and display(f, screens)
     if s and frame(s.visible) then
       local v = s.visible
-      rows[#rows + 1] = { app = w.app, key = app_key(w), path = w.path, title = w.title,
-                          id = w.id, pid = w.pid, _started = w._started,
-                          display = { id = s.id, name = s.name, frame = s.frame },
-                          frame = { x = (f.x - v.x) / v.w, y = (f.y - v.y) / v.h, w = f.w / v.w, h = f.h / v.h } }
+      rows[#rows + 1] = {
+        app = w.app,
+        key = app_key(w),
+        path = w.path,
+        title = w.title,
+        id = w.id,
+        pid = w.pid,
+        _started = w._started,
+        display = { id = s.id, name = s.name, frame = s.frame },
+        frame = { x = (f.x - v.x) / v.w, y = (f.y - v.y) / v.h, w = f.w / v.w, h = f.h / v.h },
+      }
     end
   end
   if #rows == 0 then zwei.fail("Open a visible window before saving a layout") end
@@ -111,7 +118,9 @@ local function plan(rows, windows, screens, opts, choices)
       if choices then selected = choices[i] end
       if selected then
         e.original = unique(g.all, function(w) return same_window(selected, w) end)
-        if e.original and usable(e.original) and not used[e.original] then e.window, used[e.original] = e.original, true end
+        if e.original and usable(e.original) and not used[e.original] then
+          e.window, used[e.original] = e.original, true
+        end
       end
     end
   end
@@ -125,7 +134,9 @@ local function plan(rows, windows, screens, opts, choices)
         w = unique(all, function(c) return c.title == row.title end)
       end
       if not w and opts.match_single and #saved[row.key] == 1 and #all == 1 then w = all[1] end
-      if w and usable(w) and not used[w] then e.window, used[w] = w, true end
+      if w and usable(w) and not used[w] then
+        e.window, used[w] = w, true
+      end
     end
   end
   return out, used
@@ -174,9 +185,7 @@ function M.move(position)
   single(w, cycle(w, position, gap), gap)
 end
 
-local function window_icon(w)
-  return w.path and ("app:" .. w.path) or "symbol:macwindow"
-end
+local function window_icon(w) return w.path and ("app:" .. w.path) or "symbol:macwindow" end
 
 function M.resize(selected)
   if not selected then zwei.hide() end
@@ -237,7 +246,11 @@ local function restore(rows, choices)
     elseif alike(w.frame, { x = e.frame[1], y = e.frame[2], w = e.frame[3], h = e.frame[4] }) then
       moved = moved + 1
     else
-      if move(w, e.frame, changes) then moved = moved + 1 else failed = failed + 1 end
+      if move(w, e.frame, changes) then
+        moved = moved + 1
+      else
+        failed = failed + 1
+      end
     end
   end
   remember(changes)
@@ -257,9 +270,20 @@ end
 local function review(name, rows)
   local pending, used = plan(rows, windows(), zwei.screen.list(), zwei.opt.windows.saved)
   local choices = {}
-  for i, e in ipairs(pending) do choices[i] = e.window end
+  for i, e in ipairs(pending) do
+    choices[i] = e.window
+  end
   local function items()
-    local out = { { title = "Restore Layout", icon = icon, run = function() zwei.hide(); restore(rows, choices) end } }
+    local out = {
+      {
+        title = "Restore Layout",
+        icon = icon,
+        run = function()
+          zwei.hide()
+          restore(rows, choices)
+        end,
+      },
+    }
     for i, e in ipairs(pending) do
       local w = choices[i]
       local subtitle = e.row.app .. " · " .. (e.display or "Display unavailable")
@@ -277,7 +301,8 @@ local function review(name, rows)
           local candidates = { { title = "Skip Window", icon = "symbol:minus" } }
           for _, c in ipairs(e.candidates) do
             if not used[c] or choices[i] == c then
-              candidates[#candidates + 1] = { title = label(c), subtitle = geometry(c), icon = window_icon(c), window = c }
+              candidates[#candidates + 1] =
+                { title = label(c), subtitle = geometry(c), icon = window_icon(c), window = c }
             end
           end
           local picked = zwei.pick(candidates, { title = label(e.row), placeholder = "Choose an open window" })
@@ -323,37 +348,57 @@ function M.open()
     local st, out = layouts(), {}
     for name, rows in pairs(st) do
       out[#out + 1] = {
-        id = "windows.layout." .. name, title = name, subtitle = zwei.str.plural(#rows, "window"), icon = icon, action = "Restore",
+        id = "windows.layout." .. name,
+        title = name,
+        subtitle = zwei.str.plural(#rows, "window"),
+        icon = icon,
+        action = "Restore",
         run = function()
           zwei.hide()
           restore(rows)
         end,
-        drill_title = "Review", drill = function() review(name, rows) end,
+        drill_title = "Review",
+        drill = function() review(name, rows) end,
         actions = {
           { "Review Windows", icon = "symbol:list.bullet", keep_open = true, run = function() review(name, rows) end },
-          { "Update from Open Windows", icon = "symbol:arrow.clockwise", keep_open = true, run = function()
-            if not zwei.confirm("Update “" .. name .. "”?", { ok = "Update", default = "cancel" }) then return end
-            local _ <close> = lock()
-            if st[name] ~= rows then zwei.fail("This layout changed. Try again") end
-            st[name] = snapshot()
-            zwei.toast("Updated “" .. name .. "”")
-            zwei.refresh()
-          end },
-          { "Rename", icon = "symbol:pencil", keep_open = true, run = function()
-            local to = ask_name("New name", { default = name, ok = "Rename" })
-            if not to or to == name then return end
-            if st[name] ~= rows then zwei.fail("This layout changed. Try again") end
-            if st[to] then zwei.fail("A layout with this name already exists") end
-            st[to], st[name] = rows, nil
-            zwei.refresh()
-          end },
-          { "Delete", icon = "symbol:trash", keep_open = true, run = function()
-            if zwei.confirm("Delete “" .. name .. "”?", { ok = "Delete", danger = true, default = "cancel" }) then
+          {
+            "Update from Open Windows",
+            icon = "symbol:arrow.clockwise",
+            keep_open = true,
+            run = function()
+              if not zwei.confirm("Update “" .. name .. "”?", { ok = "Update", default = "cancel" }) then return end
+              local _ <close> = lock()
               if st[name] ~= rows then zwei.fail("This layout changed. Try again") end
-              st[name] = nil
+              st[name] = snapshot()
+              zwei.toast("Updated “" .. name .. "”")
               zwei.refresh()
-            end
-          end },
+            end,
+          },
+          {
+            "Rename",
+            icon = "symbol:pencil",
+            keep_open = true,
+            run = function()
+              local to = ask_name("New name", { default = name, ok = "Rename" })
+              if not to or to == name then return end
+              if st[name] ~= rows then zwei.fail("This layout changed. Try again") end
+              if st[to] then zwei.fail("A layout with this name already exists") end
+              st[to], st[name] = rows, nil
+              zwei.refresh()
+            end,
+          },
+          {
+            "Delete",
+            icon = "symbol:trash",
+            keep_open = true,
+            run = function()
+              if zwei.confirm("Delete “" .. name .. "”?", { ok = "Delete", danger = true, default = "cancel" }) then
+                if st[name] ~= rows then zwei.fail("This layout changed. Try again") end
+                st[name] = nil
+                zwei.refresh()
+              end
+            end,
+          },
         },
       }
     end

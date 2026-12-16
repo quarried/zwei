@@ -1,14 +1,20 @@
 local N <const> = _zwei_native
 
 local TYPES <const> = {
-  bool = "boolean", int = "integer", number = "number", duration = "number", list = "string[]",
+  bool = "boolean",
+  int = "integer",
+  number = "number",
+  duration = "number",
+  list = "string[]",
   map = "table<string, string|number>",
 }
 
 local function lua_type(o)
   if (o.type == "enum" or o.type == "multiselect") and #o.choices > 0 then
     local parts = {}
-    for _, c in ipairs(o.choices) do parts[#parts + 1] = string.format("%q", c) end
+    for _, c in ipairs(o.choices) do
+      parts[#parts + 1] = string.format("%q", c)
+    end
     local union = table.concat(parts, "|")
     return o.type == "multiselect" and "(" .. union .. ")[]" or union
   end
@@ -17,7 +23,11 @@ local function lua_type(o)
 end
 
 local keywords <const> = {}
-for k in ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while"):gmatch("%S+") do
+for k in
+  ("and break do else elseif end false for function goto if in local nil not or repeat return then true until while"):gmatch(
+    "%S+"
+  )
+do
   keywords[k] = true
 end
 
@@ -45,7 +55,9 @@ return function()
   local out = { "---@meta", "" }
   local function class(name, node)
     local keys = {}
-    for k in pairs(node) do keys[#keys + 1] = k end
+    for k in pairs(node) do
+      keys[#keys + 1] = k
+    end
     table.sort(keys)
     local lines = { "---@class " .. name }
     local nested = {}
@@ -54,7 +66,8 @@ return function()
       local field = ident(k) and k or string.format("[%q]", k)
       if v.leaf then
         local d = v.leaf.default
-        d = (type(d) == "string" and string.format("%q", d)) or ((type(d) == "number" or type(d) == "boolean") and tostring(d))
+        d = (type(d) == "string" and string.format("%q", d))
+          or ((type(d) == "number" or type(d) == "boolean") and tostring(d))
         local doc = zwei.str.join(", ", v.leaf.title, d and ("default " .. d) or nil)
         lines[#lines + 1] = string.format("---@field %s %s %s", field, lua_type(v.leaf), doc)
       else
@@ -65,7 +78,9 @@ return function()
     end
     out[#out + 1] = table.concat(lines, "\n")
     out[#out + 1] = ""
-    for _, n in ipairs(nested) do class(n[1], n[2]) end
+    for _, n in ipairs(nested) do
+      class(n[1], n[2])
+    end
   end
   class("zwei.opt", tree)
   out[#out + 1] = "---@type zwei.opt"

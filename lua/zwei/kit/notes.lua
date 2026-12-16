@@ -57,9 +57,7 @@ app.accounts().forEach(function (a) {
 });
 return out;]]
 
-local function html(s)
-  return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
-end
+local function html(s) return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 
 local function body(title, text)
   local out = { "<div><h1>" .. html(title) .. "</h1></div>" }
@@ -72,35 +70,74 @@ end
 
 local function note(n)
   return {
-    title = n.title, subtitle = n.folder .. " · " .. zwei.time.ago(math.floor(n.modified)), icon = "symbol:note.text",
+    title = n.title,
+    subtitle = n.folder .. " · " .. zwei.time.ago(math.floor(n.modified)),
+    icon = "symbol:note.text",
     run = function() u.osa(SHOW, n.id) end,
     preview = function() return { text = u.osa(READ, n.id) } end,
     actions = {
-      { "Copy Text", key = "cmd+c", icon = "symbol:doc.on.doc", run = function()
-        zwei.clip.set(u.osa(READ, n.id))
-      end },
+      {
+        "Copy Text",
+        key = "cmd+c",
+        icon = "symbol:doc.on.doc",
+        run = function() zwei.clip.set(u.osa(READ, n.id)) end,
+      },
     },
   }
 end
 
 return {
-  name = "notes", title = "Notes", app = ID, summary = "Create, search, read and append to notes",
+  name = "notes",
+  title = "Notes",
+  app = ID,
+  summary = "Create, search, read and append to notes",
   actions = {
-    { "add", "New Note", params = { { "title", "string" }, { "body", "string", opt = true }, { "folder", "string", opt = true } },
-      returns = "note id", run = function(p) return u.osa(ADD, body(p.title, p.body), p.folder or "") end },
-    { "append", "Append to Note", params = { { "id", "string", "Note ID" }, { "text", "string" } },
-      run = function(p) u.osa(APPEND, p.id, "<div>" .. html(p.text) .. "</div>") end },
+    {
+      "add",
+      "New Note",
+      params = { { "title", "string" }, { "body", "string", opt = true }, { "folder", "string", opt = true } },
+      returns = "note id",
+      run = function(p) return u.osa(ADD, body(p.title, p.body), p.folder or "") end,
+    },
+    {
+      "append",
+      "Append to Note",
+      params = { { "id", "string", "Note ID" }, { "text", "string" } },
+      run = function(p) u.osa(APPEND, p.id, "<div>" .. html(p.text) .. "</div>") end,
+    },
     { "show", "Show Note", params = { { "id", "string", "Note ID" } }, run = function(p) u.osa(SHOW, p.id) end },
-    { "read", "Read Note", params = { { "id", "string", "Note ID" } }, returns = "plain text",
-      run = function(p) return u.osa(READ, p.id) end },
+    {
+      "read",
+      "Read Note",
+      params = { { "id", "string", "Note ID" } },
+      returns = "plain text",
+      run = function(p) return u.osa(READ, p.id) end,
+    },
   },
   sources = {
-    { "notes", "Notes", returns = "{title, id, folder, modified}", ttl = 30,
-      run = function() return u.jxa(LIST) or {} end, item = note },
-    { "search", "Search Notes", params = { { "query", "string" } }, returns = "{title, id, folder, modified}",
-      run = function(p) return u.jxa(LIST, p.query) or {} end, item = note },
-    { "folders", "Folders", returns = "{name, id, account}", ttl = 120,
+    {
+      "notes",
+      "Notes",
+      returns = "{title, id, folder, modified}",
+      ttl = 30,
+      run = function() return u.jxa(LIST) or {} end,
+      item = note,
+    },
+    {
+      "search",
+      "Search Notes",
+      params = { { "query", "string" } },
+      returns = "{title, id, folder, modified}",
+      run = function(p) return u.jxa(LIST, p.query) or {} end,
+      item = note,
+    },
+    {
+      "folders",
+      "Folders",
+      returns = "{name, id, account}",
+      ttl = 120,
       run = function() return u.jxa(FOLDERS) or {} end,
-      item = function(f) return { title = f.name, subtitle = f.account, icon = "symbol:folder" } end },
+      item = function(f) return { title = f.name, subtitle = f.account, icon = "symbol:folder" } end,
+    },
   },
 }

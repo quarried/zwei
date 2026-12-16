@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Draft Project Status", icon = "list.bullet.rectangle", summary = "Collects a project update and formats it for the selected status" }
+local f = flow.new {
+  name = "Draft Project Status",
+  icon = "list.bullet.rectangle",
+  summary = "Collects a project update and formats it for the selected status",
+}
 
 local start = f:command { "Draft Project Status" }
 local form = f:form {

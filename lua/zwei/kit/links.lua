@@ -39,7 +39,9 @@ end
 function M.teams(s)
   if type(s) ~= "string" then return end
   local scheme, host, path = parts(s)
-  if s:match("^msteams:/[^/]") then scheme, host, path = parts("msteams://teams.microsoft.com" .. s:sub(9)) end
+  if s:match("^msteams:/[^/]") then
+    scheme, host, path = parts("msteams://teams.microsoft.com" .. s:sub(9))
+  end
   if not path or not (scheme == "https" or scheme == "msteams") then return end
   if host ~= "teams.microsoft.com" and host ~= "teams.live.com" then return end
   if not path:match("^/l/meetup%-join/[^?#/]+") and not path:match("^/meet/%d+") then return end
@@ -54,9 +56,19 @@ function M.discord(s)
   if scheme == "discord" then
     if host ~= "-" then return end
   elseif scheme == "https" or scheme == "http" then
-    if host == "discord.gg" then path = "/invite" .. path
-    elseif host ~= "discord.com" and host ~= "discordapp.com" and host ~= "canary.discord.com" and host ~= "ptb.discord.com" then return end
-  else return end
+    if host == "discord.gg" then
+      path = "/invite" .. path
+    elseif
+      host ~= "discord.com"
+      and host ~= "discordapp.com"
+      and host ~= "canary.discord.com"
+      and host ~= "ptb.discord.com"
+    then
+      return
+    end
+  else
+    return
+  end
   path = path:match("^[^?#]*"):gsub("/$", "")
   if path:match("^/invite/[%w_-]+$") then return "discord://-" .. path end
   local server, rest = path:match("^/channels/([^/]+)(.*)$")
@@ -80,7 +92,14 @@ function M.slack(s)
   if s:match("^slack://[%w%-]+[^%c%s]*$") then return s end
   local scheme, host = parts(s)
   if scheme ~= "https" and scheme ~= "http" then return end
-  if host == "slack.com" or host:match("%.slack%.com$") or host == "slack-gov.com" or host:match("%.slack%-gov%.com$") then return s end
+  if
+    host == "slack.com"
+    or host:match("%.slack%.com$")
+    or host == "slack-gov.com"
+    or host:match("%.slack%-gov%.com$")
+  then
+    return s
+  end
 end
 
 function M.default(kind)

@@ -154,10 +154,12 @@ final class PadNode: NSScrollView, Node, NSTextViewDelegate {
 
 final class PadTextView: SpanTextView {
     var bodyFont: NSFont?
-    var answers: [[String: Any]] = [] { didSet {
-        hits.removeAll(keepingCapacity: true)
-        needsDisplay = true
-    } }
+    var answers: [[String: Any]] = [] {
+        didSet {
+            hits.removeAll(keepingCapacity: true)
+            needsDisplay = true
+        }
+    }
     private var hits: [(NSRect, Int)] = []
     private var flash = -1
     private var tips: [(NSRect, String)] = []
@@ -276,7 +278,8 @@ final class PadTextView: SpanTextView {
             }
             let str = NSAttributedString(string: shown, attributes: style)
             let w = min(ceil(str.size().width), width)
-            let r = snap(NSRect(x: right - w, y: line.minY + origin.y + base - f.ascender, width: w, height: UI.lineHeight(f)))
+            let r = snap(
+                NSRect(x: right - w, y: line.minY + origin.y + base - f.ascender, width: w, height: UI.lineHeight(f)))
             if r.intersects(dirtyRect) {
                 str.draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             }
@@ -288,7 +291,9 @@ final class PadTextView: SpanTextView {
         window?.invalidateCursorRects(for: self)
     }
 
-    @objc func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?) -> String {
+    @objc func view(
+        _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?
+    ) -> String {
         tips.first { $0.0.contains(point) }?.1 ?? ""
     }
 
@@ -300,7 +305,8 @@ final class PadTextView: SpanTextView {
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         if let pad = enclosingScrollView as? PadNode, pad.answersAreCurrent,
-           let (_, i) = hits.first(where: { $0.0.contains(p) }), i < answers.count {
+            let (_, i) = hits.first(where: { $0.0.contains(p) }), i < answers.count
+        {
             let a = answers[i]
             pad.copy(a.str("plain").isEmpty ? a.str("text") : a.str("plain"))
             flash = i

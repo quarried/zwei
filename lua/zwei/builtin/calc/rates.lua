@@ -8,8 +8,15 @@ local M = {}
 local flight, retry = nil, 0
 
 local function valid(r)
-  if type(r) ~= "table" or type(r.date) ~= "string" or not r.date:match("^%d%d%d%d%-%d%d%-%d%d$")
-      or type(r.rates) ~= "table" or not r.rates.USD then return false end
+  if
+    type(r) ~= "table"
+    or type(r.date) ~= "string"
+    or not r.date:match("^%d%d%d%d%-%d%d%-%d%d$")
+    or type(r.rates) ~= "table"
+    or not r.rates.USD
+  then
+    return false
+  end
   for _, v in pairs(r.rates) do
     if type(v) ~= "number" or not (v > 0 and v < math.huge) then return false end
   end

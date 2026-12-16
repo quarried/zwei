@@ -14,15 +14,20 @@ M.ANGLE = "0,0,0,0,0,0,0,1,0,0"
 
 local function vec(s)
   local v = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
-  for b, e in s:gmatch("(%S)(%-?%d*)") do v[BASE[b]] = tonumber(e) or 1 end
+  for b, e in s:gmatch("(%S)(%-?%d*)") do
+    v[BASE[b]] = tonumber(e) or 1
+  end
   return v
 end
 M.key = function(v) return table.concat(v, ",") end
 
 local KINDS <const> = {
-  { "length", "L", best = "mm cm m km|in ft mi",
+  {
+    "length",
+    "L",
+    best = "mm cm m km|in ft mi",
     { "meter|meters, metre|metres", "m", 1, si = "k c m µ n" },
-    { "inch|inches", "in ″ \" ”", IN, us = true },
+    { "inch|inches", 'in ″ " ”', IN, us = true },
     { "foot|feet", "ft ′ ' ’", FT, us = true },
     { "yard|yards", "yd", 0.9144, us = true },
     { "mile|miles", "mi", 1609.344, us = true },
@@ -41,7 +46,10 @@ local KINDS <const> = {
     { "em|ems", "em", IN / 6, em = true },
     { "rem|rems", "rem", IN / 6, em = true },
   },
-  { "mass", "M", best = "mg g kg t|oz lb ton",
+  {
+    "mass",
+    "M",
+    best = "mg g kg t|oz lb ton",
     { "gram|grams, gramme|grammes", "g", 1e-3, si = "k m µ" },
     { "tonne|tonnes, metric ton|metric tons", "t", 1000, si = "k M G" },
     { "pound|pounds", "lb lbs", LB, us = true },
@@ -54,7 +62,10 @@ local KINDS <const> = {
     { "troy ounce|troy ounces", "ozt", 0.0311034768 },
     { "dalton|daltons, atomic mass unit|atomic mass units", "Da amu", 1.66053906660e-27 },
   },
-  { "time", "T", best = "ms s min h d y",
+  {
+    "time",
+    "T",
+    best = "ms s min h d y",
     { "second|seconds, sec|secs", "s", 1, si = "m µ n" },
     { "minute|minutes, min|mins", "min", 60 },
     { "hour|hours, hr|hrs", "h", 3600 },
@@ -68,20 +79,31 @@ local KINDS <const> = {
     { "century|centuries", "", 3155695200 },
     { "millennium|millennia", "", 31556952000 },
   },
-  { "temperature", "K",
+  {
+    "temperature",
+    "K",
     { "kelvin|kelvins", "K", 1, si = "m" },
     { "degree Celsius|degrees Celsius, celsius, centigrade, deg c, degc", "°C ℃ C degC", 1, off = 273.15 },
-    { "degree Fahrenheit|degrees Fahrenheit, fahrenheit, deg f, degf", "°F ℉ F degF", 5 / 9, off = 459.67 * 5 / 9,
-      us = true },
+    {
+      "degree Fahrenheit|degrees Fahrenheit, fahrenheit, deg f, degf",
+      "°F ℉ F degF",
+      5 / 9,
+      off = 459.67 * 5 / 9,
+      us = true,
+    },
     { "degree Rankine|degrees Rankine, rankine", "°R", 5 / 9, us = true },
   },
-  { "temperature interval", "K",
+  {
+    "temperature interval",
+    "K",
     { "Δ°C", "Δ°C ΔC", 1, delta = true },
     { "Δ°F", "Δ°F ΔF", 5 / 9, delta = true },
     { "ΔK", "ΔK", 1, delta = true },
     { "Δ°R", "Δ°R", 5 / 9, delta = true },
   },
-  { "angle", "A",
+  {
+    "angle",
+    "A",
     { "radian|radians", "rad", 1, si = "m" },
     { "degree|degrees, deg|degs", "° deg", PI / 180 },
     { "gradian|gradians, gon|gons, grad|grads", "", PI / 200 },
@@ -89,15 +111,24 @@ local KINDS <const> = {
     { "arcminute|arcminutes, arcmin|arcmins", "", PI / 10800 },
     { "arcsecond|arcseconds, arcsec|arcsecs", "", PI / 648000 },
   },
-  { "data", "B", best = "B kB MB GB TB PB",
+  {
+    "data",
+    "B",
+    best = "B kB MB GB TB PB",
     { "bit|bits", "b bit", 1, si = "k M G", bin = "" },
     { "byte|bytes", "B", 8, si = "k M G T P", bin = "Ki Mi Gi Ti" },
   },
-  { "data rate", "B T-1", best = "bps kbps Mbps Gbps",
+  {
+    "data rate",
+    "B T-1",
+    best = "bps kbps Mbps Gbps",
     { "bit per second|bits per second", "bps", 1, si = "k M G" },
     { "byte per second|bytes per second", "B/s Bps", 8, si = "k M G" },
   },
-  { "speed", "L T-1", best = "m/s km/h|mph",
+  {
+    "speed",
+    "L T-1",
+    best = "m/s km/h|mph",
     { "meter per second|meters per second, metre per second|metres per second", "m/s", 1 },
     { "kilometer per hour|kilometers per hour, kilometre per hour|kilometres per hour", "km/h kph kmh", 1 / 3.6 },
     { "mile per hour|miles per hour", "mph", 0.44704, us = true },
@@ -105,12 +136,17 @@ local KINDS <const> = {
     { "foot per second|feet per second", "ft/s fps", FT, us = true },
     { "speed of light", "", 299792458 },
   },
-  { "acceleration", "L T-2",
+  {
+    "acceleration",
+    "L T-2",
     { "meter per second squared|meters per second squared", "m/s²", 1 },
     { "standard gravity|standard gravities, gee|gees", "", G0 },
     { "foot per second squared|feet per second squared", "ft/s²", FT, us = true },
   },
-  { "area", "L2", best = "mm² cm² m² km²|in² ft² mi²",
+  {
+    "area",
+    "L2",
+    best = "mm² cm² m² km²|in² ft² mi²",
     { "square meter|square meters, square metre|square metres", "m²", 1 },
     { "square kilometer|square kilometers, square kilometre|square kilometres", "km²", 1e6 },
     { "square centimeter|square centimeters, square centimetre|square centimetres", "cm²", 1e-4 },
@@ -122,7 +158,10 @@ local KINDS <const> = {
     { "acre|acres", "ac", 4046.8564224, us = true },
     { "square mile|square miles", "mi² sqmi", 1609.344 ^ 2, us = true },
   },
-  { "volume", "L3", best = "mL L m³|tsp tbsp cup gal",
+  {
+    "volume",
+    "L3",
+    best = "mL L m³|tsp tbsp cup gal",
     { "liter|liters, litre|litres", "L l ℓ", 1e-3, si = "m c d h" },
     { "cubic meter|cubic meters, cubic metre|cubic metres", "m³", 1 },
     { "cubic centimeter|cubic centimeters, cubic centimetre|cubic centimetres", "cm³ cc", 1e-6 },
@@ -142,7 +181,11 @@ local KINDS <const> = {
     { "imperial fluid ounce|imperial fluid ounces, uk fl oz", "", IGAL / 160, us = true },
     { "barrel|barrels", "bbl", 0.158987294928, us = true },
   },
-  { "pressure", "M L-1 T-2", best = "Pa kPa MPa GPa|psi", simplify = true,
+  {
+    "pressure",
+    "M L-1 T-2",
+    best = "Pa kPa MPa GPa|psi",
+    simplify = true,
     { "pascal|pascals", "Pa", 1, si = "h k M G" },
     { "bar|bars", "bar", 1e5, si = "m" },
     { "atmosphere|atmospheres", "atm", 101325 },
@@ -151,7 +194,11 @@ local KINDS <const> = {
     { "inch of mercury|inches of mercury", "inHg", 3386.389, us = true },
     { "torr|torr", "Torr torr", 101325 / 760 },
   },
-  { "energy", "M L2 T-2", best = "J kJ MJ GJ kWh", simplify = true,
+  {
+    "energy",
+    "M L2 T-2",
+    best = "J kJ MJ GJ kWh",
+    simplify = true,
     { "joule|joules", "J", 1, si = "k M G" },
     { "calorie|calories", "cal", 4.184, si = "k" },
     { "watt-hour|watt-hours, watt hour|watt hours", "Wh", 3600, si = "k M G" },
@@ -160,23 +207,41 @@ local KINDS <const> = {
     { "therm|therms", "thm", 105505585.262, us = true },
     { "erg|ergs", "erg", 1e-7 },
   },
-  { "power", "M L2 T-3", best = "mW W kW MW GW", simplify = true,
+  {
+    "power",
+    "M L2 T-3",
+    best = "mW W kW MW GW",
+    simplify = true,
     { "watt|watts", "W", 1, si = "m k M G" },
     { "horsepower|horsepower", "hp", 745.69987158227022, us = true },
     { "metric horsepower|metric horsepower", "PS", 735.49875 },
   },
-  { "torque", "M L2 T-2",
+  {
+    "torque",
+    "M L2 T-2",
     { "newton meter|newton meters, newton-meter|newton-meters, newton metre|newton metres", "N·m Nm", 1 },
-    { "pound-foot|pound-feet, pound foot|pound feet, foot-pound|foot-pounds, foot pound|foot pounds",
-      "lbf·ft lbft ftlb", LB * G0 * FT, us = true },
+    {
+      "pound-foot|pound-feet, pound foot|pound feet, foot-pound|foot-pounds, foot pound|foot pounds",
+      "lbf·ft lbft ftlb",
+      LB * G0 * FT,
+      us = true,
+    },
   },
-  { "force", "M L T-2", best = "N kN|lbf", simplify = true,
+  {
+    "force",
+    "M L T-2",
+    best = "N kN|lbf",
+    simplify = true,
     { "newton|newtons", "N", 1, si = "k M m" },
     { "pound-force|pounds-force, pound force|pounds force", "lbf", LB * G0, us = true },
     { "kilogram-force|kilograms-force, kilogram force|kilograms force", "kgf kp", G0 },
     { "dyne|dynes", "dyn", 1e-5 },
   },
-  { "frequency", "T-1", best = "Hz kHz MHz GHz", simplify = true,
+  {
+    "frequency",
+    "T-1",
+    best = "Hz kHz MHz GHz",
+    simplify = true,
     { "hertz|hertz", "Hz", 1, si = "k M G T" },
     { "revolution per minute|revolutions per minute", "rpm RPM", 1 / 60 },
     { "beat per minute|beats per minute", "bpm BPM", 1 / 60 },
@@ -185,7 +250,9 @@ local KINDS <const> = {
   { "voltage", "M L2 T-3 I-1", simplify = true, best = "mV V kV", { "volt|volts", "V", 1, si = "k m µ M" } },
   { "resistance", "M L2 T-3 I-2", simplify = true, best = "Ω kΩ MΩ", { "ohm|ohms", "Ω", 1, si = "k m M" } },
   { "amount", "N", { "mole|moles", "mol", 1, si = "k m µ n" } },
-  { "density", "M L-3",
+  {
+    "density",
+    "M L-3",
     { "kilogram per cubic meter|kilograms per cubic meter", "kg/m³", 1 },
     { "gram per cubic centimeter|grams per cubic centimeter", "g/cm³", 1000 },
     { "gram per milliliter|grams per milliliter", "g/mL", 1000 },
@@ -193,16 +260,26 @@ local KINDS <const> = {
     { "pound per cubic foot|pounds per cubic foot", "lb/ft³", LB / FT ^ 3, us = true },
     { "pound per gallon|pounds per gallon", "lb/gal", LB / GAL, us = true },
   },
-  { "fuel economy", "L-2",
+  {
+    "fuel economy",
+    "L-2",
     { "mile per gallon|miles per gallon", "mpg MPG", 1609.344 / GAL, us = true },
     { "mile per imperial gallon|miles per imperial gallon, uk mpg, mpg uk", "", 1609.344 / IGAL, us = true },
     { "kilometer per liter|kilometers per liter, kilometre per litre|kilometres per litre", "km/L kmpl", 1e6 },
   },
-  { "fuel consumption", "L2",
-    { "liter per 100 kilometers|liters per 100 kilometers, litre per 100 kilometres|litres per 100 kilometres",
-      "L/100km", 1e-8 },
+  {
+    "fuel consumption",
+    "L2",
+    {
+      "liter per 100 kilometers|liters per 100 kilometers, litre per 100 kilometres|litres per 100 kilometres",
+      "L/100km",
+      1e-8,
+    },
   },
-  { "number", "", scalar = true,
+  {
+    "number",
+    "",
+    scalar = true,
     { "dozen|dozens", "", 12 },
     { "hundred|hundreds", "", 100 },
     { "thousand|thousands", "k", 1e3 },
@@ -213,17 +290,35 @@ local KINDS <const> = {
 }
 
 local MONEY <const> = {
-  AUD = "australian dollar|australian dollars; A$ AU$", BRL = "brazilian real|brazilian reals, real, reais; R$",
-  CAD = "canadian dollar|canadian dollars; C$ CA$", CHF = "swiss franc|swiss francs, franc|francs",
-  CNY = "yuan, renminbi, rmb, chinese yuan", CZK = "czech koruna|czech korunas, koruna; Kč",
-  DKK = "danish krone|danish kroner", EUR = "euro|euros; €", GBP = "british pound|british pounds, pound sterling, quid; £",
-  HKD = "hong kong dollar|hong kong dollars; HK$", HUF = "forint|forints", IDR = "rupiah|rupiahs; Rp",
-  ILS = "shekel|shekels; ₪", INR = "rupee|rupees, indian rupee|indian rupees; ₹", ISK = "icelandic krona",
-  JPY = "yen, japanese yen; ¥ 円", KRW = "won, korean won; ₩", MXN = "peso|pesos, mexican peso|mexican pesos; MX$",
-  MYR = "ringgit|ringgits; RM", NOK = "norwegian krone|norwegian kroner", NZD = "new zealand dollar|new zealand dollars; NZ$",
-  PHP = "philippine peso|philippine pesos; ₱", PLN = "zloty|zlotys, złoty|złotys; zł", RON = "leu, lei, romanian leu",
-  SEK = "swedish krona|swedish kronor, krona, kronor", SGD = "singapore dollar|singapore dollars; S$",
-  THB = "baht; ฿", TRY = "lira|liras, turkish lira; ₺", USD = "dollar|dollars, us dollar|us dollars, buck|bucks; $ US$",
+  AUD = "australian dollar|australian dollars; A$ AU$",
+  BRL = "brazilian real|brazilian reals, real, reais; R$",
+  CAD = "canadian dollar|canadian dollars; C$ CA$",
+  CHF = "swiss franc|swiss francs, franc|francs",
+  CNY = "yuan, renminbi, rmb, chinese yuan",
+  CZK = "czech koruna|czech korunas, koruna; Kč",
+  DKK = "danish krone|danish kroner",
+  EUR = "euro|euros; €",
+  GBP = "british pound|british pounds, pound sterling, quid; £",
+  HKD = "hong kong dollar|hong kong dollars; HK$",
+  HUF = "forint|forints",
+  IDR = "rupiah|rupiahs; Rp",
+  ILS = "shekel|shekels; ₪",
+  INR = "rupee|rupees, indian rupee|indian rupees; ₹",
+  ISK = "icelandic krona",
+  JPY = "yen, japanese yen; ¥ 円",
+  KRW = "won, korean won; ₩",
+  MXN = "peso|pesos, mexican peso|mexican pesos; MX$",
+  MYR = "ringgit|ringgits; RM",
+  NOK = "norwegian krone|norwegian kroner",
+  NZD = "new zealand dollar|new zealand dollars; NZ$",
+  PHP = "philippine peso|philippine pesos; ₱",
+  PLN = "zloty|zlotys, złoty|złotys; zł",
+  RON = "leu, lei, romanian leu",
+  SEK = "swedish krona|swedish kronor, krona, kronor",
+  SGD = "singapore dollar|singapore dollars; S$",
+  THB = "baht; ฿",
+  TRY = "lira|liras, turkish lira; ₺",
+  USD = "dollar|dollars, us dollar|us dollars, buck|bucks; $ US$",
   ZAR = "rand|rands",
 }
 local WORDY <const> = { try = true }
@@ -237,19 +332,60 @@ local ALT <const> = [[km mi, m ft, cm in, mm in, mi km, ft m, in cm, yd m, nmi k
 M.SECOND = { m = "min", f = "ft", pt = "point", oz = "floz", g = "gee", pound = "GBP", pounds = "GBP", t = "tsp" }
 
 local SI <const> = {
-  { "Q", "quetta", 1e30 }, { "R", "ronna", 1e27 }, { "Y", "yotta", 1e24 }, { "Z", "zetta", 1e21 }, { "E", "exa", 1e18 },
-  { "P", "peta", 1e15 }, { "T", "tera", 1e12 }, { "G", "giga", 1e9 }, { "M", "mega", 1e6 }, { "k", "kilo", 1e3 },
-  { "h", "hecto", 1e2 }, { "da", "deca", 1e1 }, { "da", "deka", 1e1 }, { "d", "deci", 1e-1 }, { "c", "centi", 1e-2 },
-  { "m", "milli", 1e-3 }, { "µ", "micro", 1e-6 }, { "μ", "micro", 1e-6 }, { "u", "micro", 1e-6 }, { "n", "nano", 1e-9 },
-  { "p", "pico", 1e-12 }, { "f", "femto", 1e-15 }, { "a", "atto", 1e-18 }, { "z", "zepto", 1e-21 },
-  { "y", "yocto", 1e-24 }, { "r", "ronto", 1e-27 }, { "q", "quecto", 1e-30 },
+  { "Q", "quetta", 1e30 },
+  { "R", "ronna", 1e27 },
+  { "Y", "yotta", 1e24 },
+  { "Z", "zetta", 1e21 },
+  { "E", "exa", 1e18 },
+  { "P", "peta", 1e15 },
+  { "T", "tera", 1e12 },
+  { "G", "giga", 1e9 },
+  { "M", "mega", 1e6 },
+  { "k", "kilo", 1e3 },
+  { "h", "hecto", 1e2 },
+  { "da", "deca", 1e1 },
+  { "da", "deka", 1e1 },
+  { "d", "deci", 1e-1 },
+  { "c", "centi", 1e-2 },
+  { "m", "milli", 1e-3 },
+  { "µ", "micro", 1e-6 },
+  { "μ", "micro", 1e-6 },
+  { "u", "micro", 1e-6 },
+  { "n", "nano", 1e-9 },
+  { "p", "pico", 1e-12 },
+  { "f", "femto", 1e-15 },
+  { "a", "atto", 1e-18 },
+  { "z", "zepto", 1e-21 },
+  { "y", "yocto", 1e-24 },
+  { "r", "ronto", 1e-27 },
+  { "q", "quecto", 1e-30 },
 }
-local BIN <const> = { { "Ki", "kibi", 2 ^ 10 }, { "Mi", "mebi", 2 ^ 20 }, { "Gi", "gibi", 2 ^ 30 }, { "Ti", "tebi", 2 ^ 40 },
-                      { "Pi", "pebi", 2 ^ 50 }, { "Ei", "exbi", 2 ^ 60 } }
+local BIN <const> = {
+  { "Ki", "kibi", 2 ^ 10 },
+  { "Mi", "mebi", 2 ^ 20 },
+  { "Gi", "gibi", 2 ^ 30 },
+  { "Ti", "tebi", 2 ^ 40 },
+  { "Pi", "pebi", 2 ^ 50 },
+  { "Ei", "exbi", 2 ^ 60 },
+}
 local BLOCK <const> = { am = true, pm = true, at = true, as = true, mt = true }
-local ALIAS <const> = { KB = "kB", mb = "MB", gb = "GB", tb = "TB", pb = "PB", mcg = "µg", kgs = "kg",
-                        kms = "km", kilo = "kg", kilos = "kg", mbps = "Mbps", gbps = "Gbps", cms = "cm",
-                        f = "°F", c = "°C" }
+local ALIAS <const> = {
+  KB = "kB",
+  mb = "MB",
+  gb = "GB",
+  tb = "TB",
+  pb = "PB",
+  mcg = "µg",
+  kgs = "kg",
+  kms = "km",
+  kilo = "kg",
+  kilos = "kg",
+  mbps = "Mbps",
+  gbps = "Gbps",
+  cms = "cm",
+  f = "°F",
+  c = "°C",
+}
 
 local EXACT, LOWER, KIND, ALTS = {}, {}, {}, {}
 M.kinds = {}
@@ -274,10 +410,25 @@ local function def(kind, row, pre)
   local sym, pn, pf = pre and pre[1] or "", pre and pre[2] or "", pre and pre[3] or 1
   local ns = names(row[1])
   local syms = {}
-  for s in row[2]:gmatch("%S+") do syms[#syms + 1] = sym .. s:gsub("_", " ") end
-  local d = { name = pn .. ns[1][1], plural = pn .. ns[1][2], sym = syms[1], f = row[3] * pf, off = row.off,
-              dim = kind.dim, dimkey = kind.key, kind = kind, us = row.us, em = row.em, delta = row.delta, gen = pre ~= nil,
-              compound = kind.compound, scalar = kind.scalar }
+  for s in row[2]:gmatch("%S+") do
+    syms[#syms + 1] = sym .. s:gsub("_", " ")
+  end
+  local d = {
+    name = pn .. ns[1][1],
+    plural = pn .. ns[1][2],
+    sym = syms[1],
+    f = row[3] * pf,
+    off = row.off,
+    dim = kind.dim,
+    dimkey = kind.key,
+    kind = kind,
+    us = row.us,
+    em = row.em,
+    delta = row.delta,
+    gen = pre ~= nil,
+    compound = kind.compound,
+    scalar = kind.scalar,
+  }
   for _, s in ipairs(syms) do
     if not EXACT[s] and not (pre and BLOCK[s]) then EXACT[s] = d end
   end
@@ -297,7 +448,10 @@ local function build()
     kind.key = M.key(kind.dim)
     local nz, one = 0, true
     for _, e in ipairs(kind.dim) do
-      if e ~= 0 then nz = nz + 1 one = one and e == 1 end
+      if e ~= 0 then
+        nz = nz + 1
+        one = one and e == 1
+      end
     end
     kind.compound = nz > 1 or not one
     M.kinds[#M.kinds + 1] = kind
@@ -329,7 +483,9 @@ local function build()
   KIND[money.key] = money
   M.kinds[#M.kinds + 1] = money
   local codes = {}
-  for code in pairs(MONEY) do codes[#codes + 1] = code end
+  for code in pairs(MONEY) do
+    codes[#codes + 1] = code
+  end
   table.sort(codes)
   for _, code in ipairs(codes) do
     local spec = MONEY[code]
@@ -342,7 +498,9 @@ local function build()
       word(n[1], d)
       word(n[2], d)
     end
-    for s in (syms or ""):gmatch("%S+") do EXACT[s] = EXACT[s] or d end
+    for s in (syms or ""):gmatch("%S+") do
+      EXACT[s] = EXACT[s] or d
+    end
   end
   local ci = {}
   for s, d in pairs(EXACT) do
@@ -352,7 +510,9 @@ local function build()
   for l, d in pairs(ci) do
     if d and not LOWER[l] and not BLOCK[l] then LOWER[l] = d end
   end
-  for a, s in pairs(ALIAS) do EXACT[a] = EXACT[s] or LOWER[s] end
+  for a, s in pairs(ALIAS) do
+    EXACT[a] = EXACT[s] or LOWER[s]
+  end
   for pair in ALT:gmatch("[^,]+") do
     local a, b = pair:match("(%S+)%s+(%S+)")
     local d = EXACT[a] or LOWER[a:lower()]
@@ -402,7 +562,9 @@ function M.best(kind, v, us)
     local metric, imperial = kind.best:match("^([^|]*)|?(.*)$")
     local function resolve(s)
       local out = {}
-      for x in s:gmatch("%S+") do out[#out + 1] = EXACT[x] or LOWER[x:lower()] end
+      for x in s:gmatch("%S+") do
+        out[#out + 1] = EXACT[x] or LOWER[x:lower()]
+      end
       return out
     end
     kind.bests = { resolve(metric), resolve(imperial) }
@@ -427,7 +589,11 @@ end
 local function split(u)
   local num, den = {}, {}
   for _, t in ipairs(u or {}) do
-    if t.p > 0 then num[#num + 1] = t else den[#den + 1] = t end
+    if t.p > 0 then
+      num[#num + 1] = t
+    else
+      den[#den + 1] = t
+    end
   end
   return num, den
 end
@@ -435,10 +601,14 @@ end
 function M.name(u, one)
   local num, den = split(u)
   local out = {}
-  for i, t in ipairs(num) do out[i] = part(t.d, t.p, i == #num and not one) end
+  for i, t in ipairs(num) do
+    out[i] = part(t.d, t.p, i == #num and not one)
+  end
   if #den > 0 then
     local per = {}
-    for i, t in ipairs(den) do per[i] = part(t.d, -t.p, false) end
+    for i, t in ipairs(den) do
+      per[i] = part(t.d, -t.p, false)
+    end
     out[#out + 1] = "per " .. table.concat(per, " ")
   end
   return table.concat(out, " ")
@@ -452,10 +622,18 @@ end
 function M.sym(u, one)
   local num, den = split(u)
   local a, b = {}, {}
-  for i, t in ipairs(num) do a[i] = short(t.d, t.p, one) end
-  for i, t in ipairs(den) do b[i] = short(t.d, -t.p, true) end
+  for i, t in ipairs(num) do
+    a[i] = short(t.d, t.p, one)
+  end
+  for i, t in ipairs(den) do
+    b[i] = short(t.d, -t.p, true)
+  end
   local s = #a > 0 and table.concat(a, "·") or "1"
-  if #b == 1 then s = s .. "/" .. b[1] elseif #b > 1 then s = s .. "/(" .. table.concat(b, "·") .. ")" end
+  if #b == 1 then
+    s = s .. "/" .. b[1]
+  elseif #b > 1 then
+    s = s .. "/(" .. table.concat(b, "·") .. ")"
+  end
   return s
 end
 

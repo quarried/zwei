@@ -1,5 +1,9 @@
 local flow = require "zwei.flow"
-local f = flow.new { name = "Copy Text from Screen", icon = "text.viewfinder", summary = "Select part of the screen and copy the text in it" }
+local f = flow.new {
+  name = "Copy Text from Screen",
+  icon = "text.viewfinder",
+  summary = "Select part of the screen and copy the text in it",
+}
 
 local trigger = f:command { "Copy Text from Screen", icon = "text.viewfinder" }
 local shot = f:screenshot { "region" }
