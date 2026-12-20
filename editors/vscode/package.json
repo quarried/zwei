@@ -2,7 +2,7 @@
   "name": "zwei-lua",
   "displayName": "Zwei",
   "description": "Write Zwei packages and workflows with completions, reload on save and inline eval.",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publisher": "zwei",
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Programming Languages", "Snippets"],

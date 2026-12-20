@@ -247,6 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         item("Edit init.lua", "curlybraces", "", #selector(editConfig))
         item("Reload", "arrow.clockwise", "r", #selector(reload))
         item("Zwei Help", "questionmark.circle", "", #selector(openHelp))
+        item("Check for Updates…", "arrow.down.circle", "", #selector(checkForUpdates))
         let separator = NSMenuItem.separator()
         m.addItem(separator)
         accessibilitySeparator = separator
@@ -267,6 +268,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func openLauncher() { Launcher.shared.show() }
     @objc private func openFlows() { FlowEditor.open(nil) }
     @objc private func openHelp() { Help.open() }
+    @objc private func checkForUpdates() {
+        Launcher.shared.show()
+        Core.call("run", ["name": "zwei.check_for_updates"])
+    }
     @objc private func openSettings() { Settings.shared.show(page: nil) }
     @objc private func openPermissions() { AppPermissions.show() }
     @objc private func openLauncherShortcut() { Settings.shared.show(page: "launcher", focus: "launcher.hotkey") }

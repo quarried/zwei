@@ -8,7 +8,7 @@ Zwei checks for a new version and tells you when one is out. Builtin packages sh
 
 ## Update Zwei
 
-- **Check for Updates** shows the available version and lets you start the installation.
+- Choose **Check for Updates** in the menu bar or launcher to see the available version and start the installation.
 - **Update Details** shows the installed version, release notes from the last check and any recent error. Check again here even if notifications are off.
 - **Update Zwei** checks and installs in one step. If you’re on 0.2.1, run this once to get the automatic update fix.
 - In Terminal, run `zwei update`. Use `zwei update --check` to check only or `zwei update --force` to reinstall the latest version.

@@ -3,6 +3,7 @@ local values <const> = require "zwei.flow.values"
 local expression <const> = require "zwei.flow.expression"
 local schedule <const> = require "zwei.flow.schedule"
 local task <const> = zwei._task
+local array <const> = { __array = true }
 
 local M = { kinds = {}, order = {}, flows = {}, tracing = false, busy = 0, results = {} }
 local run_errors = {}
@@ -510,7 +511,7 @@ local function ports_of(k, cfg)
 end
 
 function M.check(f)
-  local out = {}
+  local out = setmetatable({}, array)
   local form
   local function bad(node, msg)
     out[#out + 1] = string.format("block %d (%s): %s", rawget(node, "index"), rawget(node, "kind"), msg)
@@ -712,7 +713,7 @@ zwei._rpc["flow.check"] = function(a)
   if a and a.source ~= nil then
     if type(a.source) ~= "string" then return { "Workflow source must be text" } end
     local _, err = workflow_chunk(type(a.path) == "string" and a.path or "Workflow", a.source)
-    return err and { err } or {}
+    return setmetatable({ err }, array)
   end
   if not a or type(a.path) ~= "string" or a.path == "" then return { "Choose a workflow file" } end
   return zwei._rpc["flow.validate"](a)
@@ -793,7 +794,7 @@ zwei._rpc["flow.trace"] = function(a)
   tracing = M.tracing and { path = a.path, source = a.source } or nil
 end
 function M.list()
-  local out = {}
+  local out = setmetatable({}, array)
   for _, e in ipairs(zwei.fs.list(M.dir())) do
     if e.name:match("%.lua$") then
       local f = M.flows[e.path]

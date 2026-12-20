@@ -34,6 +34,12 @@ assert(zwei.flow.types() == reference("zwei/flow"), "Regenerate zwei/flow.luadoc
 
 do
   local flow <const> = zwei.flow
+  local check <const> = zwei._rpc["flow.check"]
+  local trigger <const> = { path = "test.lua", source = 'local f = zwei.flow.new(); f:command { "Test" }; return f' }
+  assert(zwei.json.encode(zwei._rpc["flow.list"]()) == "[]")
+  assert(zwei.json.encode(check(trigger)) == "[]")
+  assert(zwei.json.encode(zwei._rpc["flow.validate"](trigger)) == "[]")
+  assert(check { path = trigger.path, source = "local =" }[1]:find("test.lua:1:", 1, true))
   local seen <const> = {}
   for _, name in ipairs(flow.order) do
     assert(not seen[name] and flow.kinds[name].kind == name, name)

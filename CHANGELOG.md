@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Fixed a workflow editor error that blocked moving, connecting and deleting blocks, including the default Toast.
+- Choose Check for Updates from the Zwei menu bar icon.
+
 ## 0.3.3 · Operation Health
 
 - Search keeps the best match for each result in one pass. The window switcher skips repeated app name checks.
