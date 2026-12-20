@@ -14,7 +14,7 @@ Usage: scripts/dev <task>
                              build dist/Zwei.app (and install it)
   release [--public] [--app APP]
                              archive, dmg and checksums in dist/
-  site                       package dist/zwei-site.zip for shared hosting
+  site                       build dist/site and dist/zwei-site.zip for static hosting
   dmg create|verify|verify-public APP DMG
   notices                    regenerate packaging/ThirdPartyNotices.txt
 USAGE
@@ -94,7 +94,7 @@ lint() {
   [ -x "$luac" ] || luac=$(command -v luac) || fail "Install Lua 5.4: brew install lua@5.4"
   case "$("$luac" -v 2>&1)" in "Lua 5.4."*) ;; *) fail "Zwei embeds Lua 5.4, but $luac is $("$luac" -v 2>&1). Run: brew install lua@5.4" ;; esac
   find lua scripts editors \( -name '*.lua' -o -path 'lua/zwei/help/types/*.luadoc' \) -exec "$luac" -p {} +
-  for f in scripts/dev scripts/bundle.sh site/install.sh; do sh -n "$f"; done
+  for f in scripts/dev scripts/bundle.sh site/install.sh site/pages.sh; do sh -n "$f"; done
 }
 
 build() {
@@ -102,18 +102,6 @@ build() {
   cargo build --locked --release
   swift_build
 }
-
-site() (
-  cd site
-  php -l index.php
-  sh -n install.sh
-  mkdir -p ../dist
-  out=$(mktemp ../dist/zwei-site.XXXXXXXX)
-  trap 'rm -f "$out"' EXIT
-  zip -qX -MM - .htaccess .user.ini index.php install.sh logo.svg > "$out"
-  mv "$out" ../dist/zwei-site.zip
-  echo dist/zwei-site.zip
-)
 
 smoke() (
   scratch=$(mktemp -d)
@@ -501,7 +489,7 @@ case "$task" in
   lint) lint ;;
   bundle) bundle "$@" ;;
   release) release "$@" ;;
-  site) site ;;
+  site) make site ;;
   dmg) dmg "$@" ;;
   notices) notices ;;
   *) usage ;;

@@ -10,7 +10,7 @@ use zwei_core::paths::Paths;
 pub const BUNDLE_ID: &str = "net.computatorium.zwei";
 const DEFAULT_REPO: Option<&str> = option_env!("ZWEI_REPO");
 const HELPER: &str = "Contents/Helpers/zwei";
-const OFFICIAL_REPO: &str = "computatorium/zwei";
+const OFFICIAL_REPO: &str = "quarried/zwei";
 const ARCHIVE_LIMIT: u64 = 256 * 1024 * 1024;
 const ARCHIVE_CACHE: &str = "Library/Caches/Zwei/downloads";
 
@@ -1898,7 +1898,7 @@ mod tests {
         let sha = "a".repeat(64);
         let file =
             |s: &str| json!({"name":s, "browser_download_url":format!("https://example.org/{s}")});
-        let mut manifest = json!({"tag_name":"v0.3.0", "html_url":"https://github.com/computatorium/zwei/releases/tag/v0.3.0",
+        let mut manifest = json!({"tag_name":"v0.3.0", "html_url":"https://github.com/quarried/zwei/releases/tag/v0.3.0",
             "assets":[file(&format!("other-{name}")),file(&format!("other-{name}.sha256"))]});
         let source = manifest_release("", &manifest, |_| unreachable!()).unwrap();
         assert!(source.source_url().is_some());
@@ -1928,7 +1928,7 @@ mod tests {
     #[test]
     fn custom_feed_prefers_matching_archive() {
         let feed = "https://example.org/releases/latest.json";
-        let mut body = json!({"version":"0.3.0","source":"https://github.com/computatorium/zwei/releases/tag/v0.3.0",
+        let mut body = json!({"version":"0.3.0","source":"https://github.com/quarried/zwei/releases/tag/v0.3.0",
             "assets": { (arch()): {"url":"zwei.tar.gz","sha256":"f".repeat(64)} }});
         let rel = manifest_release(feed, &body, |_| unreachable!()).unwrap();
         assert!(

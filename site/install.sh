@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-repo='computatorium/zwei'
+repo='quarried/zwei'
 case "${HOME:-}" in /?*) [ -d "$HOME" ] ;; *) false ;; esac || { echo "Set HOME to your home folder, then run this again." >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || { echo "Run this without sudo. It asks for your password only if it needs it." >&2; exit 1; }
 bundle_id='net.computatorium.zwei'
@@ -406,7 +406,7 @@ prepare_builds() {
 bundle() { run "$1" sh -c 'cd "$1" && if [ -f scripts/dev ]; then sh scripts/dev bundle; else ./scripts/bundle.sh; fi' sh "$src"; }
 
 build() {
-    export CARGO_TARGET_DIR="$builds/target"
+    export CARGO_TARGET_DIR="$builds/target" ZWEI_REPO="$repo"
     if bundle "Building Zwei $version (first builds take a few minutes)"; then return; fi
     warn "The build failed. Trying once more."
     if bundle "Building Zwei $version again"; then return; fi

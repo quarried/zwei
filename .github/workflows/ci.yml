@@ -30,3 +30,4 @@ jobs:
       - run: brew install lua@5.4 stylua
       - run: scripts/dev fmt --check
       - run: scripts/dev check
+      - run: make site
