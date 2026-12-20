@@ -3,7 +3,7 @@
   <h1>Zwei</h1>
   <p>A keyboard launcher for macOS.</p>
 
-  [![CI](https://github.com/computatorium/zwei/actions/workflows/ci.yml/badge.svg)](https://github.com/computatorium/zwei/actions/workflows/ci.yml)
+  [![CI](https://github.com/quarried/zwei/actions/workflows/ci.yml/badge.svg)](https://github.com/quarried/zwei/actions/workflows/ci.yml)
   ![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-dea584?logo=rust&logoColor=white)
   ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-f05138?logo=swift&logoColor=white)
   ![macOS 26](https://img.shields.io/badge/macOS-26-000000?logo=apple&logoColor=white)
@@ -15,7 +15,7 @@
 Run the install command from [zwei.cesa.casa](https://zwei.cesa.casa) in Terminal. It prefers a signed release for your Mac and builds from source when no archive is available.
 
 ```sh
-curl -fsSL https://zwei.cesa.casa | sh
+curl -qfsSL --proto '=https' https://zwei.cesa.casa/install.sh | sh
 ```
 
 On first launch, choose which features can access your Mac. You can skip every permission and review them later from the Zwei menu bar icon.
@@ -25,7 +25,7 @@ On first launch, choose which features can access your Mac. You can skip every p
 You need macOS 26, Xcode 26 (or its Command Line Tools) and Rust 1.88 or later with the `rust-docs` component.
 
 ```sh
-git clone https://github.com/computatorium/zwei
+git clone https://github.com/quarried/zwei
 cd zwei
 scripts/dev bundle --install
 ```
@@ -49,6 +49,12 @@ Update with `zwei update`, or run the install command again. Remove with `zwei u
 </table>
 
 For help, type `?` in the launcher.
+
+## Static hosting
+
+Run `make site` and upload the contents of `dist/site/` to the static host for `zwei.cesa.casa`. To use another host or a project subdirectory, set `SITE_URL` when building, e.g. `make site SITE_URL=https://quarried.github.io/zwei/`.
+
+`make pages` builds and publishes only the static files to the `gh-pages` branch of `origin`. In GitHub Pages, publish from the root of that branch. Set the custom domain before pointing its CNAME to `quarried.github.io`, then enable HTTPS.
 
 ## License
 

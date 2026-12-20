@@ -39,7 +39,7 @@ Zwei is a keyboard launcher for macOS 26. A Rust engine embeds Lua 5.4. A Swift 
 | `lua/zwei/help/types/` | LuaLS reference sources. The build embeds each `.luadoc` as `types/<name>.lua` for Help, editors and MCP. `zwei.flow.types()` generates `zwei/flow.luadoc` |
 | `editors/` | nvim, vscode, zed and claude (agent guide, skill) files, installed by `zwei editor install` |
 | `scripts/dev` | The developer script for `build`, `check`, `lint`, `bundle` (`dist/Zwei.app`, CLI at `Contents/Helpers/zwei`), `release`, `site`, `dmg`, `notices` |
-| `site/` | Download site (PHP) and `install.sh`, the installer, updater and uninstaller for source builds |
+| `site/` | Static download site and `install.sh`, the installer, updater and uninstaller for source builds |
 
 ## Data flow
 
@@ -54,7 +54,7 @@ scripts/dev build     # cargo and swift release builds
 scripts/dev check     # lint, clippy, Rust tests, scratch engine checks, Swift build
 scripts/dev lint      # luac -p on lua/**, sh -n on scripts
 scripts/dev bundle    # dist/Zwei.app; --install installs it
-scripts/dev site      # upload dist/zwei-site.zip and extract it in the domain's document root
+scripts/dev site      # build dist/site and dist/zwei-site.zip for static hosting
 ```
 
 `scripts/dev` with no task lists the rest (`release`, `dmg`, `notices`). `scripts/bundle.sh` is a one-line shim: 0.1.0 installers build newer tags through it. `site/install.sh` calls `scripts/dev bundle`, or `scripts/bundle.sh` for tags before 0.1.1. CI runs `scripts/dev check`, including a scratch engine check for the calculator, generated kit types and workflow templates.

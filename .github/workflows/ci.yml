@@ -29,3 +29,4 @@ jobs:
           restore-keys: build-${{ runner.os }}-${{ runner.arch }}-
       - run: brew install lua@5.4
       - run: scripts/dev check
+      - run: make site

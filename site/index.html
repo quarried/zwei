@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Zwei, the keyboard launcher for macOS.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>Zwei</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true"><img src="logo.svg" alt=""></div>
+  <h1>Zwei</h1>
+  <button id="copy" type="button" aria-label="Copy install command" aria-describedby="command">
+    <code id="command">curl -qfsSL --proto '=https' https://zwei.cesa.casa/install.sh | sh</code>
+    <span class="icon" aria-hidden="true">
+      <svg class="copy" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="6.5" y="6.5" width="10" height="10" rx="2.4"/><path d="M13.5 6.5V5.4a1.9 1.9 0 0 0-1.9-1.9H5.4a1.9 1.9 0 0 0-1.9 1.9v6.2a1.9 1.9 0 0 0 1.9 1.9h1.1"/></svg>
+      <svg class="done" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>
+    </span>
+  </button>
+  <span class="sr" id="status" role="status"></span>
+</main>
+<script src="copy.js"></script>
+</body>
+</html>
