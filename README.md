@@ -20,6 +20,18 @@ curl -qfsSL --proto '=https' https://zwei.cesa.casa/install.sh | sh
 
 On first launch, choose which features can access your Mac. You can skip every permission and review them later from the Zwei menu bar icon.
 
+### Upgrading from 0.3.2 or earlier
+
+If you used the website installer or built Zwei yourself, save open edits and **run this once in Terminal**. Older versions can see the update but may reject it with “requires a different source repository” because Zwei moved to `quarried/zwei`.
+
+```sh
+curl -qfsSL --proto '=https' https://raw.githubusercontent.com/quarried/zwei/v0.3.3/site/install.sh | sh
+```
+
+The installer builds Zwei on your Mac, keeps your configuration and restarts the app. macOS may ask for permissions again.
+
+Run `zwei --version` to verify the installation. From 0.3.3 onward, use **Update Zwei** or `zwei update`. If Homebrew manages your installation, use `brew upgrade --cask zwei` instead.
+
 ### From source
 
 You need macOS 26, Xcode 26 (or its Command Line Tools) and Rust 1.88 or later with the `rust-docs` component.
@@ -30,7 +42,7 @@ cd zwei
 scripts/dev bundle --install
 ```
 
-Update with `zwei update`, or run the install command again. Remove with `zwei uninstall` (add `--purge` to also move your settings and data to the Trash).
+Remove Zwei with `zwei uninstall` (add `--purge` to also move your settings and data to the Trash).
 
 ## Screenshots
 
